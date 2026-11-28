@@ -46,6 +46,7 @@ Antes de diseñar o modificar cualquier vista/componente, **es obligatorio leer 
 4. **`.agent/skills/impeccable/reference/craft-floor.md`**: Piso de calidad y prohibiciones absolutas de *AI Slop* (prohibido `Inter`, gradientes violetas, tarjetas anidadas o *eyebrows* decorativos).
 5. **Compuerta Gate UX-0 (antes de proponer rutas, vistas o modales nuevos):** Responder obligatoriamente las 4 preguntas en `UX_ADR_LOG.md`: (1) Contexto y Objeto ORCA, (2) Read Model e invariante contable, (3) Arquetipo `A–F`, niveles `N1–N5` e impacto en las 5 Top Tasks, (4) Qué se consolida o elimina. Prohibido mezclar el commit de `UX-ADR` con código de producto.
 6. **Verificación Determinista**: Al finalizar cambios en archivos `.vue` o `.css`, ejecutar `.agent\skills\impeccable\scripts\impeccable.cmd detect --json <archivos>` y `cd frontend && npx vitest run src/__tests__/architecture/ux-fitness.spec.ts` para validar que no existan anti-patrones visuales ni deriva estructural.
+7. **Proyecto Único en Stitch MCP (`projects/2378715863058578270`):** Toda generación, edición de pantallas, variantes o sincronización de `DESIGN.md` con Stitch MCP DEBE apuntar exclusivamente al proyecto `projects/2378715863058578270` (*Inicio/Dashboard*). **Prohibido** llamar a `create_project` para crear proyectos nuevos en Stitch salvo autorización explícita del usuario.
 
 ### 1. Validación de Datos
 Antes de diseñar una pantalla, **consulta el esquema de la base de datos** en carpeta [02].
