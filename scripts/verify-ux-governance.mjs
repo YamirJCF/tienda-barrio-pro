@@ -29,8 +29,14 @@ const GOVERNANCE_UX_FILES = new Set([MANIFEST_PATH, ARCH_DOC_PATH, ADR_LOG_PATH]
 
 const GUARDRAIL_EXACT_FILES = new Set([
   FITNESS_TEST_PATH,
+  'frontend/src/__tests__/architecture/code-walls-fitness.spec.ts',
   'scripts/verify-ux-governance.mjs',
   'scripts/verify-impact-hook.mjs',
+  'scripts/verify-code-walls.mjs',
+  'scripts/verify-db-parity.mjs',
+  'scripts/verify-cross-tenant-rpcs.mjs',
+  'scripts/audit/run-readonly-db-audit.mjs',
+  'contracts/baseline-walls.json',
   '.github/workflows/architecture-guard.yml',
   '.github/CODEOWNERS',
   '.agent/LOCKFILE.md',
