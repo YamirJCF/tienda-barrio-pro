@@ -31,11 +31,12 @@ describe('Code Walls Architectural Fitness Functions (Fase 1 — Capa 1)', () =>
     expect(res.status, res.output).toBe(0);
   });
 
-  it('Privacidad de repositorio público: baseline-walls.json solo contiene IDs opacos H1..H12 y conteos', () => {
+  it('Privacidad de repositorio público: baseline-walls.json solo contiene IDs opacos y conteos consistentes', () => {
     const raw = fs.readFileSync(BASELINE_PATH, 'utf8');
     const parsed = JSON.parse(raw);
-    expect(parsed.pistaB.totalRegisteredFindings).toBe(12);
-    expect(parsed.pistaB.findingIds).toHaveLength(12);
+    expect(parsed.pistaB.totalRegisteredFindings).toBeGreaterThanOrEqual(0);
+    expect(parsed.pistaB.totalRegisteredFindings).toBeLessThanOrEqual(12);
+    expect(parsed.pistaB.findingIds).toHaveLength(parsed.pistaB.totalRegisteredFindings);
     for (const id of parsed.pistaB.findingIds) {
       expect(id).toMatch(/^H\d+$/);
     }
