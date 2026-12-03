@@ -42,23 +42,18 @@
     ]
   },
   "pistaB": {
-    "totalRegisteredFindings": 12,
+    "totalRegisteredFindings": 7,
     "findingIds": [
       "H1",
-      "H2",
-      "H3",
       "H4",
       "H5",
       "H6",
-      "H7",
-      "H8",
       "H9",
       "H10",
-      "H11",
       "H12"
     ],
-    "maxAnonExecutableFunctions": 75,
-    "maxCrossTenantFindings": 3,
+    "maxAnonExecutableFunctions": 10,
+    "maxCrossTenantFindings": 2,
     "publicByDesignFunctions": [
       "rpc_get_system_config",
       "rpc_obtener_documentos_legales_vigentes",
