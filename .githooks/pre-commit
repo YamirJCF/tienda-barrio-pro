@@ -2,3 +2,4 @@
 set -e
 node scripts/verify-impact-hook.mjs
 node scripts/verify-ux-governance.mjs --pre-commit
+node scripts/verify-code-walls.mjs --pre-commit

@@ -17,6 +17,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Guard — Cero credenciales ni comandos contra producción en CI
+        shell: bash
+        run: |
+          if [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] || [ -n "${SUPABASE_DB_PASSWORD:-}" ]; then
+            echo "❌ BLOQUEO: Se detectaron credenciales remotas de Supabase en el entorno de CI."
+            exit 1
+          fi
+          if [ -n "${SUPABASE_DB_URL:-}" ] && [[ "${SUPABASE_DB_URL}" != *"127.0.0.1"* ]] && [[ "${SUPABASE_DB_URL}" != *"localhost"* ]]; then
+            echo "❌ BLOQUEO: SUPABASE_DB_URL apunta fuera de localhost."
+            exit 1
+          fi
+          echo "✅ Entorno CI aislado (cero credenciales de producción)."
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -28,12 +41,81 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: UX Architecture Fitness Functions
+      - name: UX Architecture & Code Walls Fitness Functions
         working-directory: frontend
-        run: npx vitest run src/__tests__/architecture/ux-fitness.spec.ts
+        run: npx vitest run src/__tests__/architecture/ux-fitness.spec.ts src/__tests__/architecture/code-walls-fitness.spec.ts
 
       - name: UX Governance Gate (CI)
         run: node scripts/verify-ux-governance.mjs --ci --base origin/master
+
+      - name: Deterministic Code Walls Gate (Muros 1–3 + Baseline Monotonicity)
+        run: node scripts/verify-code-walls.mjs --ci --base origin/master
+
+      - name: Setup Supabase CLI (version pinned)
+        uses: supabase/setup-cli@v1
+        with:
+          version: '3.5.0'
+
+      - name: Start Ephemeral Supabase Database & Enforce Zero pg_default_acl in public
+        shell: bash
+        run: |
+          supabase db start
+          ADMIN_DB_URL="postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres"
+          psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            rec RECORD;
+            obj_clause text;
+          BEGIN
+            FOR rec IN
+              SELECT r.rolname AS owner_role, d.defaclobjtype, COALESCE(gr.rolname, 'PUBLIC') AS grantee_role
+              FROM pg_default_acl d
+              JOIN pg_namespace n ON n.oid = d.defaclnamespace
+              JOIN pg_roles r ON r.oid = d.defaclrole
+              CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+              LEFT JOIN pg_roles gr ON gr.oid = a.grantee
+              WHERE n.nspname = 'public'
+              GROUP BY r.rolname, d.defaclobjtype, COALESCE(gr.rolname, 'PUBLIC')
+            LOOP
+              obj_clause := CASE rec.defaclobjtype
+                WHEN 'r' THEN 'TABLES'
+                WHEN 'S' THEN 'SEQUENCES'
+                WHEN 'f' THEN 'FUNCTIONS'
+                WHEN 'T' THEN 'TYPES'
+                ELSE NULL
+              END;
+              IF obj_clause IS NOT NULL THEN
+                IF rec.grantee_role = 'PUBLIC' THEN
+                  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE ALL ON %s FROM PUBLIC;', rec.owner_role, obj_clause);
+                ELSE
+                  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE ALL ON %s FROM %I;', rec.owner_role, obj_clause, rec.grantee_role);
+                END IF;
+              END IF;
+            END LOOP;
+          END $$;
+          DO $$
+          DECLARE v_cnt integer;
+          BEGIN
+            SELECT count(*) INTO v_cnt
+            FROM pg_default_acl d
+            JOIN pg_namespace n ON n.oid = d.defaclnamespace
+            WHERE n.nspname = 'public';
+            IF v_cnt <> 0 THEN
+              RAISE EXCEPTION 'PG_DEFAULT_ACL_NOT_EMPTY: expected 0 rows in public, got %', v_cnt;
+            END IF;
+          END $$;
+          SQL
+          echo "✅ Base efímera iniciada y pg_default_acl en public verificado = 0."
+
+      - name: Muro 4 — DB Parity & Privilege Audit (Ephemeral)
+        env:
+          EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: node scripts/verify-db-parity.mjs --ci
+
+      - name: Muro 4 — Automated Cross-Tenant & Anon RPC Audit (Ephemeral)
+        env:
+          EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: node scripts/verify-cross-tenant-rpcs.mjs --ci
 
       - name: Full Frontend Test Suite
         working-directory: frontend
