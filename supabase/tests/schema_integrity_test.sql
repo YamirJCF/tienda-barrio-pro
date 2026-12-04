@@ -14,7 +14,6 @@ DECLARE
     'get_active_cash_session', 
     'actualizar_pin_empleado', 
     'toggle_empleado_activo', 
-    'get_employee_public_info',
     'request_employee_access', 
     'check_my_pass_status',
     'check_daily_pass_status', 

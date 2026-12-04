@@ -26,13 +26,6 @@ export interface RegisterResponse {
     error?: string;
 }
 
-export interface EmployeePublicInfo {
-    employee_id: string;
-    name: string;
-    store_id: string;
-    store_name: string;
-}
-
 export interface AccessRequestResponse {
     success: boolean;
     status?: 'pending' | 'approved' | 'rejected' | 'expired';
@@ -422,29 +415,6 @@ export const authRepository = {
 
     async logout() {
         await supabase.auth.signOut();
-    },
-
-    /**
-     * ZER0-AUTH: Paso 1 - Resolver Alias Global a Tienda/Empleado
-     */
-    async getEmployeePublicInfo(alias: string): Promise<{ success: boolean; data?: EmployeePublicInfo; error?: string }> {
-        try {
-            const { data, error } = await supabase.rpc('get_employee_public_info' as any, {
-                p_username: alias
-            });
-
-            if (error) throw error;
-            const result = data as any;
-
-            if (!result.success) {
-                return { success: false, error: result.error };
-            }
-
-            return { success: true, data: result as EmployeePublicInfo };
-        } catch (err: any) {
-            logger.error('[AuthRepo] Public Info Error:', err);
-            return { success: false, error: err.message };
-        }
     },
 
     /**

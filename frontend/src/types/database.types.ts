@@ -1614,7 +1614,6 @@ export type Database = {
         Returns: Json
       }
       get_employee_id_from_session: { Args: never; Returns: string }
-      get_employee_public_info: { Args: { p_username: string }; Returns: Json }
       get_financial_summary: {
         Args: {
           p_employee_id?: string
