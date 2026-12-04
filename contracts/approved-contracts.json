@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Registro oficial de contratos RPC aprobados por el usuario (SHA-256). Protegido por LF-016.",
+  "contracts": {
+    "rpc_registrar_gasto_v2": {
+      "path": "contracts/rpc/rpc_registrar_gasto_v2.contract.json",
+      "sha256": "087d0b2c6938b488aaecf511d87519e299591ea09b94a6b85734643a8b38f1bc",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
+    }
+  }
+}
