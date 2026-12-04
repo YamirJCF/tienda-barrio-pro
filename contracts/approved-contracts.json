@@ -7,6 +7,12 @@
       "sha256": "087d0b2c6938b488aaecf511d87519e299591ea09b94a6b85734643a8b38f1bc",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_procesar_venta_v3": {
+      "path": "contracts/rpc/rpc_procesar_venta_v3.contract.json",
+      "sha256": "9623da6b83be867b294a60711e33b9968c3eb613211d7957fc6c2119b17ff385",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }

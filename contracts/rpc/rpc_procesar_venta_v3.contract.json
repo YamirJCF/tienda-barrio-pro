@@ -1,0 +1,261 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_procesar_venta_v3",
+  "priority": "P1",
+  "description_es": "Procesa una venta POS multicanal (efectivo, nequi, llave_bre, fiado o consumo_personal $0) con idempotencia, descuento FIFO de lotes, redondeo a $50 en productos pesables, control de cupo fiado y sincronización offline tardía.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda sobre la que se registra la venta."
+      },
+      {
+        "name": "p_client_id",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Identificador del cliente; obligatorio solo cuando p_payment_method = 'fiado' e ignorado (forzado a NULL) en cualquier otra modalidad."
+      },
+      {
+        "name": "p_payment_method",
+        "type": "text",
+        "required": true,
+        "description_es": "Modalidad de pago permitida: 'efectivo', 'nequi', 'llave_bre', 'fiado' o 'consumo_personal'."
+      },
+      {
+        "name": "p_amount_received",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Monto recibido del cliente; en 'efectivo' debe ser >= total calculado y en 'consumo_personal' se persiste en 0."
+      },
+      {
+        "name": "p_items",
+        "type": "jsonb",
+        "required": true,
+        "description_es": "Arreglo JSONB no vacío (1 a 50 ítems) con objetos {product_id, quantity, unit_price/historical_unit_price opcional}."
+      },
+      {
+        "name": "p_idempotency_key",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Llave UUID opcional de idempotencia (DEFAULT NULL) para evitar duplicados en reintentos."
+      },
+      {
+        "name": "p_local_id",
+        "type": "text",
+        "required": false,
+        "description_es": "Identificador local opcional de venta offline (DEFAULT NULL) usado como segunda llave de idempotencia."
+      },
+      {
+        "name": "p_is_offline_sync",
+        "type": "boolean",
+        "required": false,
+        "description_es": "Indica si la venta proviene de sincronización offline (DEFAULT false), habilitando imputación tardía y precio histórico."
+      },
+      {
+        "name": "p_origin_session_id",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Sesión de caja original en sincronización offline (DEFAULT NULL), incluso si ya fue cerrada."
+      },
+      {
+        "name": "p_sold_by",
+        "type": "uuid",
+        "required": false,
+        "description_es": "UUID de empleado vendedor en sincronización offline (DEFAULT NULL)."
+      },
+      {
+        "name": "p_beneficiary_employee_id",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Empleado beneficiario en modalidad 'consumo_personal' (DEFAULT NULL); si difiere del actor requiere rol administrador."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y data (sale_id, ticket_number, total, reference_retail_total, rounding_difference, amount_received, change_given, payment_method, beneficiary_employee_id, items_count, created_at, actor_name, actor_role) o DUPLICATE_RESOLVED en replay idempotente."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_CASH_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño de la tienda puede procesar ventas en efectivo/digitales sobre su sesión de caja abierta vigente (<24h)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_CASH_ALLOWED",
+      "role": "employee_a_basic",
+      "allowed": true,
+      "description_es": "Empleado activo con pase diario aprobado vigente puede procesar ventas de contado y retiro personal propio."
+    },
+    {
+      "id": "PERM_OWNER_FIADO_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño puede procesar ventas fiado dentro del cupo del cliente, incluso sin caja abierta."
+    },
+    {
+      "id": "PERM_EMPLOYEE_FIADO_ALLOWED",
+      "role": "employee_a_fiado",
+      "allowed": true,
+      "description_es": "Empleado con permiso canFiar=true y pase diario aprobado vigente puede procesar ventas fiado."
+    },
+    {
+      "id": "PERM_EMPLOYEE_FIADO_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado sin permiso canFiar=true intentando vender en modalidad 'fiado' debe ser rechazado con PERMISSION_DENIED (42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_OTHER_BENEFICIARY_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado no-admin intentando registrar 'consumo_personal' a nombre de otro empleado debe ser rechazado con PERMISSION_DENIED (42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando procesar venta sobre p_store_id de Tienda A debe ser rechazado con STORE_ACCESS_DENIED."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_EMPTY_CART",
+      "code": "EMPTY_CART",
+      "description_es": "Rechaza con EMPTY_CART (P0001) si p_items es NULL o un arreglo vacío."
+    },
+    {
+      "id": "ERR_CART_LIMIT_EXCEEDED",
+      "code": "CART_LIMIT_EXCEEDED",
+      "description_es": "Rechaza con CART_LIMIT_EXCEEDED (P0001) si p_items supera los 50 ítems."
+    },
+    {
+      "id": "ERR_INVALID_PAYMENT_METHOD",
+      "code": "INVALID_PAYMENT_METHOD",
+      "description_es": "Rechaza con INVALID_PAYMENT_METHOD (P0001) si p_payment_method no es efectivo, nequi, llave_bre, fiado ni consumo_personal."
+    },
+    {
+      "id": "ERR_INVALID_QUANTITY",
+      "code": "INVALID_QUANTITY",
+      "description_es": "Rechaza con INVALID_QUANTITY (P0001) si algún ítem tiene quantity NULL o <= 0."
+    },
+    {
+      "id": "ERR_PRODUCT_NOT_FOUND",
+      "code": "PRODUCT_NOT_FOUND",
+      "description_es": "Rechaza con PRODUCT_NOT_FOUND (P0001) si product_id no existe o pertenece a otra tienda."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_STOCK_FIFO",
+      "code": "Stock insuficiente",
+      "description_es": "Rechaza con 'Stock insuficiente (FIFO Check)' si la cantidad solicitada supera el stock disponible del producto."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) en efectivo, nequi, llave_bre o consumo_personal online cuando no hay turno abierto."
+    },
+    {
+      "id": "ERR_SHIFT_EXPIRED_24H",
+      "code": "SHIFT_EXPIRED_24H",
+      "description_es": "Rechaza con SHIFT_EXPIRED_24H (P0001) en venta online cuando el turno abierto lleva 24 horas o más."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_PAYMENT",
+      "code": "INSUFFICIENT_PAYMENT",
+      "description_es": "Rechaza con INSUFFICIENT_PAYMENT (P0001) en modalidad 'efectivo' si p_amount_received es menor al total calculado."
+    },
+    {
+      "id": "ERR_CLIENT_REQUIRED",
+      "code": "CLIENT_REQUIRED",
+      "description_es": "Rechaza con CLIENT_REQUIRED (P0001) en modalidad 'fiado' si p_client_id es NULL."
+    },
+    {
+      "id": "ERR_CLIENT_NOT_FOUND",
+      "code": "CLIENT_NOT_FOUND",
+      "description_es": "Rechaza con CLIENT_NOT_FOUND (P0001) en modalidad 'fiado' si el cliente no existe, está eliminado o pertenece a otra tienda."
+    },
+    {
+      "id": "ERR_CREDIT_LIMIT_EXCEEDED",
+      "code": "CREDIT_LIMIT_EXCEEDED",
+      "description_es": "Rechaza con CREDIT_LIMIT_EXCEEDED (P0001) en modalidad 'fiado' si balance + total supera credit_limit."
+    },
+    {
+      "id": "ERR_EMPLOYEE_NOT_FOUND",
+      "code": "EMPLOYEE_NOT_FOUND",
+      "description_es": "Rechaza con EMPLOYEE_NOT_FOUND (P0002) en 'consumo_personal' si el administrador indica un p_beneficiary_employee_id inexistente, inactivo o de otra tienda."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CASH_SALE_AND_CHANGE",
+      "description_es": "En venta en efectivo exitosa: sales.total, change_given = p_amount_received - total, cash_movements (+1 ingreso efectivo), inventory_movements (+1 venta), sale_items y descuento exacto de stock/lotes coinciden con delta 0."
+    },
+    {
+      "id": "INV_DIGITAL_SALE",
+      "description_es": "En venta digital (nequi / llave_bre): change_given = 0 y cash_movements registra +1 ingreso en el canal exacto por el total calculado."
+    },
+    {
+      "id": "INV_FIADO_DEBT_AND_LEDGER",
+      "description_es": "En venta fiado exitosa (incluso sin caja abierta): clients.balance incrementa exactamente el total, client_ledger recibe +1 fila 'venta_fiado' y cash_movements recibe 0 filas."
+    },
+    {
+      "id": "INV_PERSONAL_CONSUMPTION_ZERO",
+      "description_es": "En consumo_personal ($0): sales.total = 0, sales.amount_received = 0, sale_items.subtotal = 0, 0 filas en cash_movements, deuda de clientes intacta y +1 inventory_movements tipo 'consumo_personal' con beneficiary_employee_id."
+    },
+    {
+      "id": "INV_IDEMPOTENCY_REPLAY",
+      "description_es": "Reintentar con mismo p_idempotency_key o p_local_id devuelve code='DUPLICATE_RESOLVED' e is_idempotent_replay=true con 0 filas nuevas en sales, cash_movements, inventory_movements, client_ledger y 0 descuento adicional de stock."
+    },
+    {
+      "id": "INV_FIFO_MULTI_BATCH",
+      "description_es": "Al vender una cantidad que cruza múltiples lotes, consume primero el lote más antiguo (created_at ASC), agota su remanente, descuenta el resto del siguiente lote y calcula el unit_cost ponderado exacto."
+    },
+    {
+      "id": "INV_WEIGHABLE_ROUNDING_50",
+      "description_es": "Para producto pesable (is_weighable=true), el subtotal se redondea hacia abajo al múltiplo de $50 (FLOOR(raw/50)*50) y sales.rounding_difference registra exactamente la diferencia no cobrada."
+    },
+    {
+      "id": "INV_CLIENT_ID_IGNORED_NON_FIADO",
+      "description_es": "Si se envía p_client_id en una modalidad distinta de 'fiado', sales.client_id se persiste en NULL y clients.balance / client_ledger permanecen con variación 0."
+    },
+    {
+      "id": "INV_OFFLINE_LATE_SYNC_AUDIT",
+      "description_es": "En sincronización offline tardía (p_is_offline_sync=true sobre turno cerrado), imputa la venta sin bloqueo de 24h, suma expected_balance si es efectivo y crea +1 audit_logs con event_type='LATE_SYNC_UPDATE'."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en sales, sale_items, sale_item_batches, cash_movements, inventory_movements, client_ledger y audit_logs, con stock y saldos intactos."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "sales",
+      "sale_items",
+      "sale_item_batches",
+      "products",
+      "inventory_batches",
+      "inventory_movements",
+      "cash_movements",
+      "cash_sessions",
+      "clients",
+      "client_ledger",
+      "audit_logs"
+    ],
+    "untouched": [
+      "stores",
+      "employees",
+      "daily_passes",
+      "supplier_invoices"
+    ]
+  }
+}
