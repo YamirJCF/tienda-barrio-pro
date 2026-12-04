@@ -42,13 +42,11 @@
     ]
   },
   "pistaB": {
-    "totalRegisteredFindings": 6,
+    "totalRegisteredFindings": 4,
     "findingIds": [
-      "H1",
       "H4",
       "H5",
       "H6",
-      "H9",
       "H10"
     ],
     "maxAnonExecutableFunctions": 10,
