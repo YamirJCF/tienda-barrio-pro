@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_registrar_gasto_v2",
+  "priority": "P1",
+  "description_es": "Registra un gasto operativo (OPEX) exclusivo del dueño sobre una sesión de caja abierta vigente (<24h), validando liquidez disponible por canal sin sobregiro, categoría cerrada y descripción limpia.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_session_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la sesión de caja abierta de la tienda."
+      },
+      {
+        "name": "p_amount",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Monto del gasto operativo; estrictamente mayor a 0 y no nulo (sin tope máximo)."
+      },
+      {
+        "name": "p_payment_method",
+        "type": "text",
+        "required": true,
+        "description_es": "Canal de pago del gasto: únicamente 'efectivo', 'nequi' o 'llave_bre'."
+      },
+      {
+        "name": "p_category",
+        "type": "text",
+        "required": true,
+        "description_es": "Categoría OPEX obligatoria cerrada a 5 valores: Servicios, Nomina, Transporte, Mantenimiento, Insumos."
+      },
+      {
+        "name": "p_description",
+        "type": "text",
+        "required": true,
+        "description_es": "Descripción obligatoria con mínimo 3 caracteres tras TRIM; se persiste limpia sin prefijos de categoría."
+      },
+      {
+        "name": "p_voucher_ref",
+        "type": "text",
+        "required": false,
+        "description_es": "Referencia de comprobante opcional (DEFAULT NULL) en todos los canales y montos."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con la confirmación del movimiento de gasto registrado."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede registrar gastos operativos sobre su sesión abierta vigente, incluso con p_voucher_ref = NULL."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico sin permisos elevados debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso canOpenCloseCash=true también debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501); gasto OPEX no es delegable."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de otra tienda (Tienda B) operando sobre la sesión de Tienda A debe ser rechazado con STORE_ACCESS_DENIED."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_NO_OPEN_SESSION",
+      "code": "NO_OPEN_SESSION",
+      "description_es": "Rechaza con NO_OPEN_SESSION si la sesión no existe (P0002) o si existe pero está cerrada (status <> 'open', P0001)."
+    },
+    {
+      "id": "ERR_SHIFT_EXPIRED_24H",
+      "code": "SHIFT_EXPIRED_24H",
+      "description_es": "Rechaza con SHIFT_EXPIRED_24H (P0001) si la sesión abierta lleva 24 horas o más de antigüedad (estrictamente < 24h)."
+    },
+    {
+      "id": "ERR_INVALID_PAYMENT_METHOD",
+      "code": "INVALID_PAYMENT_METHOD",
+      "description_es": "Rechaza con INVALID_PAYMENT_METHOD (22023) si p_payment_method es nulo o distinto de 'efectivo', 'nequi' o 'llave_bre'."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_CHANNEL_FUNDS",
+      "code": "INSUFFICIENT_CHANNEL_FUNDS",
+      "description_es": "Rechaza con INSUFFICIENT_CHANNEL_FUNDS (P0001) si p_amount supera el disponible del canal (efectivo = opening_balance + ingresos - egresos; nequi/llave_bre = ingresos - egresos sin sumar opening_balance)."
+    },
+    {
+      "id": "ERR_INVALID_OPEX_CATEGORY",
+      "code": "INVALID_OPEX_CATEGORY",
+      "description_es": "Rechaza con INVALID_OPEX_CATEGORY (22023) si p_category es nula, vacía o fuera de la lista cerrada (Servicios, Nomina, Transporte, Mantenimiento, Insumos)."
+    },
+    {
+      "id": "ERR_INVALID_AMOUNT",
+      "code": "INVALID_AMOUNT",
+      "description_es": "Rechaza con INVALID_AMOUNT (22023) si p_amount es NULL o menor o igual a 0."
+    },
+    {
+      "id": "ERR_EMPTY_DESCRIPTION",
+      "code": "EMPTY_DESCRIPTION",
+      "description_es": "Rechaza con EMPTY_DESCRIPTION (22023) si p_description es NULL o tiene menos de 3 caracteres tras TRIM."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CHANNEL_BALANCE_DELTA",
+      "description_es": "Al registrar un gasto exitoso en efectivo, nequi o llave_bre, saldo_canal_despues = saldo_canal_antes - p_amount (diferencia exacta = 0)."
+    },
+    {
+      "id": "INV_OTHER_CHANNELS_UNTOUCHED",
+      "description_es": "La variación de saldo disponible en los otros dos canales distintos al usado es exactamente 0."
+    },
+    {
+      "id": "INV_EXACTLY_ONE_MOVEMENT",
+      "description_es": "Se inserta exactamente +1 fila en cash_movements con movement_type='gasto', description=TRIM(p_description) limpia sin prefijo de categoría, category, payment_method, voucher_ref y actor_*."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES_AND_OPENING",
+      "description_es": "cash_sessions.opening_balance, sales, products, inventory_batches y clients permanecen con variación exactamente 0."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en cash_movements y 0 alteraciones de saldo."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "cash_movements",
+      "cash_sessions"
+    ],
+    "untouched": [
+      "sales",
+      "products",
+      "inventory_batches",
+      "clients"
+    ]
+  }
+}
