@@ -28,7 +28,6 @@ const username = ref(authStore.currentUser?.email || localStorage.getItem('tiend
 const password = ref('');
 const showPassword = ref(false);
 const errorMessage = ref('');
-const employeeContext = ref<any>(null); // Store info for employee login
 
 // SPEC-005: Detectar tipo de usuario basado en presencia de @
 const isAdminLogin = computed(() => username.value.includes('@'));
@@ -65,29 +64,10 @@ const handleContinue = async () => {
   }
   errorMessage.value = '';
 
-  // ZERO-AUTH: Resolve Alias if Employee
   if (!isAdminLogin.value) {
-    isLoading.value = true;
-    try {
-        const result = await authRepository.getEmployeePublicInfo(username.value);
-        isLoading.value = false;
-        
-        if (!result.success || !result.data) {
-            errorMessage.value = 'Alias de empleado no encontrado';
-            return;
-        }
-        
-        employeeContext.value = result.data;
-        localStorage.setItem('tienda_last_username', username.value.trim());
-        // Proceed
-        currentStep.value = 'credential';
-    } catch (e: any) {
-        isLoading.value = false;
-        errorMessage.value = getFriendlyErrorMessage(e);
-    }
-  } else {
-     currentStep.value = 'credential';
+    localStorage.setItem('tienda_last_username', username.value.trim());
   }
+  currentStep.value = 'credential';
 };
 
 const handleBack = () => {
@@ -267,10 +247,7 @@ const handleLogin = async () => {
                     <div class="flex-1 overflow-hidden">
                         <p class="text-xs text-gray-500 font-medium">Accediendo como</p>
                         <p class="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
-                            {{ employeeContext ? employeeContext.name : username }}
-                        </p>
-                        <p v-if="employeeContext" class="text-xs text-primary font-medium truncate">
-                            {{ employeeContext.store_name }}
+                            {{ username.trim() }}
                         </p>
                     </div>
                     <button 

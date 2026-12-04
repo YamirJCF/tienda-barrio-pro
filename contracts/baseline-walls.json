@@ -42,11 +42,11 @@
                                       ]
               },
     "pistaB":  {
-                   "totalRegisteredFindings":  1,
+                   "totalRegisteredFindings":  0,
                    "findingIds":  [
-                                      "H10"
+
                                   ],
-                   "maxAnonExecutableFunctions":  7,
+                   "maxAnonExecutableFunctions":  6,
                    "maxCrossTenantFindings":  2,
                    "publicByDesignFunctions":  [
                                                    "rpc_get_system_config",
