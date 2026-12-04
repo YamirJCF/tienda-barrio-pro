@@ -1,60 +1,57 @@
 {
-  "schemaVersion": "1.0",
-  "description": "Línea base estrictamente decreciente para Muros Deterministas (Fase 1). Prohibido incrementar conteos o agregar entradas nuevas. Los hallazgos de Pista B se registran únicamente por ID opaco y conteo agregado.",
-  "walls": {
-    "emptyCatchByFile": {
-      "frontend/src/composables/useSessionGuard.ts": 3,
-      "frontend/src/data/repositories/cashRepository.ts": 1,
-      "frontend/src/stores/auth.ts": 11,
-      "frontend/src/stores/notificationsStore.ts": 1,
-      "frontend/src/stores/sales.ts": 1,
-      "frontend/src/views/CashControlView.vue": 1,
-      "frontend/src/views/InventoryCountView.vue": 1
-    },
-    "directSupabaseViewsComponentsFiles": [
-      "frontend/src/components/common/GlobalNetworkHandler.vue",
-      "frontend/src/components/security/ChangePasswordModal.vue",
-      "frontend/src/views/auth/AuthCallbackView.vue",
-      "frontend/src/views/auth/UpdatePasswordView.vue",
-      "frontend/src/views/auth/WaitingRoomView.vue"
-    ],
-    "directSupabaseStoresComposablesFiles": [
-      "frontend/src/composables/useHistory.ts",
-      "frontend/src/stores/auth.ts",
-      "frontend/src/stores/batches.ts",
-      "frontend/src/stores/cashRegister.ts",
-      "frontend/src/stores/clients.ts",
-      "frontend/src/stores/config.ts",
-      "frontend/src/stores/financial.ts",
-      "frontend/src/stores/notificationsStore.ts",
-      "frontend/src/stores/payables.ts",
-      "frontend/src/stores/reports.ts",
-      "frontend/src/stores/suppliers.ts"
-    ],
-    "dynamicRpcSites": [
-      {
-        "file": "frontend/src/data/repositories/cashRepository.ts",
-        "resolvedRpcs": [
-          "abrir_caja",
-          "cerrar_caja"
-        ]
-      }
-    ]
-  },
-  "pistaB": {
-    "totalRegisteredFindings": 4,
-    "findingIds": [
-      "H4",
-      "H5",
-      "H6",
-      "H10"
-    ],
-    "maxAnonExecutableFunctions": 10,
-    "maxCrossTenantFindings": 2,
-    "publicByDesignFunctions": [
-      "rpc_get_system_config",
-      "rpc_obtener_documentos_legales_vigentes",
-      "slugify"
-    ]
-  }
+    "schemaVersion":  "1.0",
+    "description":  "Línea base estrictamente decreciente para Muros Deterministas (Fase 1). Prohibido incrementar conteos o agregar entradas nuevas. Los hallazgos de Pista B se registran únicamente por ID opaco y conteo agregado.",
+    "walls":  {
+                  "emptyCatchByFile":  {
+                                           "frontend/src/composables/useSessionGuard.ts":  3,
+                                           "frontend/src/data/repositories/cashRepository.ts":  1,
+                                           "frontend/src/stores/auth.ts":  11,
+                                           "frontend/src/stores/notificationsStore.ts":  1,
+                                           "frontend/src/stores/sales.ts":  1,
+                                           "frontend/src/views/CashControlView.vue":  1,
+                                           "frontend/src/views/InventoryCountView.vue":  1
+                                       },
+                  "directSupabaseViewsComponentsFiles":  [
+                                                             "frontend/src/components/common/GlobalNetworkHandler.vue",
+                                                             "frontend/src/components/security/ChangePasswordModal.vue",
+                                                             "frontend/src/views/auth/AuthCallbackView.vue",
+                                                             "frontend/src/views/auth/UpdatePasswordView.vue",
+                                                             "frontend/src/views/auth/WaitingRoomView.vue"
+                                                         ],
+                  "directSupabaseStoresComposablesFiles":  [
+                                                               "frontend/src/composables/useHistory.ts",
+                                                               "frontend/src/stores/auth.ts",
+                                                               "frontend/src/stores/batches.ts",
+                                                               "frontend/src/stores/cashRegister.ts",
+                                                               "frontend/src/stores/clients.ts",
+                                                               "frontend/src/stores/config.ts",
+                                                               "frontend/src/stores/financial.ts",
+                                                               "frontend/src/stores/notificationsStore.ts",
+                                                               "frontend/src/stores/payables.ts",
+                                                               "frontend/src/stores/reports.ts",
+                                                               "frontend/src/stores/suppliers.ts"
+                                                           ],
+                  "dynamicRpcSites":  [
+                                          {
+                                              "file":  "frontend/src/data/repositories/cashRepository.ts",
+                                              "resolvedRpcs":  [
+                                                                   "abrir_caja",
+                                                                   "cerrar_caja"
+                                                               ]
+                                          }
+                                      ]
+              },
+    "pistaB":  {
+                   "totalRegisteredFindings":  1,
+                   "findingIds":  [
+                                      "H10"
+                                  ],
+                   "maxAnonExecutableFunctions":  7,
+                   "maxCrossTenantFindings":  2,
+                   "publicByDesignFunctions":  [
+                                                   "rpc_get_system_config",
+                                                   "rpc_obtener_documentos_legales_vigentes",
+                                                   "slugify"
+                                               ]
+               }
 }
