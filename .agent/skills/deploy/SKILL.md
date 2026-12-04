@@ -71,6 +71,18 @@ cd frontend && du -sh dist/ 2>$null; Get-ChildItem dist/assets/*.js | ForEach-Ob
 
 ---
 
+## Paso 4.5: Verificar CI Gate remoto (`architecture-guard`) antes de Producción / Migraciones (Plan B)
+
+Antes de ejecutar `supabase db push --remote` o promover a producción, verificar vía GitHub API que `architecture-guard` esté `completed` con `conclusion == "success"` sobre el SHA exacto:
+
+```bash
+node scripts/verify-deploy-ci-gate.mjs --sha $(git rev-parse HEAD)
+```
+
+**Criterio**: Exit code `0`. Si el check está pendiente, fallido o ausente para ese SHA exacto, **ABORTAR** y no ejecutar `supabase db push --remote` ni desplegar.
+
+---
+
 ## Paso 5: Push a repositorio
 
 ```bash
@@ -108,6 +120,7 @@ Al finalizar exitosamente, reportar:
 | Git limpio | Sin cambios uncommitted | ✅ Sí |
 | TypeScript | Errores de tipo en `src/` | ✅ Sí |
 | Build Vite | Compilación de producción | ✅ Sí |
+| CI Gate (`architecture-guard`) | Check `completed/success` en el SHA exacto vía `gh api` (Plan B) | ✅ Sí |
 | Bundle size | Tamaño de archivos JS | ⚠️ Solo alerta |
 
 ---
