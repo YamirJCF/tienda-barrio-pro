@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_pay_supplier_invoice",
+  "priority": "P1",
+  "description_es": "Registra de forma atómica un abono o pago total a una factura de proveedor (exclusivo Administrador), soportando pago interno multicanal desde caja abierta (<24h, sin sobregiro) o pago externo fuera de caja ($0 en cash_movements), sin alterar lotes de inventario.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_invoice_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la factura en supplier_invoices perteneciente a la tienda."
+      },
+      {
+        "name": "p_amount",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Monto a abonar; estrictamente > 0 y <= saldo pendiente (total_amount - amount_paid)."
+      },
+      {
+        "name": "p_payment_method",
+        "type": "text",
+        "required": true,
+        "description_es": "Método de pago: 'efectivo', 'nequi', 'llave_bre' (interno) o 'externo' (fuera de caja)."
+      },
+      {
+        "name": "p_description",
+        "type": "text",
+        "required": false,
+        "description_es": "Descripción obligatoria tras TRIM para pagos internos; opcional (DEFAULT NULL) para pago 'externo'."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y data (payment_id, invoice_id, amount_paid, new_amount_paid, remaining_balance, payment_method, origin_type, cash_movement_id, actor_name, actor_role)."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede pagar facturas de proveedor de su tienda (interno o externo)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con canOpenCloseCash=true también debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501); pagos CxP son exclusivos Admin."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B operando sobre factura de Tienda A es rechazado con INVOICE_NOT_FOUND por aislamiento por store_id."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_AMOUNT",
+      "code": "INVALID_AMOUNT",
+      "description_es": "Rechaza con INVALID_AMOUNT (P0001) si p_amount es NULL o <= 0."
+    },
+    {
+      "id": "ERR_INVALID_PAYMENT_METHOD",
+      "code": "INVALID_PAYMENT_METHOD",
+      "description_es": "Rechaza con INVALID_PAYMENT_METHOD (P0001) si p_payment_method es NULL o distinto de 'efectivo', 'nequi', 'llave_bre' o 'externo'."
+    },
+    {
+      "id": "ERR_INVOICE_NOT_FOUND",
+      "code": "INVOICE_NOT_FOUND",
+      "description_es": "Rechaza con INVOICE_NOT_FOUND (P0002) si p_invoice_id no existe en la tienda."
+    },
+    {
+      "id": "ERR_AMOUNT_EXCEEDS_PENDING",
+      "code": "AMOUNT_EXCEEDS_PENDING",
+      "description_es": "Rechaza con AMOUNT_EXCEEDS_PENDING (P0001) si p_amount supera (total_amount - amount_paid)."
+    },
+    {
+      "id": "ERR_DESCRIPTION_REQUIRED",
+      "code": "DESCRIPTION_REQUIRED",
+      "description_es": "Rechaza con DESCRIPTION_REQUIRED (P0001) en pago interno si p_description es NULL o vacío tras TRIM."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) en pago interno sin sesión con status='open' en la tienda."
+    },
+    {
+      "id": "ERR_SHIFT_EXPIRED_24H",
+      "code": "SHIFT_EXPIRED_24H",
+      "description_es": "Rechaza con SHIFT_EXPIRED_24H (P0001) en pago interno si la sesión abierta supera 24 horas desde opened_at."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_CHANNEL_BALANCE",
+      "code": "INSUFFICIENT_CHANNEL_BALANCE",
+      "description_es": "Rechaza con INSUFFICIENT_CHANNEL_BALANCE (P0001) en pago interno si p_amount supera el saldo disponible del canal."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_INTERNO_CASH_AND_PAYMENT",
+      "description_es": "En pago interno ('efectivo', 'nequi', 'llave_bre'), supplier_invoices.amount_paid sube +p_amount, inserta +1 fila en supplier_payments (origin_type='INTERNO', cash_movement_id not null) y +1 fila en cash_movements (movement_type='pago_proveedor', category='proveedores'), reduciendo el canal usado en p_amount y dejando los otros canales intactos."
+    },
+    {
+      "id": "INV_EXTERNO_ZERO_CASH",
+      "description_es": "En pago 'externo' (incluso con p_description=NULL y sin caja abierta), supplier_invoices.amount_paid sube +p_amount, inserta +1 fila en supplier_payments (origin_type='EXTERNO', cash_movement_id IS NULL) y genera 0 filas en cash_movements."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "cash_sessions.opening_balance, inventory_batches, products, sales y clients permanecen con variación exactamente 0."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en supplier_payments y cash_movements, y 0 cambios en supplier_invoices.amount_paid."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "supplier_invoices",
+      "supplier_payments",
+      "cash_movements"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "inventory_batches",
+      "products",
+      "sales",
+      "clients"
+    ]
+  }
+}
