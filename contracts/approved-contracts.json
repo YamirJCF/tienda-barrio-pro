@@ -13,6 +13,12 @@
       "sha256": "9623da6b83be867b294a60711e33b9968c3eb613211d7957fc6c2119b17ff385",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "cerrar_caja": {
+      "path": "contracts/rpc/cerrar_caja.contract.json",
+      "sha256": "f56ace77f5f0a2dac2853c87432888825bcce6e919ae607842c3e697f88f398b",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }

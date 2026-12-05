@@ -1,0 +1,157 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "cerrar_caja",
+  "priority": "P1",
+  "description_es": "Cierra una sesión de caja abierta (o cerrada forzosamente sin conteo) mediante arqueo físico de efectivo contra el parámetro global P_MARGEN_DESCUADRE_EFECTIVO, aplicando cierre asistido de hasta 3 intentos y respuesta ciega para empleados, o sellado directo con resumen completo para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_session_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la sesión de caja a cerrar."
+      },
+      {
+        "name": "p_employee_id",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Parámetro heredado opcional (DEFAULT NULL); ignorado por el servidor, que resuelve el actor desde auth.uid()."
+      },
+      {
+        "name": "p_actual_balance",
+        "type": "numeric",
+        "required": false,
+        "description_es": "Efectivo físico contado en el cajón; obligatorio en la práctica (NULL o < 0 es rechazado con INVALID_BALANCE)."
+      },
+      {
+        "name": "p_declared_nequi",
+        "type": "numeric",
+        "required": false,
+        "description_es": "Monto Nequi declarado opcional (DEFAULT 0); no afecta el cálculo de difference ni bloquea el arqueo."
+      },
+      {
+        "name": "p_declared_llave_bre",
+        "type": "numeric",
+        "required": false,
+        "description_es": "Monto Llave Bre-B declarado opcional (DEFAULT 0); no afecta el cálculo de difference ni bloquea el arqueo."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y data (sin expected_efectivo/difference/digital_summary para empleados) o success=false con code='COUNT_MISMATCH_RETRY' en intentos 1 y 2 fuera de margen."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño de Tienda A puede cerrar cualquier sesión abierta vigente o cierre forzado sin conteo en 1 paso."
+    },
+    {
+      "id": "PERM_EMPLOYEE_OPENER_ALLOWED",
+      "role": "employee_a_cash",
+      "allowed": true,
+      "description_es": "Empleado con permiso canOpenCloseCash=true y pase diario aprobado vigente que abrió el turno puede cerrarlo."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado sin permiso canOpenCloseCash=true debe ser rechazado con PERMISSION_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_NOT_OPENER_DENIED",
+      "role": "employee_a_cash_other",
+      "allowed": false,
+      "description_es": "Otro empleado con canOpenCloseCash=true distinto de quien abrió la sesión debe ser rechazado con SHIFT_OWNERSHIP_VIOLATION (42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando cerrar una sesión de Tienda A debe ser rechazado con STORE_ACCESS_DENIED."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_BALANCE",
+      "code": "INVALID_BALANCE",
+      "description_es": "Rechaza con INVALID_BALANCE (22023) si p_actual_balance es NULL o menor a 0."
+    },
+    {
+      "id": "ERR_SYSTEM_PARAMETER_MISSING",
+      "code": "SYSTEM_PARAMETER_MISSING",
+      "description_es": "Rechaza con SYSTEM_PARAMETER_MISSING (P0002) si falta el parámetro global P_MARGEN_DESCUADRE_EFECTIVO o es negativo."
+    },
+    {
+      "id": "ERR_SESSION_NOT_FOUND",
+      "code": "SESSION_NOT_FOUND",
+      "description_es": "Rechaza con SESSION_NOT_FOUND (P0002) si p_session_id no existe."
+    },
+    {
+      "id": "ERR_ALREADY_CLOSED",
+      "code": "ALREADY_CLOSED",
+      "description_es": "Rechaza con ALREADY_CLOSED (P0001) si la sesión ya fue cerrada (salvo forced_close=true con actual_balance IS NULL)."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_OWNER_DIRECT_SEAL_SUMMARY",
+      "description_es": "El dueño sella siempre en 1 paso (status='closed', sealed_with_alert=false), calcula expected_efectivo = opening_balance + ingresos - egresos(gasto, pago_proveedor, reembolso), difference exacta y devuelve expected_efectivo, actual_efectivo, difference y digital_summary."
+    },
+    {
+      "id": "INV_EMPLOYEE_WITHIN_MARGIN_BLIND",
+      "description_es": "Empleado abridor con ABS(difference) <= P_MARGEN_DESCUADRE_EFECTIVO sella en 1 paso guardando difference exacta al peso, sin alerta, y recibe respuesta ciega sin expected_efectivo, difference ni digital_summary."
+    },
+    {
+      "id": "INV_EMPLOYEE_RETRY_ON_MISMATCH",
+      "description_es": "Empleado abridor fuera de margen en intentos 1 y 2 recibe success=false con code='COUNT_MISMATCH_RETRY', closing_attempts sube a 1 y 2, la sesión permanece 'open' y no se revelan montos esperados ni se crean alertas."
+    },
+    {
+      "id": "INV_EMPLOYEE_THIRD_ATTEMPT_ALERT",
+      "description_es": "Empleado abridor en el 3.er intento fuera de margen sella la sesión (status='closed', closing_attempts=3, sealed_with_alert=true) e inserta +1 fila en audit_logs ('CASH_DISCREPANCY_ALERT') y +1 en notifications (audience='admin')."
+    },
+    {
+      "id": "INV_FORCED_CLOSE_PENDING_COUNT",
+      "description_es": "Una sesión con status='closed', forced_close=true y actual_balance IS NULL permite completar el conteo tardío y persiste expected_balance, actual_balance y difference."
+    },
+    {
+      "id": "INV_SPOOFED_EMPLOYEE_ID_IGNORED",
+      "description_es": "Enviar un p_employee_id suplantado es ignorado por el servidor; closed_by refleja exclusivamente el actor autenticado y no permite evadir SHIFT_OWNERSHIP_VIOLATION."
+    },
+    {
+      "id": "INV_DIGITAL_DECLARED_NON_BLOCKING",
+      "description_es": "p_declared_nequi y p_declared_llave_bre no bloquean el arqueo ni modifican difference, que evalúa exclusivamente el efectivo del cajón."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "sales, cash_movements, products, inventory_batches y clients permanecen con variación exactamente 0 tras cerrar_caja."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 cambios en cash_sessions y 0 filas nuevas en audit_logs y notifications."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "cash_sessions",
+      "audit_logs",
+      "notifications"
+    ],
+    "untouched": [
+      "sales",
+      "cash_movements",
+      "products",
+      "inventory_batches",
+      "clients"
+    ]
+  }
+}
