@@ -125,7 +125,7 @@ VALUES
   (
     '11111111-1111-4111-8111-111111111117'::uuid,
     '11111111-1111-4111-8111-111111111113'::uuid,
-    CURRENT_DATE, 'approved', 'fixture-device-basic-a', 0,
+    (now() AT TIME ZONE 'America/Bogota')::date, 'approved', 'fixture-device-basic-a', 0,
     now(), now(), '11111111-1111-4111-8111-111111111112'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
     '11111111-1111-4111-8111-111111111115'::uuid,
@@ -134,7 +134,7 @@ VALUES
   (
     '11111111-1111-4111-8111-111111111118'::uuid,
     '11111111-1111-4111-8111-111111111114'::uuid,
-    CURRENT_DATE, 'approved', 'fixture-device-cash-a', 0,
+    (now() AT TIME ZONE 'America/Bogota')::date, 'approved', 'fixture-device-cash-a', 0,
     now(), now(), '11111111-1111-4111-8111-111111111112'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
     '11111111-1111-4111-8111-111111111116'::uuid,
