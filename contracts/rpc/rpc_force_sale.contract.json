@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_force_sale",
+  "priority": "P1",
+  "description_es": "Ejecuta de forma atómica una venta forzada (exclusivo Administrador: owner o manager) cuando existe déficit de stock, inyectando primero el déficit exacto mediante CORRECCION_SISTEMA en inventory_movements, procesando la venta en rpc_procesar_venta_v3 y dejando traza obligatoria en audit_logs (FORCE_SALE).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda donde se fuerza la venta."
+      },
+      {
+        "name": "p_client_id",
+        "type": "uuid",
+        "required": false,
+        "description_es": "Cliente asociado cuando el método de pago es fiado; NULL en ventas de mostrador."
+      },
+      {
+        "name": "p_payment_method",
+        "type": "text",
+        "required": true,
+        "description_es": "Método de pago de la venta (efectivo, nequi, daviplata, fiado, etc.)."
+      },
+      {
+        "name": "p_items",
+        "type": "jsonb",
+        "required": true,
+        "description_es": "Arreglo JSON de ítems {product_id, quantity} a forzar y vender."
+      },
+      {
+        "name": "p_justification",
+        "type": "text",
+        "required": true,
+        "description_es": "Justificación forense obligatoria con mínimo 10 caracteres tras TRIM."
+      },
+      {
+        "name": "p_amount_received",
+        "type": "numeric",
+        "required": false,
+        "default": "0",
+        "description_es": "Monto recibido del cliente para cálculo de vueltas en efectivo (por defecto 0)."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true, sale_id, adjusted_items y data (sale_id, ticket_number, total, change_given, payment_method, adjusted_items, audit_logged, created_at)."
+    }
+  },
+  "tables": {
+    "touched": [
+      "inventory_movements",
+      "products",
+      "sales",
+      "sale_items",
+      "cash_movements",
+      "clients",
+      "client_ledger",
+      "audit_logs"
+    ],
+    "untouched": [
+      "stores",
+      "admin_profiles",
+      "employees",
+      "suppliers",
+      "supplier_invoices"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede ejecutar ventas forzadas en su propia tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con UNAUTHORIZED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja también debe ser rechazado con UNAUTHORIZED (SQLSTATE 42501); forzar ventas es exclusivo de Administrador."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando forzar venta en Tienda A es rechazado con STORE_ACCESS_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_JUSTIFICATION_TOO_SHORT",
+      "code": "JUSTIFICATION_TOO_SHORT",
+      "description_es": "Rechaza con JUSTIFICATION_TOO_SHORT (P0001) si p_justification es NULL o tiene menos de 10 caracteres tras TRIM."
+    },
+    {
+      "id": "ERR_PRODUCT_NOT_FOUND",
+      "code": "PRODUCT_NOT_FOUND",
+      "description_es": "Rechaza con PRODUCT_NOT_FOUND (P0001) si algún product_id de p_items no existe o pertenece a otra tienda."
+    },
+    {
+      "id": "ERR_EMPTY_CART",
+      "code": "EMPTY_CART",
+      "description_es": "Rechaza con EMPTY_CART (P0001) si p_items es un arreglo vacío."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) en pagos con movimiento de caja cuando no hay sesión abierta vigente."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_PAYMENT",
+      "code": "INSUFFICIENT_PAYMENT",
+      "description_es": "Rechaza con INSUFFICIENT_PAYMENT (P0001) en efectivo si p_amount_received es menor que el total de la venta."
+    },
+    {
+      "id": "ERR_CLIENT_NOT_FOUND_OR_ARCHIVED",
+      "code": "CLIENT_NOT_FOUND",
+      "description_es": "Rechaza con CLIENT_NOT_FOUND o CLIENT_ARCHIVED (P0001) si p_payment_method='fiado' apunta a un cliente inexistente o archivado."
+    },
+    {
+      "id": "ERR_CREDIT_LIMIT_EXCEEDED",
+      "code": "CREDIT_LIMIT_EXCEEDED",
+      "description_es": "Rechaza con CREDIT_LIMIT_EXCEEDED (P0001) si una venta fiada supera el cupo de crédito del cliente."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_STOCK_DEFICIT_INJECTION",
+      "description_es": "Cuando la cantidad vendida supera el stock actual, inyecta exactamente el déficit vía CORRECCION_SISTEMA y luego descuenta la venta dejando current_stock en 0."
+    },
+    {
+      "id": "INV_NO_INJECTION_WHEN_SUFFICIENT_STOCK",
+      "description_es": "Cuando el stock actual es suficiente para cubrir la cantidad solicitada, no inyecta CORRECCION_SISTEMA (adjusted_items = 0) y descuenta exactamente la cantidad vendida."
+    },
+    {
+      "id": "INV_AUDIT_LOG_FORCE_SALE",
+      "description_es": "Registra exactamente 1 entrada en audit_logs con event_type='FORCE_SALE', severity='warning', resource_id=sale_id y metadata con status='pending', reason y items_adjusted."
+    },
+    {
+      "id": "INV_CASH_AND_TOTAL_AUTHORITY",
+      "description_es": "En venta en efectivo con déficit, registra el ingreso exacto en cash_movements y retorna el payload oficial con audit_logged=true."
+    }
+  ]
+}
