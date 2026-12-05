@@ -25,6 +25,12 @@
       "sha256": "f56ace77f5f0a2dac2853c87432888825bcce6e919ae607842c3e697f88f398b",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_procesar_reembolso_item": {
+      "path": "contracts/rpc/rpc_procesar_reembolso_item.contract.json",
+      "sha256": "cf67b311ac191dcf5b85b1f5609b95fb142e45d3675b51bcbdde3097eb9cd771",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }
