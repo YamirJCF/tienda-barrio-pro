@@ -50,16 +50,16 @@ La verificación empírica directa ejecutada en Supabase Producción (`ihtjocmhz
 - **Tabla `cash_movements` (7 columnas físicas):** `id`, `session_id`, `movement_type`, `amount`, `description`, `sale_id`, `created_at`.
   - Constraint `cash_movements_movement_type_check`: CHECK admite exclusivamente `'ingreso'`, `'gasto'`, `'pago_proveedor'`. No existe el tipo `'reembolso'`.
 - **Triggers y Procedimientos en `pg_proc`:**
-  - `bridge_movement_to_batch`: Actualmente agrupa `'devolucion'` junto a `'salida'` y `'merma'` llamando a `consume_stock_fifo`, diseñado para devoluciones a proveedor (salida de stock). Para devoluciones de clientes se requiere reingreso de existencias.
+  - `bridge_movement_to_batch`: **✅ Aplicado en BD (`20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql`):** `'devolucion'` crea capa FIFO en `inventory_batches` y suma existencias, mientras que `'merma'` con prefijo `[REEMBOLSO-MERMA]%` no altera el stock.
   - `cerrar_caja`: Suma todos los registros de tipo `'gasto'` para calcular el efectivo esperado en gaveta, sin discriminar el canal monetario de egreso.
-  - `rpc_procesar_reembolso_item`: No existe físicamente en producción; se define contractualmente en este documento para su posterior migración.
+  - `rpc_procesar_reembolso_item`: **✅ Aplicado en BD (`20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql`)** y privilegios endurecidos en `20261203145835_revoke_internal_and_anon_rpc_privileges.sql` (`REVOKE ALL FROM PUBLIC, anon`; `GRANT EXECUTE` exclusivo a `authenticated` y `service_role`).
 
 Con base en esta verificación, se formalizan las siguientes 7 deudas técnicas bajo los tres elementos obligatorios de la Regla 7:
 
 | # | Deuda Técnica / Conflicto Real | Qué se Decidió | Por Qué (Trade-off Concreto) | Condición de Revisión Futura |
 |---|--------------------------------|----------------|------------------------------|------------------------------|
 | **1** | **Constraint en `cash_movements` sin `'reembolso'`**: No existe el tipo ontológico `'reembolso'` en producción. | Insertar el egreso monetario con `movement_type = 'gasto'` y `description` canónico estructurado: `[REEMBOLSO] [CANAL:<egreso>] [ORIGEN:<original>] [ITEM:<sale_item_id>] Motivo`. | Modificar el CHECK constraint compartido de `cash_movements` en caliente en la Ola 2 arriesga inconsistencias en módulos concurrentes; se preserva compatibilidad inmediata con trazabilidad textual. | Adición formal de columnas `category` y `payment_method` en la migración multicanal de la Ola 4. |
-| **2** | **Gate DDL Obligatorio sobre `bridge_movement_to_batch`**: El trigger actual redirige `'devolucion'` a `consume_stock_fifo` (decremento de existencias para proveedores). | Establecer como precondición mandatoria de despliegue que la migración de `rpc_procesar_reembolso_item` exige adaptar `bridge_movement_to_batch` para que las devoluciones de clientes (`supplier_id IS NULL`) creen un lote en `inventory_batches` y sumen existencias. | Frena la ejecución física del RPC hasta que el trigger esté corregido, impidiendo la corrupción silenciosa del inventario por consumo erróneo de existencias. | Despliegue de la migración de inventario y lotes en la Ola 2. |
+| **2** | **Gate DDL sobre `bridge_movement_to_batch`**: El trigger previo redirigía `'devolucion'` a `consume_stock_fifo` (decremento de existencias para proveedores). | Adaptar `bridge_movement_to_batch` para que `'devolucion'` cree un lote FIFO en `inventory_batches` y sume existencias, y `'merma'` con `[REEMBOLSO-MERMA]%` no altere el stock. | Impide la corrupción del inventario por consumo erróneo de existencias en devoluciones de clientes. | ✅ Aplicado en BD (`20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql`). |
 | **3** | **Descuadre en `cerrar_caja` monolítico por egresos digitales**: `cerrar_caja` resta todos los `gasto` del efectivo esperado. Si el reembolso se hace por Nequi o Llave BRE, causará un falso sobrante físico en el arqueo de gaveta. | Registrar la convivencia transitoria: el frontend advertirá al cajero que el arqueo de gaveta en `cerrar_caja` debe reconciliarse si hubo reembolsos digitales, mientras el tag estructurado en `description` permite a la futura versión multicanal segregar el egreso. | Permite reembolsos digitales inmediatos sin frenar la operación a la espera del rediseño integral de cierre de caja multicanal. | Activación plena de `rpc_cerrar_caja_multicanal` con `cash_session_balances` en la Ola 4. |
 | **4** | **Salvaguarda bidireccional contra doble restitución con `rpc_anular_venta`**: `rpc_anular_venta` en producción no verifica si hubo devoluciones previas en los ítems del ticket. | `rpc_procesar_reembolso_item` valida que `sales.is_voided = false`. En sentido inverso, se estipula que `rpc_anular_venta` debe rechazar la anulación con `SALE_HAS_PARTIAL_REFUNDS` si hay reembolsos parciales previos. | Requiere gestión manual individual ítem por ítem en comprobantes con devoluciones parciales, pero blinda la integridad financiera contra doble devolución de fondos y stock. | Refactorización de ventas y anulación de comprobantes en la Ola 3. |
 | **5** | **Trazabilidad de cantidades devueltas sin columna física en `sale_items`**: `sale_items` no posee la columna `refunded_quantity`. | El backend computará dinámicamente la cantidad ya reembolsada agregando registros en `inventory_movements` vinculados al ítem mediante la etiqueta `[ITEM:<sale_item_id>]`. Si la suma devuelta más la nueva cantidad excede `sale_items.quantity`, se aborta con `QUANTITY_EXCEEDED`. | Evita alterar mediante DDL la tabla central transaccional `sale_items` en la Ola 2, asumiendo una sobrecarga de lectura agregada en el RPC. | Incorporación de la columna escalar `quantity_refunded` en la migración de Ventas V3 en la Ola 3. |
@@ -121,7 +121,7 @@ El documento [FRD-006-02](../FRD/FRD_006_02_GESTOR_REEMBOLSOS.md) establece las 
   7. El actor confirma la operación.
   8. El sistema valida fondos en el canal de egreso, extrae el dinero contablemente de dicho canal en la sesión de caja, registra el canal original para trazabilidad y suma el stock al inventario de forma atómica.
 - **Flujo Alternativo (Sin Permiso):** Si un cajero sin autorización intenta acceder a la ruta, el sistema le deniega el acceso visual o funcional.
-- **Flujo Alternativo (Sin Turno):** Si el actor tiene permisos pero su caja está cerrada, el sistema aborta la operación advirtiendo que no hay caja de dónde sacar el dinero (`NO_OPEN_SESSION`).
+- **Flujo Alternativo (Sin Turno):** Si el actor tiene permisos pero su caja está cerrada, el sistema aborta la operación advirtiendo que no hay caja de dónde sacar el dinero (`NO_OPEN_CASH_SESSION`).
 - **Flujo Alternativo (Fondos Insuficientes en el Canal):** Si el canal de reembolso seleccionado no posee saldo suficiente en el turno activo, el sistema aborta la operación completa y muestra: *"Fondos insuficientes en [canal]. Saldo actual: $X. Selecciona el canal por el que realmente entregarás el dinero."* El formulario conserva el PLU, la cantidad y el canal original para que el actor ajuste el canal de entrega y reintente sin perder los datos ingresados. No se modifica inventario ni caja.
 - **Postcondición:** El inventario aumenta, el flujo de caja del turno actual registra un egreso tipificado como Reembolso en el canal de salida, el canal original queda registrado para auditoría y el arqueo de cada canal cuadra con la realidad física y digital.
 
@@ -162,14 +162,14 @@ sequenceDiagram
     participant CM as cash_movements (BD)
 
     Operador->>UI: Digita PLU / Selecciona ítem, cantidad, canal egreso y canal origen
-    UI->>RPC: POST rpc_procesar_reembolso_item(p_sale_item_id, p_quantity, p_refund_channel, p_original_channel, p_reason)
+    UI->>RPC: POST rpc_procesar_reembolso_item(p_sale_item_id, p_quantity, p_refund_channel, p_original_channel, p_reason, p_is_merma)
 
     rect rgb(240, 245, 255)
         Note over RPC, SEC: FASE 1: Seguridad y Validación de Turno
         RPC->>SEC: assert_store_access(v_store_id)
         RPC->>CS: SELECT id, status FROM cash_sessions WHERE store_id = v_store_id AND status = 'open' FOR UPDATE
         opt Si no hay turno abierto
-            RPC-->>UI: ERROR NO_OPEN_SESSION
+            RPC-->>UI: ERROR NO_OPEN_CASH_SESSION
         end
     end
 
@@ -216,7 +216,7 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> FormularioReembolso: Acceso con permiso canManageRefunds
     FormularioReembolso --> ValidandoTurno: Envío de solicitud
-    ValidandoTurno --> RechazoSinTurno: status != 'open' (NO_OPEN_SESSION)
+    ValidandoTurno --> RechazoSinTurno: status != 'open' (NO_OPEN_CASH_SESSION)
     ValidandoTurno --> ValidandoTicket: Turno activo confirmado
     ValidandoTicket --> RechazoVentaAnulada: sales.is_voided = true (SALE_ALREADY_VOIDED)
     ValidandoTicket --> RechazoCantidadExcedida: cantidad > disponible (QUANTITY_EXCEEDED)
@@ -241,9 +241,9 @@ stateDiagram-v2
 
 ### 3.1 Aislamiento Multi-Tenant y Validación de Tienda (Regla 4)
 
-- **Instrucción #1 Mandatoria:** Todo RPC o mutación que procese un reembolso debe ejecutar como primera sentencia:
-  `PERFORM assert_store_access(v_store_id);`
-  donde `v_store_id` se resuelve de la sesión activa o de la tienda asociada al ítem de venta. Si el usuario no tiene acceso a dicha tienda, el motor lanza la excepción `STORE_ACCESS_DENIED`.
+- **Instrucción #1 Mandatoria:** Todo RPC o mutación que procese un reembolso debe ejecutar como primera sentencia de aislamiento:
+  `PERFORM assert_store_access(v_sale.store_id);`
+  donde `v_sale.store_id` se resuelve de la venta asociada al ítem (`sale_items` -> `sales`). Si el usuario no tiene acceso a dicha tienda, el motor lanza la excepción `STORE_ACCESS_DENIED`. El actor se resuelve mediante `resolve_actor_snapshot(v_sale.store_id)` (y `get_employee_id_from_session()` para el FK `actor_id`).
 - **Políticas RLS en Tablas Afectadas:**
   - `products`: Protegida por `products_select_store` y `products_update_store` con filtro `store_id = get_current_store_id()`.
   - `inventory_movements`: Protegida por `movements_select_store` vinculando con `products.store_id = get_current_store_id()`.
@@ -260,7 +260,7 @@ De acuerdo con la Regla 1 del FRD-006-02, se erradican los PINs temporales. El a
 | Rol de Usuario | Permiso en `employees.permissions` | Visualización de Pantalla | Ejecución de Reembolso | Restricciones Operativas |
 |----------------|------------------------------------|:-------------------------:|:----------------------:|--------------------------|
 | **Administrador** | N/A (Rol jerárquico supremo) | SÍ | SÍ | Acceso total en todas las tiendas de su propiedad. |
-| **Empleado con Permiso** | `"canManageRefunds": true` | SÍ | SÍ | Requiere turno de caja propio abierto (`status = 'open'`). |
+| **Empleado con Permiso** | `"canManageRefunds": true` | SÍ | SÍ | Requiere pase diario aprobado y sesión de caja abierta vigente (`status = 'open'`, `< 24h`) en la tienda (sin exigir `opened_by = actor_id`). |
 | **Cajero Estándar** | `"canManageRefunds": false` | NO | NO | Acceso denegado en UI y aborto transaccional en backend. |
 
 ---
@@ -270,8 +270,8 @@ De acuerdo con la Regla 1 del FRD-006-02, se erradican los PINs temporales. El a
 | ID | Escenario de Caso Límite | Comportamiento del Motor / Backend | Código de Error | Respuesta Visual en UI |
 |---|---------------------------|-------------------------------------|-----------------|------------------------|
 | **CL-01** | **Fondos Insuficientes en Canal de Salida** | Evalúa el saldo del canal (`p_refund_channel`) en la sesión. Si el monto excede el saldo, ejecuta rollback total sin alterar stock ni caja. | `INSUFFICIENT_FUNDS_IN_CHANNEL` | Mensaje: *"Fondos insuficientes en [Canal]. Saldo disponible: $X. Selecciona otro canal."* Formulario retiene datos para reintento. |
-| **CL-02** | **Caja Cerrada o Inexistente** | Verifica `cash_sessions.status = 'open'`. Si no hay sesión o ya fue cerrada, aborta inmediatamente. | `NO_OPEN_SESSION` | Mensaje: *"Se requiere un turno de caja abierto para entregar dinero al cliente."* |
-| **CL-03** | **Turno Expirado (> 24 Horas)** | Si la sesión tiene más de 24 horas abierta sin cerrar, el sistema prohíbe nuevos egresos por expiración. | `SESSION_EXPIRED` | Mensaje: *"El turno de caja actual ha expirado. Realiza el cierre de turno antes de continuar."* |
+| **CL-02** | **Caja Cerrada o Inexistente** | Verifica `cash_sessions.status = 'open'`. Si no hay sesión o ya fue cerrada, aborta inmediatamente. | `NO_OPEN_CASH_SESSION` | Mensaje: *"Se requiere un turno de caja abierto para entregar dinero al cliente."* |
+| **CL-03** | **Turno Expirado (> 24 Horas)** | Si la sesión tiene más de 24 horas abierta sin cerrar, el sistema prohíbe nuevos egresos por expiración. | `SHIFT_EXPIRED_24H` | Mensaje: *"El turno de caja actual ha expirado. Realiza el cierre de turno antes de continuar."* |
 | **CL-04** | **Intento de Doble Reembolso (Cantidad Excedida)** | Calcula `SUM(quantity)` devueltas previamente para `p_sale_item_id`. Si nueva cantidad + previas > cantidad vendida en ticket, rechaza. | `QUANTITY_EXCEEDED` | Mensaje: *"La cantidad a devolver (X) supera el remanente disponible en el ticket (Y)."* |
 | **CL-05** | **Venta Previamente Anulada** | Verifica `sales.is_voided = true`. Si el comprobante completo fue anulado, prohíbe devoluciones individuales de ítems. | `SALE_ALREADY_VOIDED` | Mensaje: *"Esta venta ya fue anulada en su totalidad. No admite reembolsos por ítem."* |
 | **CL-06** | **Anulación Concurrente de Ticket con Reembolsos Parciales** | `rpc_anular_venta` detecta que el ticket tiene reembolsos parciales previos registrados en `inventory_movements` o `cash_movements`. | `SALE_HAS_PARTIAL_REFUNDS` | Mensaje: *"No se puede anular la venta completa porque contiene ítems reembolsados. Gestiona los ítems restantes individualmente."* |
@@ -284,7 +284,10 @@ De acuerdo con la Regla 1 del FRD-006-02, se erradican los PINs temporales. El a
 
 ### 5.1 Operación: `rpc_procesar_reembolso_item` (Acción - WRITE)
 
-Procesa de forma atómica y bidireccional la devolución física de un ítem vendido y el egreso monetario de la caja activa.
+Procesa de forma atómica y bidireccional la devolución física (o merma) de un ítem vendido y el egreso monetario de la caja activa.
+
+- **Firma SQL:** `public.rpc_procesar_reembolso_item(p_sale_item_id uuid, p_quantity numeric, p_refund_channel text, p_original_channel text, p_reason text, p_is_merma boolean DEFAULT false) RETURNS jsonb`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `REVOKE ALL FROM PUBLIC, anon` (`20261203145835_revoke_internal_and_anon_rpc_privileges.sql`, `SQLSTATE 42501`).
 
 #### Payload de Entrada (JSON Schema Formal)
 
@@ -318,14 +321,19 @@ Procesa de forma atómica y bidireccional la devolución física de un ítem ven
     },
     "p_original_channel": {
       "type": "string",
-      "enum": ["efectivo", "nequi", "llave_bre"],
+      "enum": ["efectivo", "nequi", "llave_bre", "fiado", "transferencia"],
       "description": "Canal monetario original por el cual el cliente pagó la compra inicial."
     },
     "p_reason": {
       "type": "string",
-      "minLength": 3,
+      "minLength": 5,
       "maxLength": 255,
-      "description": "Motivo justificado de la devolución para trazabilidad forense."
+      "description": "Motivo justificado de la devolución para trazabilidad forense (LENGTH(TRIM(p_reason)) >= 5)."
+    },
+    "p_is_merma": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica si el producto devuelto está dañado y debe asentarse como merma sin reingresar a inventario (DEFAULT false)."
     }
   },
   "additionalProperties": false
@@ -348,34 +356,54 @@ Procesa de forma atómica y bidireccional la devolución física de un ítem ven
     "data": {
       "type": "object",
       "required": [
-        "movement_id",
         "cash_movement_id",
-        "product_id",
+        "inventory_movement_id",
+        "sale_id",
+        "sale_item_id",
+        "ticket_number",
         "amount_refunded",
+        "quantity_refunded",
         "refund_channel",
         "original_channel",
-        "new_stock"
+        "is_merma",
+        "new_stock",
+        "actor_name",
+        "actor_role"
       ],
       "properties": {
-        "movement_id": {
-          "type": "string",
-          "format": "uuid",
-          "description": "Identificador del registro de devolución generado en inventory_movements."
-        },
         "cash_movement_id": {
           "type": "string",
           "format": "uuid",
           "description": "Identificador del egreso monetario generado en cash_movements."
         },
-        "product_id": {
+        "inventory_movement_id": {
           "type": "string",
           "format": "uuid",
-          "description": "Identificador del producto cuyo stock fue reincorporado."
+          "description": "Identificador del registro generado en inventory_movements ('devolucion' o 'merma')."
+        },
+        "sale_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Identificador de la venta original."
+        },
+        "sale_item_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Identificador del ítem reembolsado."
+        },
+        "ticket_number": {
+          "type": ["string", "integer", "null"],
+          "description": "Número de ticket de la venta original."
         },
         "amount_refunded": {
-          "type": "integer",
+          "type": "number",
           "minimum": 0,
-          "description": "Monto total monetario devuelto al cliente en pesos colombianos enteros (COP)."
+          "description": "Monto total monetario devuelto al cliente calculado en servidor."
+        },
+        "quantity_refunded": {
+          "type": "number",
+          "minimum": 0.01,
+          "description": "Cantidad física reembolsada en esta operación."
         },
         "refund_channel": {
           "type": "string",
@@ -384,12 +412,24 @@ Procesa de forma atómica y bidireccional la devolución física de un ítem ven
         },
         "original_channel": {
           "type": "string",
-          "enum": ["efectivo", "nequi", "llave_bre"],
+          "enum": ["efectivo", "nequi", "llave_bre", "fiado", "transferencia"],
           "description": "Canal original de compra registrado para auditoría."
+        },
+        "is_merma": {
+          "type": "boolean",
+          "description": "Indica si la devolución se asentó como merma (true) o reingreso vendible (false)."
         },
         "new_stock": {
           "type": "number",
-          "description": "Existencias actualizadas del producto en el catálogo tras el reingreso."
+          "description": "Existencias actualizadas del producto en el catálogo tras la operación."
+        },
+        "actor_name": {
+          "type": "string",
+          "description": "Nombre del actor resuelto por resolve_actor_snapshot."
+        },
+        "actor_role": {
+          "type": "string",
+          "description": "Rol del actor resuelto por resolve_actor_snapshot."
         }
       },
       "additionalProperties": false
@@ -399,18 +439,32 @@ Procesa de forma atómica y bidireccional la devolución física de un ítem ven
 }
 ```
 
+#### Invariantes Contables y Transaccionales
+- **Bifurcación `p_is_merma`:**
+  - `p_is_merma = false`: Inserta `inventory_movements` con `movement_type = 'devolucion'`, el trigger `bridge_movement_to_batch` crea una nueva capa FIFO en `inventory_batches`, `products.current_stock` incrementa en `+p_quantity` y se generan `0` notificaciones.
+  - `p_is_merma = true`: Inserta `inventory_movements` con `movement_type = 'merma'` y prefijo `[REEMBOLSO-MERMA]`, crea `0` lotes nuevos en `inventory_batches`, `products.current_stock` permanece intacto y se crea `+1` notificación admin `REFUND_MERMA` en `notifications`.
+- **Tablas intactas (variación `0`):** `sales.total`, `sales.is_voided`, `cash_sessions.opening_balance`, `clients.balance` y `client_ledger`.
+- **Rollback atómico limpio:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza `0` filas nuevas en `cash_movements`, `inventory_movements`, `inventory_batches` y `notifications`, y `0` cambios en `sale_items` y `products` ante cualquier rechazo.
+
 #### Catálogo Exhaustivo de Códigos de Error
 
 | Código de Error | Causa Raíz en Motor | Mensaje Técnico Propagado | Acción Correctiva Sugerida en UI |
 |-----------------|---------------------|---------------------------|----------------------------------|
-| `STORE_ACCESS_DENIED` | Falla en `assert_store_access` | Permiso denegado para operar en esta tienda | Redirigir al login o selector de tienda autorizada. |
-| `NO_OPEN_SESSION` | `cash_sessions` no tiene fila `open` | No existe un turno de caja abierto en la tienda | Mostrar modal para realizar apertura de caja. |
-| `SESSION_EXPIRED` | Turno abierto con antigüedad > 24h | La sesión de caja activa ha superado las 24 horas | Forzar flujo de arqueo y cierre de caja. |
-| `INSUFFICIENT_FUNDS_IN_CHANNEL` | Saldo en canal < Monto | Fondos insuficientes en el canal seleccionado | Mostrar saldo actual del canal y permitir seleccionar otro canal de egreso. |
-| `QUANTITY_EXCEEDED` | Devolución > Remanente vendido | La cantidad solicitada excede la vendida en el ticket | Ajustar la cantidad a un valor menor o igual al remanente. |
-| `SALE_ALREADY_VOIDED` | `sales.is_voided = true` | La venta original se encuentra totalmente anulada | Informar al operador que no se admiten reembolsos en comprobantes anulados. |
-| `SALE_ITEM_NOT_FOUND` | `sale_items.id` no existe en la tienda | El ítem de venta especificado no fue encontrado | Verificar el comprobante original ingresado. |
-| `PERMISSION_DENIED` | Usuario sin `canManageRefunds` | El empleado no cuenta con permisos para devoluciones | Bloquear el botón y notificar requerimiento de autorización de administrador. |
+| `INVALID_ITEM` | `p_sale_item_id` es `NULL` (`SQLSTATE 22023`) | El ítem de venta es obligatorio | Validar selección del ítem antes de enviar. |
+| `INVALID_QUANTITY` | `p_quantity` es `NULL` o `<= 0` (`SQLSTATE 22023`) | La cantidad a reembolsar debe ser mayor a cero | Solicitar cantidad positiva mayor a cero. |
+| `INVALID_REFUND_CHANNEL` | `p_refund_channel` nulo o distinto de `'efectivo'`, `'nequi'`, `'llave_bre'` (`SQLSTATE 22023`) | Canal de reembolso no válido | Seleccionar un canal de egreso válido. |
+| `INVALID_ORIGINAL_CHANNEL` | `p_original_channel` nulo o fuera de `('efectivo', 'nequi', 'llave_bre', 'fiado', 'transferencia')` (`SQLSTATE 22023`) | Canal original no válido | Seleccionar un canal original válido. |
+| `EMPTY_REASON` | `p_reason` nulo o con menos de 5 caracteres tras `TRIM` (`SQLSTATE 22023`) | El motivo del reembolso debe tener al menos 5 caracteres | Exigir motivo descriptivo de mínimo 5 caracteres. |
+| `SALE_ITEM_NOT_FOUND` | `sale_items.id` no existe (`SQLSTATE P0002`) | El ítem de venta especificado no fue encontrado | Verificar el comprobante original ingresado. |
+| `STORE_ACCESS_DENIED` | Falla en `assert_store_access` (`SQLSTATE 42501`) | Permiso denegado para operar en esta tienda | Redirigir al login o selector de tienda autorizada. |
+| `PERMISSION_DENIED` | Usuario sin `canManageRefunds` ni rol admin (`SQLSTATE 42501`) | El empleado no cuenta con permisos para devoluciones | Bloquear el botón y notificar requerimiento de autorización de administrador. |
+| `SALE_ALREADY_VOIDED` | `sales.is_voided = true` (`SQLSTATE P0001`) | La venta original se encuentra totalmente anulada | Informar al operador que no se admiten reembolsos en comprobantes anulados. |
+| `CONSUMO_PERSONAL_NO_REFUND` | `sales.payment_method = 'consumo_personal'` (`SQLSTATE P0001`) | No se permiten reembolsos sobre ventas de consumo personal | Bloquear reembolso para tickets de consumo personal. |
+| `QUANTITY_EXCEEDED` | `p_quantity > (quantity - COALESCE(refunded_quantity, 0))` (`SQLSTATE P0001`) | La cantidad solicitada excede el remanente reembolsable del ítem | Ajustar la cantidad a un valor menor o igual al remanente. |
+| `INVALID_REFUND_AMOUNT` | Monto calculado en servidor inválido (`<= 0`) (`SQLSTATE P0001`) | El monto calculado del reembolso no es válido | Verificar el precio/cantidad del ítem original. |
+| `NO_OPEN_CASH_SESSION` | `cash_sessions` no tiene fila `open` en la tienda (`SQLSTATE P0001`) | No existe un turno de caja abierto en la tienda | Mostrar modal para realizar apertura de caja. |
+| `SHIFT_EXPIRED_24H` | Turno abierto con antigüedad > 24h (`SQLSTATE P0001`) | La sesión de caja activa ha superado las 24 horas | Forzar flujo de arqueo y cierre de caja. |
+| `INSUFFICIENT_FUNDS_IN_CHANNEL` | Saldo en canal < Monto calculado (`SQLSTATE P0001`) | Fondos insuficientes en el canal seleccionado | Mostrar saldo actual del canal y permitir seleccionar otro canal de egreso. |
 
 ---
 
