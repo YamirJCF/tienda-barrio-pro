@@ -1,0 +1,187 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_procesar_reembolso_item",
+  "priority": "P1",
+  "description_es": "Procesa el reembolso parcial o total de un ítem vendido sobre una sesión de caja abierta vigente (<24h), validando liquidez exacta por canal de egreso y bifurcando entre reingreso a lote FIFO vendible o asiento de merma en P&L.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_sale_item_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador del ítem de venta a reembolsar."
+      },
+      {
+        "name": "p_quantity",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Cantidad a reembolsar; estrictamente mayor a 0 y menor o igual al remanente reembolsable."
+      },
+      {
+        "name": "p_refund_channel",
+        "type": "text",
+        "required": true,
+        "description_es": "Canal de egreso del dinero: 'efectivo', 'nequi' o 'llave_bre'."
+      },
+      {
+        "name": "p_original_channel",
+        "type": "text",
+        "required": true,
+        "description_es": "Canal original de la venta: 'efectivo', 'nequi', 'llave_bre', 'fiado' o 'transferencia'."
+      },
+      {
+        "name": "p_reason",
+        "type": "text",
+        "required": true,
+        "description_es": "Motivo obligatorio del reembolso con mínimo 5 caracteres tras TRIM."
+      },
+      {
+        "name": "p_is_merma",
+        "type": "boolean",
+        "required": false,
+        "description_es": "Indica si el producto devuelto está dañado y debe asentarse como merma sin reingresar a inventario (DEFAULT false)."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y data incluyendo IDs de movimientos, monto reembolsado, remanente, canal, nuevo stock y snapshot del actor."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede procesar reembolsos de ítems de su tienda con caja abierta vigente."
+    },
+    {
+      "id": "PERM_EMPLOYEE_REFUND_ALLOWED",
+      "role": "employee_a_refund",
+      "allowed": true,
+      "description_es": "Empleado con permiso canManageRefunds=true y pase diario aprobado puede procesar reembolsos en su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico sin canManageRefunds debe ser rechazado con PERMISSION_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de otra tienda (Tienda B) operando sobre un ítem de Tienda A debe ser rechazado con STORE_ACCESS_DENIED."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_ITEM",
+      "code": "INVALID_ITEM",
+      "description_es": "Rechaza con INVALID_ITEM (22023) si p_sale_item_id es NULL."
+    },
+    {
+      "id": "ERR_INVALID_QUANTITY",
+      "code": "INVALID_QUANTITY",
+      "description_es": "Rechaza con INVALID_QUANTITY (22023) si p_quantity es NULL o menor o igual a 0."
+    },
+    {
+      "id": "ERR_INVALID_REFUND_CHANNEL",
+      "code": "INVALID_REFUND_CHANNEL",
+      "description_es": "Rechaza con INVALID_REFUND_CHANNEL (22023) si p_refund_channel es nulo o distinto de 'efectivo', 'nequi' o 'llave_bre'."
+    },
+    {
+      "id": "ERR_INVALID_ORIGINAL_CHANNEL",
+      "code": "INVALID_ORIGINAL_CHANNEL",
+      "description_es": "Rechaza con INVALID_ORIGINAL_CHANNEL (22023) si p_original_channel es nulo o distinto de 'efectivo', 'nequi', 'llave_bre', 'fiado' o 'transferencia'."
+    },
+    {
+      "id": "ERR_EMPTY_REASON",
+      "code": "EMPTY_REASON",
+      "description_es": "Rechaza con EMPTY_REASON (22023) si p_reason es nulo o tiene menos de 5 caracteres tras TRIM."
+    },
+    {
+      "id": "ERR_SALE_ITEM_NOT_FOUND",
+      "code": "SALE_ITEM_NOT_FOUND",
+      "description_es": "Rechaza con SALE_ITEM_NOT_FOUND (P0002) si p_sale_item_id no existe en sale_items."
+    },
+    {
+      "id": "ERR_SALE_ALREADY_VOIDED",
+      "code": "SALE_ALREADY_VOIDED",
+      "description_es": "Rechaza con SALE_ALREADY_VOIDED (P0001) si la venta asociada tiene is_voided = true."
+    },
+    {
+      "id": "ERR_CONSUMO_PERSONAL_NO_REFUND",
+      "code": "CONSUMO_PERSONAL_NO_REFUND",
+      "description_es": "Rechaza con CONSUMO_PERSONAL_NO_REFUND (P0001) si la venta tiene payment_method = 'consumo_personal'."
+    },
+    {
+      "id": "ERR_QUANTITY_EXCEEDED",
+      "code": "QUANTITY_EXCEEDED",
+      "description_es": "Rechaza con QUANTITY_EXCEEDED (P0001) si p_quantity supera (quantity - COALESCE(refunded_quantity, 0))."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) si no existe ninguna sesión de caja con status = 'open' en la tienda."
+    },
+    {
+      "id": "ERR_SHIFT_EXPIRED_24H",
+      "code": "SHIFT_EXPIRED_24H",
+      "description_es": "Rechaza con SHIFT_EXPIRED_24H (P0001) si la sesión abierta supera las 24 horas desde opened_at."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_FUNDS_IN_CHANNEL",
+      "code": "INSUFFICIENT_FUNDS_IN_CHANNEL",
+      "description_es": "Rechaza con INSUFFICIENT_FUNDS_IN_CHANNEL (P0001) si el monto calculado del reembolso supera el disponible del canal elegido."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_REFUND_CASH_AND_CHANNEL_DELTA",
+      "description_es": "Inserta +1 fila en cash_movements con movement_type='reembolso', payment_method=v_refund_chan, amount calculado en servidor y category='reembolso' o 'reembolso_merma'; el saldo del canal usado disminuye exactamente en amount_refunded y los otros canales quedan intactos."
+    },
+    {
+      "id": "INV_SALE_ITEM_REFUNDED_QTY",
+      "description_es": "sale_items.refunded_quantity incrementa exactamente en p_quantity."
+    },
+    {
+      "id": "INV_RESELLABLE_REENTRY_FIFO",
+      "description_es": "Cuando p_is_merma=false, inserta +1 fila en inventory_movements ('devolucion'), el trigger crea +1 lote FIFO en inventory_batches, products.current_stock aumenta en +p_quantity y no se crean notificaciones."
+    },
+    {
+      "id": "INV_MERMA_NO_RESTOCK_AND_ALERT",
+      "description_es": "Cuando p_is_merma=true, inserta +1 fila en inventory_movements ('merma'), no crea lotes en inventory_batches, products.current_stock permanece intacto y crea +1 notificación admin REFUND_MERMA."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "sales.total, sales.is_voided, cash_sessions.opening_balance, clients.balance y client_ledger permanecen con variación exactamente 0."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en cash_movements, inventory_movements, inventory_batches y notifications, y 0 cambios en sale_items y products."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "cash_movements",
+      "sale_items",
+      "inventory_movements",
+      "inventory_batches",
+      "products",
+      "notifications"
+    ],
+    "untouched": [
+      "sales",
+      "cash_sessions",
+      "clients",
+      "client_ledger"
+    ]
+  }
+}
