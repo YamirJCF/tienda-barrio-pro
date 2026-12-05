@@ -134,7 +134,7 @@ sequenceDiagram
   6. El sistema invoca `rpc_get_comprehensive_shift_report(p_session_id)` y presenta el reporte forense completo:
      - Resumen financiero inmutable (apertura, ingresos, egresos por categoría, expectativa y descuadre).
      - Desglose multicanal de movimientos reales en `cash_movements`.
-     - "Ruido Operativo": intentos fallidos de gasto por saldo insuficiente (`INSUFFICIENT_FUNDS`), cancelaciones de venta mediante movimientos de contrapeso (`is_voided = true`), y ventas forzadas registradas en `audit_logs`.
+     - "Ruido Operativo": intentos fallidos de gasto por saldo insuficiente (`INSUFFICIENT_CHANNEL_FUNDS`), cancelaciones de venta mediante movimientos de contrapeso (`is_voided = true`), y ventas forzadas registradas en `audit_logs`.
 - **Postcondición:** El propietario obtiene visibilidad fidedigna y forense de las operaciones del turno, protegido contra alteraciones retroactivas.
 
 ```mermaid

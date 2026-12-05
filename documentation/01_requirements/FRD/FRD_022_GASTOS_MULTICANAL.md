@@ -12,7 +12,7 @@ Permite registrar salidas de dinero (gastos del día y pagos a proveedores) espe
 ## Reglas de Negocio
 
 1. **Origen de Fondos Obligatorio y Canales Unificados (`POL-FIN-02`):**
-   - Al registrar un gasto menor del turno (por cualquier usuario activo con Caja Dedicada POS abierta y firma individual) o un pago interno a proveedor (exclusivo del Administrador según `FRD-019` y `FRD-003-01`), el sistema DEBE exigir la selección del canal que origina los fondos entre los tres únicos canales válidos: **Efectivo, Nequi o Llave BRE**.
+   - Al registrar un gasto operativo OPEX del turno (`rpc_registrar_gasto_v2`) o un pago interno a proveedor (`FRD-019` / `FRD-003-01`) —ambos **100% exclusivos del Administrador/Dueño** (`assert_store_admin`); cualquier empleado es rechazado con `ADMIN_ONLY_ACTION` (`42501`)—, el sistema DEBE exigir la selección del canal que origina los fondos entre los tres únicos canales válidos: **Efectivo, Nequi o Llave BRE**.
    - Todo pago realizado con fondos externos al cajón del turno se marca como **"pago externo / fuera de caja"** (`FRD-019`) y no afecta la Caja Dedicada POS.
 
 2. **Impacto en el Turno (Protección de Saldos por Canal):**
@@ -21,7 +21,7 @@ Permite registrar salidas de dinero (gastos del día y pagos a proveedores) espe
    - Los egresos digitales NO PUEDEN alterar jamás el cuadre del dinero físico en el cajón.
 
 3. **Restricción de Operación:**
-   - Para poder registrar un gasto menor o un pago interno desde la Caja Dedicada POS, independiente del canal, la caja DEBE estar abierta y el canal elegido DEBE tener fondos suficientes.
+   - Para poder registrar un gasto OPEX o un pago interno desde la Caja Dedicada POS (exclusivos del Administrador/Dueño, rechazando empleados con `ADMIN_ONLY_ACTION`), independiente del canal, la caja DEBE estar abierta y el canal elegido DEBE tener fondos suficientes.
 
 ## Casos de Uso
 

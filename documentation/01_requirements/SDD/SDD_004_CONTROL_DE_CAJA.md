@@ -140,26 +140,33 @@ sequenceDiagram
 ### 2.3 Flujo de Registro de Gasto OPEX Inmediato
 ```mermaid
 sequenceDiagram
-    participant U as Empleado
+    participant U as Administrador / Dueño
     participant S as Servidor / RPC (rpc_registrar_gasto_v2)
     participant SEC as Seguridad Centralizada
     participant DB as Base de Datos (cash_movements)
 
-    U->>S: POST (session_id, amount, payment_method, category, description)
-    S->>DB: SELECT store_id, status, opened_at FROM cash_sessions WHERE id = p_session_id
-    alt Sesión cerrada o no existe
-        S-->>U: Error: NO_OPEN_SESSION
-    else Antigüedad > 24 horas
-        S-->>U: Error: SESSION_EXPIRED
-    else Sesión válida abierta
-        S->>SEC: assert_store_access(v_store_id)
-        S->>S: Valida fondos suficientes en canal para evitar sobregiro
-        alt Saldo disponible < p_amount
-            S-->>U: Error: INSUFFICIENT_FUNDS
-        else Fondos suficientes
-            S->>DB: INSERT INTO cash_movements (session_id, movement_type = 'gasto', amount = p_amount, description = '[CATEGORIA] Motivo')
-            DB-->>S: movement_id
-            S-->>U: Éxito: { movement_id, amount, category, payment_method }
+    U->>S: POST (p_session_id, p_amount, p_payment_method, p_category, p_description, p_voucher_ref?)
+    S->>S: Valida parámetros (22023: INVALID_AMOUNT, INVALID_PAYMENT_METHOD, INVALID_OPEX_CATEGORY, EMPTY_DESCRIPTION)
+    S->>DB: SELECT * FROM cash_sessions WHERE id = p_session_id FOR UPDATE
+    alt Sesión no existe
+        S-->>U: Error: NO_OPEN_SESSION (P0002)
+    else Sesión existe
+        S->>SEC: assert_store_access(v_session.store_id)
+        S->>SEC: assert_store_admin(v_session.store_id) [o ADMIN_ONLY_ACTION 42501]
+        alt Sesión cerrada (status <> 'open')
+            S-->>U: Error: NO_OPEN_SESSION (P0001)
+        else Antigüedad > 24 horas
+            S-->>U: Error: SHIFT_EXPIRED_24H (P0001)
+        else Sesión válida abierta
+            S->>S: Valida fondos suficientes en canal (efectivo incluye opening_balance; digitales solo ingresos - egresos)
+            alt Saldo disponible < p_amount
+                S-->>U: Error: INSUFFICIENT_CHANNEL_FUNDS (P0001)
+            else Fondos suficientes
+                S->>SEC: resolve_actor_snapshot(v_session.store_id)
+                S->>DB: INSERT INTO cash_movements (..., description = TRIM(p_description), voucher_ref = NULLIF(TRIM(p_voucher_ref), ''), actor_id, actor_name, actor_role)
+                DB-->>S: movement_id
+                S-->>U: Éxito: { movement_id, session_id, amount, payment_method, category, description, voucher_ref, movement_type, remaining_channel_balance, actor_name, actor_role, created_at }
+            end
         end
     end
 ```
@@ -236,7 +243,7 @@ stateDiagram-v2
   2. Ingresa a la interfaz de gastos operativos.
   3. Digita el monto, selecciona el canal de egreso, selecciona la categoría OPEX y añade una descripción descriptiva obligatoria (>= 3 caracteres).
   4. El sistema valida fondos suficientes en el canal para evitar sobregiro, registra el egreso en `cash_movements` con tipo `'gasto'` y reduce el saldo esperado inmediatamente.
-- **Flujo Alternativo:** Fondos insuficientes en el canal seleccionado. El servidor aborta con código `INSUFFICIENT_FUNDS`.
+- **Flujo Alternativo:** Fondos insuficientes en el canal seleccionado. El servidor aborta con código `INSUFFICIENT_CHANNEL_FUNDS`.
 - **Postcondición:** Movimiento inmutable registrado; saldo esperado actualizado en tiempo real.
 
 ### Caso D: Recuperación de Turno Olvidado (> 24 Horas)
@@ -377,39 +384,61 @@ stateDiagram-v2
 
 ### 5.3 Operación: `rpc_registrar_gasto_v2`
 - **Tipo:** RPC Postgres / Acción (WRITE)
+- **Firma SQL:** `public.rpc_registrar_gasto_v2(p_session_id uuid, p_amount numeric, p_payment_method text, p_category text, p_description text, p_voucher_ref text DEFAULT NULL::text) RETURNS jsonb`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `PUBLIC` y `anon` revocados (`SQLSTATE 42501`). Exige `assert_store_access(v_session.store_id)` y `assert_store_admin(v_session.store_id)` (100% exclusivo Administrador/Dueño; cualquier empleado, incluso con `canOpenCloseCash` y pase diario, es rechazado con `ADMIN_ONLY_ACTION`).
 - **Entradas:**
   ```json
   {
     "p_session_id": "UUID (Obligatorio)",
-    "p_amount": "NUMERIC > 0 (Obligatorio)",
+    "p_amount": "NUMERIC > 0 (Obligatorio, no nulo)",
     "p_payment_method": "TEXT (Obligatorio: 'efectivo', 'nequi', 'llave_bre')",
     "p_category": "TEXT (Obligatorio: 'Servicios', 'Nomina', 'Transporte', 'Mantenimiento', 'Insumos')",
-    "p_description": "TEXT (Obligatorio, longitud >= 3)"
+    "p_description": "TEXT (Obligatorio, longitud >= 3 tras TRIM; se persiste limpia sin prefijos entre corchetes)",
+    "p_voucher_ref": "TEXT (Opcional, DEFAULT NULL::text en todos los canales y montos)"
   }
   ```
+- **Orden Real de Validación en Servidor:**
+  1. Parámetros (`22023`): `INVALID_AMOUNT` -> `INVALID_PAYMENT_METHOD` -> `INVALID_OPEX_CATEGORY` -> `EMPTY_DESCRIPTION`.
+  2. Sesión (`P0002`): `SELECT ... FOR UPDATE`; si no existe -> `NO_OPEN_SESSION (P0002)`.
+  3. Seguridad (`42501`): `assert_store_access` (`STORE_ACCESS_DENIED`) -> `assert_store_admin` (`ADMIN_ONLY_ACTION`).
+  4. Estado (`P0001`): `status <> 'open'` -> `NO_OPEN_SESSION (P0001)`.
+  5. Vigencia (`P0001`): `NOW() - opened_at > INTERVAL '24 hours'` -> `SHIFT_EXPIRED_24H (P0001)`.
+  6. Liquidez por canal (`P0001`): en `'efectivo'` = `opening_balance + ingresos - egresos`; en `'nequi'` / `'llave_bre'` = `ingresos - egresos`. Si `p_amount > v_available` -> `INSUFFICIENT_CHANNEL_FUNDS (P0001)`.
 - **Salida Exitosa:**
   ```json
   {
     "success": true,
     "data": {
       "movement_id": "UUID",
+      "session_id": "UUID",
       "amount": 25000.00,
-      "category": "Servicios",
       "payment_method": "efectivo",
+      "category": "Servicios",
+      "description": "Pago recibo de energía",
+      "voucher_ref": null,
+      "movement_type": "gasto",
+      "remaining_channel_balance": 75000.00,
+      "actor_name": "Carlos Admin",
+      "actor_role": "owner",
       "created_at": "TIMESTAMPTZ"
     }
   }
   ```
+- **Invariantes Contables y Transaccionales:**
+  - **Tablas intactas (variación `0`):** `cash_sessions.opening_balance`, `sales`, `products`, `inventory_batches` y `clients`.
+  - **Rollback atómico limpio:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza `0` filas insertadas en `cash_movements` y `0` cambios de saldo ante cualquier rechazo.
 - **Catálogo de Errores (Armonizado con SDD_022 y SDD_026):**
   | Código de Error | Causa | Mensaje Técnico |
   |-----------------|-------|-----------------|
-  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda | Permisos insuficientes |
-  | `NO_OPEN_SESSION` | Sesión no existe o cerrada | No existe una sesión de caja activa |
-  | `SESSION_EXPIRED` | Antigüedad mayor a 24 horas | El turno actual está caducado; debe cerrarse antes de operar |
-  | `INSUFFICIENT_FUNDS` | Saldo menor al monto en canal | Fondos insuficientes en el canal seleccionado |
-  | `INVALID_OPEX_CATEGORY` | Categoría fuera del catálogo | Categoría de gasto no permitida |
-  | `EMPTY_DESCRIPTION` | Motivo menor a 3 caracteres | Debe ingresar una descripción con al menos 3 caracteres |
-  | `INVALID_AMOUNT` | Monto menor o igual a cero | El monto del gasto debe ser estrictamente positivo |
+  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda (`SQLSTATE 42501`) | El usuario no tiene acceso a esta tienda |
+  | `ADMIN_ONLY_ACTION` | Usuario no es Administrador/Dueño (`SQLSTATE 42501`, incluye empleados con `canOpenCloseCash`) | Acción exclusiva del Administrador |
+  | `NO_OPEN_SESSION` | Sesión no existe (`SQLSTATE P0002`) o está cerrada (`SQLSTATE P0001`) | No existe una sesión de caja abierta para registrar el gasto |
+  | `SHIFT_EXPIRED_24H` | Antigüedad mayor a 24 horas (`SQLSTATE P0001`) | El turno de caja superó el límite de 24 horas y pasó a Expirado/Bloqueado |
+  | `INSUFFICIENT_CHANNEL_FUNDS` | Saldo menor al monto en el canal seleccionado (`SQLSTATE P0001`) | Fondos insuficientes en el canal seleccionado |
+  | `INVALID_PAYMENT_METHOD` | Canal distinto de `'efectivo'`, `'nequi'`, `'llave_bre'` (`SQLSTATE 22023`) | Canal de pago no válido |
+  | `INVALID_OPEX_CATEGORY` | Categoría fuera del catálogo cerrado de 5 valores (`SQLSTATE 22023`) | Categoría de gasto no permitida |
+  | `EMPTY_DESCRIPTION` | Motivo nulo o menor a 3 caracteres tras `TRIM` (`SQLSTATE 22023`) | Debe ingresar una descripción con al menos 3 caracteres |
+  | `INVALID_AMOUNT` | Monto nulo o menor o igual a cero (`SQLSTATE 22023`) | El monto del gasto debe ser estrictamente positivo |
 
 ### 5.4 Dualidad Normativa Multicanal (SDD_020)
 Cuando la migración multicanal `20260727000000_multichannel_schema.sql` esté aplicada en producción, las operaciones de apertura y cierre escalares son sucedidas por las operaciones granulares definidas en `SDD_020`:
@@ -423,7 +452,7 @@ Cuando la migración multicanal `20260727000000_multichannel_schema.sql` esté a
 - **Funciones Centralizadas de Autorización:**
   Toda mutación de caja (apertura, cierre, conciliación o registro de gastos) debe invocar obligatoriamente como primera instrucción la función centralizada `assert_store_access(v_store_id)` para garantizar el aislamiento multi-tenant y verificar los permisos del usuario en la tienda.
 - **Resolución Autorizada de Empleado (Anti-Suplantación):**
-  Para evitar que un cajero suplante a otro pasando un identificador de empleado adulterado desde el cliente, la identidad del responsable de la apertura, cierre o gasto se resuelve autoritativamente en servidor mediante la función `get_employee_id_from_session()`. En caso de tratarse de un administrador autenticado sin registro directo en empleados, la identidad se resuelve mediante `auth.uid()` validado contra `admin_profiles`.
+  Para evitar que un cajero suplante a otro pasando un identificador de empleado adulterado desde el cliente, la identidad del responsable de la apertura, cierre o gasto se resuelve autoritativamente en servidor mediante `resolve_actor_snapshot(v_store_id)` (ignorando parámetros heredados como `p_employee_id`), exigiendo además `assert_store_admin(v_store_id)` para gastos OPEX (`rpc_registrar_gasto_v2`) y `assert_employee_permission(v_store_id, 'canOpenCloseCash')` para apertura y cierre. En caso de tratarse de un administrador autenticado sin registro directo en empleados, la identidad se resuelve mediante `auth.uid()` validado contra `admin_profiles`.
 - **Políticas RLS Estandarizadas:**
   Las consultas directas sobre `cash_sessions`, `cash_movements` y `audit_caja` implementan políticas de seguridad por fila (RLS) que aíslan estrictamente los registros empleando la función centralizada `get_current_store_id()`.
 - **Bloqueo RLS de Escritura Directa:**
