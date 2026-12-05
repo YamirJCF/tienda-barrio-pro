@@ -300,11 +300,18 @@ Toda mutación o RPC de escritura que pueda fallar o tener éxito retorna un obj
         "SESSION_REVOKED",
         "SESSION_LIMIT_REACHED",
         "NO_OPEN_CASH_SESSION",
-        "SHIFT_EXPIRED",
+        "SHIFT_EXPIRED_24H",
         "RECONCILIATION_REQUIRED",
         "INSUFFICIENT_STOCK",
         "INSUFFICIENT_FUNDS",
         "CREDIT_LIMIT_EXCEEDED",
+        "EMPTY_CART",
+        "INSUFFICIENT_PAYMENT",
+        "CLIENT_REQUIRED",
+        "INVALID_QUANTITY",
+        "PRODUCT_NOT_FOUND",
+        "CLIENT_NOT_FOUND",
+        "EMPLOYEE_NOT_FOUND",
         "DUPLICATE_RESOLVED",
         "INTERNAL_SERVER_ERROR"
       ]
@@ -443,7 +450,7 @@ Se verificó el cumplimiento de la Regla 8 en todas las tablas vinculadas a la p
 Conforme a la **Regla 7 de AGENTS.md**, se formalizan los 5 compromisos y decisiones arquitecturales de este módulo:
 
 ### D-1: Catálogo Canónico y Universal de Errores Transversales (RN-011-01)
-- **Qué se decidió:** Consagrar un catálogo único y taxativo de códigos de error de negocio y acceso en servidor (`ACCOUNT_DISABLED`, `STORE_ACCESS_DENIED`, `DAILY_PASS_EXPIRED`, `SESSION_REVOKED`, `SESSION_LIMIT_REACHED`, `NO_OPEN_CASH_SESSION`, `SHIFT_EXPIRED`, `RECONCILIATION_REQUIRED`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED`, `DUPLICATE_RESOLVED`), estructurados bajo la interfaz estándar `ActionResponse`.
+- **Qué se decidió:** Consagrar un catálogo único y taxativo de códigos de error de negocio y acceso en servidor (`ACCOUNT_DISABLED`, `STORE_ACCESS_DENIED`, `DAILY_PASS_EXPIRED`, `SESSION_REVOKED`, `SESSION_LIMIT_REACHED`, `NO_OPEN_CASH_SESSION`, `SHIFT_EXPIRED_24H`, `RECONCILIATION_REQUIRED`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED`, `EMPTY_CART`, `INSUFFICIENT_PAYMENT`, `CLIENT_REQUIRED`, `INVALID_QUANTITY`, `PRODUCT_NOT_FOUND`, `CLIENT_NOT_FOUND`, `EMPLOYEE_NOT_FOUND`, `DUPLICATE_RESOLVED`), estructurados bajo la interfaz estándar `ActionResponse`.
 - **Por qué / Trade-off:** Garantiza que la interfaz reciba invariablemente códigos semánticos claros para traducir a mensajes amigables sin exponer detalles de infraestructura ni requerir bifurcaciones arbitrarias de código.
 - **Condición de revisión futura:** Permanente / Invariante transversal de contratos en el sistema.
 

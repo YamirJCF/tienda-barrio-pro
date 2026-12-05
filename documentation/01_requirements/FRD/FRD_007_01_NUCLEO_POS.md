@@ -20,7 +20,7 @@ Este documento rige las reglas del Punto de Venta (POS) como **Caja Dedicada** d
    - **Consumo / Retiro Personal (`POL-LOG-03`, `FRD-006-01-02`):** Disponible para cualquier usuario activo. Opera **literalmente como una venta** (mostrando sus precios e información normal), asignada automáticamente al **propio perfil del empleado** que opera la sesión (**solo el Administrador puede seleccionar el perfil de otra persona**). Descuenta stock, registra **$0 en la Caja Dedicada POS** y contabiliza el retiro al **costo de adquisición** (con precio de venta de referencia) en el historial por perfil y consolidado del P&L (`FRD-018`).
 
 3. **Anclaje Obligatorio al Turno Vigente y Visibilidad Propia:**
-   - El POS se bloquea para ventas, consumo personal en carrito y reembolsos si no existe una Sesión de Caja Dedicada POS abierta y no caducada (límite 24h según `FRD-027-02`).
+   - La Sesión de Caja Dedicada POS abierta y vigente (límite 24h según `FRD-027-02`) es obligatoria para **ventas de contado/digitales, consumo personal en carrito y reembolsos**. Las ventas a crédito (**Fiado**) operan contra el cupo disponible del cliente (`FRD-024`) con impacto **$0** en caja y **no requieren** un turno de caja abierto para registrarse (el turno abierto se exige al recibir abonos).
    - Toda transacción procesada desde el POS hereda forzosamente el `session_id` actual y la **firma individual** (con fotografía histórica de nombre y rol) de la cuenta que la ejecutó.
    - Durante el turno, el empleado puede consultar únicamente **sus propios movimientos del turno actual, con toda su información** (`FRD-003-01` R2.5).
 
@@ -28,11 +28,16 @@ Este documento rige las reglas del Punto de Venta (POS) como **Caja Dedicada** d
    - Al agregar un producto al carrito del POS, el sistema verifica el stock actual. Si el stock es cero o menor a la cantidad solicitada, emite un **Bloqueo Logístico** impidiendo la salida.
 
 5. **Políticas de Redondeo (Heredadas):**
-   - Subtotales redondeados al múltiplo de $50.
+   - Los subtotales de productos pesables se redondean hacia abajo al múltiplo de $50 COP, sin importar el método de pago.
    - Vueltas (Cambio) calculadas mediante algoritmo de empate hacia abajo a favor del cliente.
 
 6. **Pausa Operativa Exclusiva para Empleados (`POL-PROD-01`, `ARQ-005`):**
    - El control de pausa de actividad del turno dentro del POS (diseñado para reportar estado de presencia ante el supervisor) DEBE presentarse únicamente cuando quien opera la sesión es un **empleado**, permaneciendo oculto cuando quien opera es el propio **Administrador**.
+
+7. **Validaciones Previas al Cierre del Carrito:**
+   - **Carrito con Artículos:** El sistema rechaza procesar cualquier venta o retiro si el carrito se encuentra vacío o sin productos agregados.
+   - **Monto Recibido en Efectivo:** En toda venta pagada en efectivo, el monto recibido informado debe ser mayor o igual al total a pagar; en caso contrario, el sistema rechaza el cobro.
+   - **Cliente Obligatorio en Fiado:** Toda venta registrada bajo la modalidad **Fiado** exige la selección previa de un cliente activo al cual asignar la deuda; sin cliente asignado, la operación es rechazada.
 
 ---
 
@@ -62,8 +67,11 @@ Este documento rige las reglas del Punto de Venta (POS) como **Caja Dedicada** d
 ---
 
 ## Criterios de Aceptación
-- [ ] **CA-FRD-007-01-01:** Si la sesión de Caja Dedicada POS está cerrada o expirada (+24h), cualquier intento de procesar un carrito en el POS es abortado por el servidor.
+- [ ] **CA-FRD-007-01-01:** Si la sesión de Caja Dedicada POS está cerrada o expirada (+24h), cualquier intento de procesar una venta de contado/digital, un consumo personal en carrito o un reembolso es abortado por el servidor; las ventas a crédito (**Fiado**) pueden registrarse sin turno abierto contra el cupo disponible del cliente.
 - [ ] **CA-FRD-007-01-02:** Los cierres de carrito bajo **"Fiado"** (exclusivo para Admin o permiso `Fiar y cobrar abonos`) o **"Consumo / Retiro Personal"** (asignado al propio perfil del empleado; solo Admin elige a otros) registran **$0** de ingreso en la Caja Dedicada POS.
 - [ ] **CA-FRD-007-01-03:** El botón de **Reembolsos** se encuentra en el POS al lado del buscador y opera según `FRD-006-02`.
 - [ ] **CA-FRD-007-01-04:** Toda transacción es atómica en base de datos y estampa la firma individual inmutable de la cuenta ejecutora.
 - [ ] **CA-FRD-007-01-05:** El botón y estado de pausa de supervisión en el POS se muestran exclusivamente a perfiles de empleado y nunca al propio Administrador.
+- [ ] **CA-FRD-007-01-06:** El sistema rechaza cualquier intento de procesar un carrito vacío o sin productos.
+- [ ] **CA-FRD-007-01-07:** En ventas en efectivo, el sistema rechaza el cobro si el monto recibido es nulo o inferior al total a pagar.
+- [ ] **CA-FRD-007-01-08:** En ventas a crédito (Fiado), el sistema rechaza la operación si no se ha seleccionado un cliente activo.

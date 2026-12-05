@@ -49,7 +49,7 @@ En cumplimiento de las Reglas 2, 4, 6, 7 y 9 de `AGENTS.md`, se identificaron y 
 
 | ID | Hallazgo / Brecha en Esquema Real | Qué se Decidió | Por qué (Trade-off Concreto) | Condición de Revisión Futura |
 |:--:|---|---|---|---|
-| **D-1** | **Ausencia física de `idempotency_key` en tabla `sales`.** La tabla en producción cuenta con `local_id (text)`, pero carece de `idempotency_key (uuid unique)`. | Definir `idempotency_key` en el contrato canónico de V3 y convivir transitoriamente con `local_id` para trazabilidad de peticiones offline. | Previene doble cobro por reintentos de red sin ejecutar DDL en caliente sobre la tabla más crítica del sistema en producción. | Despliegue de la migración DDL de Ola 3 (`ALTER TABLE sales ADD COLUMN idempotency_key UUID UNIQUE;`). |
+| **D-1** | **✅ Resuelta (Ola 3): `idempotency_key` en tabla `sales`.** La columna `sales.idempotency_key (uuid)` ya existe en el esquema vigente junto con `local_id (text)`. | Se mantuvo `idempotency_key` en el contrato canónico de V3 conviviendo con `local_id` para trazabilidad de peticiones offline. | Previene doble cobro por reintentos de red con soporte nativo para replay idempotente (`DUPLICATE_RESOLVED`). | Migración DDL de Ola 3 aplicada en esquema vigente. |
 | **D-2** | **Alineación de canales en `sales_payment_method_check`.** El constraint heredado incluía `'daviplata'` y excluía `'llave_bre'` y `'consumo_personal'`. | Migrar el `CHECK` de `sales.payment_method` y RPCs a `('efectivo', 'nequi', 'llave_bre', 'fiado', 'consumo_personal')`, erradicando `'daviplata'` y `'bre'`. | Garantiza trazabilidad real de canales autorizados (`POL-FIN-01/02/05`) sin violaciones `23514`. | Migración SQL de Fase 3 alineada a `SDD-003-01 §7`. |
 | **D-3** | **Separación entre Consumo/Retiro Personal (POS) y Salidas Logísticas (`SDD-006-01-02`).** | Mantener mermas, consumo del negocio y devoluciones a proveedor en `inventory_movements` (`$0` POS, sin restringir mermas al empleado), e incorporar **Consumo/Retiro Personal** literalmente dentro del carrito POS (`payment_method = 'consumo_personal'`, `$0` caja, costo a P&L y precio de venta como referencia). | Respeta `FRD-007-01 R2/Caso C` (`POL-FIN-05`) evitando que el retiro personal distorsione el arqueo de caja o el ingreso comercial neto en P&L. | Migración SQL de Fase 3 en `rpc_procesar_venta_v3` y `SDD-018`. |
 | **D-4** | **Restricción de columna física generada `client_ledger.new_balance`.** En PostgreSQL real, `new_balance` está definida como `GENERATED ALWAYS AS (previous_balance + amount)`. | Prohibir explícitamente incluir `new_balance` en sentencias `INSERT INTO client_ledger` dentro del procedimiento de venta fiada. | Cumplimiento estricto del estándar de PostgreSQL evitando el error fatal `428C9 (cannot insert into a generated column)`. | Invariante arquitectónico permanente de esquema físico en la base de datos. |
@@ -99,8 +99,11 @@ sequenceDiagram
     Note over RPC: FASE 2: Validación de Precondiciones de Pago
     alt Pago Efectivo / Nequi / Daviplata
         RPC->>CS: SELECT id FROM cash_sessions WHERE store_id = p_store_id AND status = 'open'
-        opt Si no hay turno abierto o sesión > 24H
+        opt Si no hay turno abierto
             RPC-->>S: ERROR NO_OPEN_CASH_SESSION
+        end
+        opt Si sesión abierta >= 24H (venta online)
+            RPC-->>S: ERROR SHIFT_EXPIRED_24H
         end
     else Pago Fiado (Crédito)
         RPC->>CL: SELECT balance, credit_limit FROM clients WHERE id = p_client_id FOR UPDATE
@@ -134,6 +137,10 @@ sequenceDiagram
         RPC->>CL: UPDATE clients SET balance = balance + total WHERE id = p_client_id
         RPC->>CL: INSERT INTO client_ledger (client_id, store_id, amount = total, transaction_type = 'venta_fiado')
         Note over RPC: Cero movimiento monetario en gaveta física ($0)
+    else Si Consumo / Retiro Personal (consumo_personal)
+        Note over RPC: Exige turno abierto < 24h y descuento FIFO; persiste sales.total = 0, amount_received = 0, sales.beneficiary_employee_id y 0 filas en cash_movements
+        RPC->>V: INSERT INTO inventory_movements (movement_type = 'consumo_personal', unit_cost, reference_sale_price, session_id, beneficiary_employee_id)
+        Note over RPC: Auto-asignado al actor; solo Admin elige otro perfil vía p_beneficiary_employee_id
     end
 
     RPC-->>S: HTTP 200 { success: true, data: { sale_id, ticket_number, total, change_given } }
@@ -227,14 +234,22 @@ stateDiagram-v2
 
 | ID | Escenario de Caso Límite | Comportamiento del Motor / Backend | Código de Excepción / Error | Respuesta Visual en UI |
 |---|---|---|---|---|
-| **CL-01** | **Venta de Contado con Caja Cerrada** | El motor verifica `cash_sessions`. Al no encontrar turno abierto y vigente (< 24H), aborta la transacción sin tocar inventario. | `NO_OPEN_CASH_SESSION` | Modal de bloqueo: *"Para registrar ventas en efectivo o digital, primero debe abrir el turno de caja."* Redirige a Apertura. |
+| **CL-01** | **Venta de Contado con Caja Cerrada** | El motor verifica `cash_sessions`. Al no encontrar turno abierto, aborta la transacción sin tocar inventario. | `NO_OPEN_CASH_SESSION` | Modal de bloqueo: *"Para registrar ventas en efectivo o digital, primero debe abrir el turno de caja."* Redirige a Apertura. |
 | **CL-02** | **Venta Fiado con Cupo Excedido** | Evalúa bajo `SELECT ... FOR UPDATE` si `balance + total > credit_limit`. Si se supera el límite de crédito, aborta la transacción completa. | `CREDIT_LIMIT_EXCEEDED` | Toast de advertencia: *"Cupo insuficiente. Saldo actual: $X, Cupo total: $Y, Total venta: $Z."* |
 | **CL-03** | **Déficit de Stock en Consumo FIFO** | `consume_stock_fifo` detecta que la suma de remanentes en `inventory_batches` es inferior a la cantidad solicitada. Rollback total. | `INSUFFICIENT_STOCK` | Alerta roja: *"Stock insuficiente para completar la venta del producto [Nombre]. Disponible: X unidades."* |
 | **CL-04** | **Venta Concurrente del Mismo Producto** | Dos cajas intentan cobrar el último ítem simultáneamente. El cursor `FOR UPDATE` sobre `inventory_batches` serializa el consumo. | Serialización Transaccional | La primera venta descuenta el stock; la segunda recibe `INSUFFICIENT_STOCK` sin generar saldos negativos. |
 | **CL-05** | **Venta Fiado Simultánea al Mismo Cliente** | Dos terminales cargan ventas a crédito al mismo cliente. El bloqueo pesimista en `clients` previene carreras sobre el saldo. | Serialización Transaccional | Ambas ventas evalúan el cupo secuencialmente, bloqueando la que supere el límite sin desincronizar `balance`. |
 | **CL-06** | **Producto Vendido Sin Costo Registrado** | El producto fue creado sin costo o ingresó con costo cero. El motor asigna `unit_cost = 0` y completa la venta sin abortar (FRD-016 Regla 4). | Transacción Exitosa | Venta concretada con normalidad. Margen de ganancia bruta no calculable para ese ítem. |
 | **CL-07** | **Límite de Carrito Superado (> 50 Ítems)** | El cajero intenta ingresar más de 50 ítems al carrito. El sistema emite advertencia de contención operativa. | `CART_LIMIT_EXCEEDED` | Mensaje informativo: *"Máximo 50 productos por venta. Procese este ticket e inicie una nueva transacción."* |
-| **CL-08** | **Reintento Idempotente por Latencia de Red** | El cliente reenvía la petición con la misma `idempotency_key` o `local_id`. El motor detecta el ticket ya existente y retorna el comprobante. | Retorno Idempotente (HTTP 200) | La interfaz recupera el comprobante oficial sin duplicar cobros, stock ni deuda. |
+| **CL-08** | **Reintento Idempotente por Latencia de Red** | El cliente reenvía la petición con la misma `idempotency_key` o `local_id`. El motor detecta el ticket ya existente y retorna HTTP 200 con `code: "DUPLICATE_RESOLVED"` y `data.is_idempotent_replay: true`, sin duplicar registros ni descontar stock. | `DUPLICATE_RESOLVED` (HTTP 200) | La interfaz recupera el comprobante oficial sin duplicar cobros, stock ni deuda. |
+| **CL-09** | **Carrito Vacío o Nulo** | `p_items` es `NULL` o un arreglo vacío. El motor aborta la transacción antes de calcular totales o tocar inventario. | `EMPTY_CART` | Botón de cobro deshabilitado; si la petición llega al servidor, muestra alerta: *"El carrito está vacío. Agregue al menos un producto."* |
+| **CL-10** | **Pago en Efectivo Insuficiente** | En venta con método `efectivo`, `p_amount_received` es `NULL` o menor al `total` calculado en servidor. Aborta la transacción sin registrar venta ni caja. | `INSUFFICIENT_PAYMENT` | Mensaje de error en el cobro: *"El monto recibido no puede ser menor al total a pagar."* |
+| **CL-11** | **Venta Fiado Sin Cliente Seleccionado** | En venta con método `fiado`, `p_client_id IS NULL`. El motor aborta la transacción al no poder validar cupo ni asignar la deuda. | `CLIENT_REQUIRED` | Alerta en modal de cobro: *"Debe seleccionar un cliente activo para registrar una venta a crédito."* |
+| **CL-12** | **Venta Online con Turno Vencido (>= 24H)** | Existe sesión abierta en `cash_sessions`, pero su `opened_at` tiene 24 horas o más de antigüedad en una venta online. Aborta la transacción. | `SHIFT_EXPIRED_24H` | Modal de bloqueo: *"El turno de caja superó las 24 horas. Debe cerrar el turno antes de continuar."* |
+| **CL-13** | **Cantidad Inválida en Ítems del Carrito** | Algún ítem de `p_items` tiene `quantity` `NULL` o `<= 0`. El motor aborta la transacción antes de consultar lotes o calcular totales. | `INVALID_QUANTITY` | Alerta en POS: *"La cantidad de cada producto debe ser mayor a cero."* |
+| **CL-14** | **Producto Inexistente o de Otra Tienda** | El `product_id` enviado en `p_items` no existe, está inactivo o pertenece a otro `store_id`. Rollback total. | `PRODUCT_NOT_FOUND` | Alerta en POS: *"Uno de los productos del carrito no existe o no pertenece a esta tienda."* |
+| **CL-15** | **Cliente Inexistente, Eliminado o Ajeno en Fiado** | En venta `fiado`, `p_client_id` no existe, tiene `is_deleted = true` o pertenece a otra tienda. Aborta sin tocar stock ni cartera. | `CLIENT_NOT_FOUND` | Alerta en cobro: *"El cliente seleccionado no existe o no está disponible en esta tienda."* |
+| **CL-16** | **Beneficiario Inválido en Consumo Personal** | En `consumo_personal`, el Administrador indica un `p_beneficiary_employee_id` inexistente, inactivo o de otra tienda. Rollback total. | `EMPLOYEE_NOT_FOUND` | Alerta en cobro: *"El empleado beneficiario seleccionado no existe o está inactivo."* |
 
 ---
 
@@ -253,11 +268,12 @@ stateDiagram-v2
   {
     "p_store_id": "UUID (Obligatorio)",
     "p_client_id": "UUID (Opcional, obligatorio si p_payment_method = 'fiado')",
-    "p_payment_method": "TEXT (Obligatorio: 'efectivo', 'nequi', 'daviplata', 'fiado'. Prohibido 'mixed')",
+    "p_payment_method": "TEXT (Obligatorio: 'efectivo', 'nequi', 'llave_bre', 'fiado', 'consumo_personal'. Prohibido 'mixed')",
     "p_amount_received": "NUMERIC >= 0 (Opcional, requerido si p_payment_method = 'efectivo')",
     "p_idempotency_key": "UUID (Opcional, identificador único de transacción para reintentos seguros)",
     "p_local_id": "TEXT (Opcional, identificador local de sincronización offline)",
     "p_is_offline_sync": "BOOLEAN (Opcional, default false. Si true, el backend honra/audita precios históricos congelados)",
+    "p_beneficiary_employee_id": "UUID (Opcional, solo Admin puede asignar otro empleado en 'consumo_personal')",
     "p_items": [
       {
         "product_id": "UUID (Obligatorio)",
@@ -271,6 +287,7 @@ stateDiagram-v2
   ```json
   {
     "success": true,
+    "code": "DUPLICATE_RESOLVED (solo en replay idempotente)",
     "data": {
       "sale_id": "UUID",
       "ticket_number": 1045,
@@ -280,16 +297,18 @@ stateDiagram-v2
       "change_given": 15000,
       "payment_method": "efectivo",
       "items_count": 3,
-      "created_at": "2026-10-15T14:30:00Z"
+      "created_at": "2026-10-15T14:30:00Z",
+      "is_idempotent_replay": true
     }
   }
   ```
+  > **Nota de replay idempotente:** Si la petición reutiliza un `p_idempotency_key` o `p_local_id` ya procesado, el RPC retorna HTTP 200 con `"code": "DUPLICATE_RESOLVED"` y `"is_idempotent_replay": true` dentro de `data`, sin insertar nuevas filas ni descontar stock adicional.
 - **Salida de Error (Excepciones Tipificadas):**
   ```json
   {
     "success": false,
     "error": "Mensaje técnico descriptivo de la falla",
-    "code": "NO_OPEN_CASH_SESSION | CREDIT_LIMIT_EXCEEDED | INSUFFICIENT_STOCK | STORE_ACCESS_DENIED | INVALID_PAYMENT_METHOD | CART_LIMIT_EXCEEDED"
+    "code": "NO_OPEN_CASH_SESSION | SHIFT_EXPIRED_24H | CREDIT_LIMIT_EXCEEDED | INSUFFICIENT_STOCK | STORE_ACCESS_DENIED | INVALID_PAYMENT_METHOD | CART_LIMIT_EXCEEDED | EMPTY_CART | INSUFFICIENT_PAYMENT | CLIENT_REQUIRED | INVALID_QUANTITY | PRODUCT_NOT_FOUND | CLIENT_NOT_FOUND | EMPLOYEE_NOT_FOUND"
   }
   ```
 

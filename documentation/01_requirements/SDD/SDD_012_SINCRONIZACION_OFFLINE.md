@@ -164,7 +164,7 @@ stateDiagram-v2
       "required": ["payment_method", "amount_received", "items", "total"],
       "properties": {
         "client_id": { "type": ["string", "null"], "format": "uuid" },
-        "payment_method": { "type": "string", "enum": ["efectivo", "nequi", "daviplata", "fiado"] },
+        "payment_method": { "type": "string", "enum": ["efectivo", "nequi", "llave_bre"] },
         "amount_received": { "type": "number", "minimum": 0 },
         "items": {
           "type": "array",
