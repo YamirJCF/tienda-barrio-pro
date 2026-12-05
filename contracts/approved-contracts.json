@@ -37,6 +37,12 @@
       "sha256": "bbd46ee29d9755f6a922ee7cc125dd4d9f70cfffaed6cb6ca2dc87c824df0a65",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_registrar_abono": {
+      "path": "contracts/rpc/rpc_registrar_abono.contract.json",
+      "sha256": "d0e9b857f7ce126fc85e4c61eec680667f970ff4f58327c9f4b68aa399df6dd6",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }
