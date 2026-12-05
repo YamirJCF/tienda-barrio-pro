@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_registrar_abono",
+  "priority": "P1",
+  "description_es": "Registra de forma atómica un abono a la deuda fiada de un cliente activo, descontando clients.balance, insertando asiento en client_ledger ('abono') y registrando el ingreso multicanal en cash_movements ('abono_cliente') sobre una sesión de caja abierta vigente (<24h).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_client_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador del cliente activo de la tienda con saldo deudor."
+      },
+      {
+        "name": "p_amount",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Monto del abono; estrictamente > 0 y <= clients.balance."
+      },
+      {
+        "name": "p_payment_method",
+        "type": "text",
+        "required": true,
+        "description_es": "Canal de ingreso del abono: 'efectivo', 'nequi' o 'llave_bre'."
+      },
+      {
+        "name": "p_notes",
+        "type": "text",
+        "required": false,
+        "description_es": "Notas opcionales del abono (DEFAULT NULL)."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y data (client_id, previous_balance, amount_paid, new_balance, payment_method, cash_movement_id, session_id, ledger_id, actor_name, actor_role, created_at)."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede registrar abonos para clientes de su tienda con caja abierta vigente."
+    },
+    {
+      "id": "PERM_EMPLOYEE_FIAR_ALLOWED",
+      "role": "employee_a_fiar",
+      "allowed": true,
+      "description_es": "Empleado con permiso canFiar=true y pase diario aprobado puede registrar abonos en su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico sin canFiar debe ser rechazado con PERMISSION_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando registrar abono a cliente de Tienda A es rechazado con CLIENT_NOT_FOUND por aislamiento por store_id."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_AMOUNT",
+      "code": "INVALID_AMOUNT",
+      "description_es": "Rechaza con INVALID_AMOUNT (P0001) si p_amount es NULL o <= 0."
+    },
+    {
+      "id": "ERR_INVALID_PAYMENT_METHOD",
+      "code": "INVALID_PAYMENT_METHOD",
+      "description_es": "Rechaza con INVALID_PAYMENT_METHOD (P0001) si p_payment_method es distinto de 'efectivo', 'nequi' o 'llave_bre'."
+    },
+    {
+      "id": "ERR_CLIENT_NOT_FOUND",
+      "code": "CLIENT_NOT_FOUND",
+      "description_es": "Rechaza con CLIENT_NOT_FOUND (P0002) si p_client_id no existe, pertenece a otra tienda o está archivado (is_deleted=true)."
+    },
+    {
+      "id": "ERR_NO_OUTSTANDING_DEBT",
+      "code": "NO_OUTSTANDING_DEBT",
+      "description_es": "Rechaza con NO_OUTSTANDING_DEBT (P0001) si clients.balance <= 0."
+    },
+    {
+      "id": "ERR_AMOUNT_EXCEEDS_DEBT",
+      "code": "AMOUNT_EXCEEDS_DEBT",
+      "description_es": "Rechaza con AMOUNT_EXCEEDS_DEBT (P0001) si p_amount > clients.balance."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) si no existe ninguna sesión con status='open' en la tienda."
+    },
+    {
+      "id": "ERR_SHIFT_EXPIRED_24H",
+      "code": "SHIFT_EXPIRED_24H",
+      "description_es": "Rechaza con SHIFT_EXPIRED_24H (P0001) si la sesión abierta supera las 24 horas desde opened_at."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CLIENT_BALANCE_AND_LEDGER",
+      "description_es": "clients.balance disminuye exactamente en p_amount y se inserta +1 fila en client_ledger con transaction_type='abono', amount=-p_amount, previous_balance y snapshot del actor."
+    },
+    {
+      "id": "INV_CASH_INCOME_AND_CHANNEL_DELTA",
+      "description_es": "Se inserta +1 fila en cash_movements con movement_type='ingreso', category='abono_cliente', payment_method=p_payment_method y amount=p_amount; el saldo del canal usado sube +p_amount y los otros 2 canales quedan intactos."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "cash_sessions.opening_balance, clients.credit_limit, sales, products e inventory_batches permanecen con variación exactamente 0."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en client_ledger y cash_movements, y 0 cambios en clients.balance."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "clients",
+      "client_ledger",
+      "cash_movements"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "sales",
+      "products",
+      "inventory_batches"
+    ]
+  }
+}
