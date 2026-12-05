@@ -43,6 +43,12 @@
       "sha256": "d0e9b857f7ce126fc85e4c61eec680667f970ff4f58327c9f4b68aa399df6dd6",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_pay_supplier_invoice": {
+      "path": "contracts/rpc/rpc_pay_supplier_invoice.contract.json",
+      "sha256": "90e8f64ca8707df7c63fc1172412e5feb6307dd1d5b8151137e9225c46e65c01",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }
