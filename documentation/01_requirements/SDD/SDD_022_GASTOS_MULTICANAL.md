@@ -115,7 +115,7 @@ sequenceDiagram
     Auth-->>RPC: Acceso Aprobado
 
     alt Monto supera saldo pendiente de la factura
-        RPC-->>UI: RAISE EXCEPTION 'AMOUNT_EXCEEDS_PENDING_BALANCE'
+        RPC-->>UI: RAISE EXCEPTION 'AMOUNT_EXCEEDS_PENDING'
     end
 
     RPC->>CS: SELECT id FROM cash_sessions WHERE store_id = v_store_id AND status = 'open'
@@ -125,7 +125,7 @@ sequenceDiagram
 
     RPC->>CM: Verificar fondos disponibles en canal (p_payment_method)
     alt Fondos insuficientes en el canal seleccionado
-        RPC-->>UI: RAISE EXCEPTION 'INSUFFICIENT_FUNDS'
+        RPC-->>UI: RAISE EXCEPTION 'INSUFFICIENT_CHANNEL_BALANCE'
     end
 
     RPC->>SI: UPDATE supplier_invoices SET amount_paid = amount_paid + p_amount
@@ -225,7 +225,7 @@ stateDiagram-v2
 - **Flujo Principal:**
   1. El usuario intenta registrar un gasto de transporte por `$15.000 COP` seleccionando `Nequi`.
   2. El sistema evalúa la liquidez del canal Nequi y detecta que `$5.000 < $15.000`.
-  3. El sistema aborta la transacción inmediatamente lanzando la excepción `INSUFFICIENT_FUNDS`.
+  3. El sistema aborta la transacción inmediatamente lanzando la excepción `INSUFFICIENT_CHANNEL_BALANCE`.
   4. El servidor realiza un rollback completo: no se inserta movimiento en `cash_movements` ni se altera ningún saldo.
   5. La interfaz de usuario muestra un mensaje claro: *"Fondos insuficientes en el canal Nequi (Disponible: $5.000). Seleccione otro canal o registre el ingreso correspondiente."*
 - **Postcondición:** Cero registros corruptos; principio de no-sobregiro respetado.
@@ -290,13 +290,15 @@ stateDiagram-v2
 
 ### 5.2 Operación: `rpc_pay_supplier_invoice` (Multicanal)
 - **Tipo:** Postgres RPC (Función Almacenada) / Acción (WRITE)
-- **Modo:** `SECURITY DEFINER` con Search Path seguro.
+- **Firma SQL:** `public.rpc_pay_supplier_invoice(p_invoice_id uuid, p_amount numeric, p_payment_method text, p_description text DEFAULT NULL::text) RETURNS jsonb`
+- **Modo y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `REVOKE ALL FROM PUBLIC, anon` (`20261203145835_revoke_internal_and_anon_rpc_privileges.sql`, `SQLSTATE 42501`). Exige `assert_store_access` y `assert_store_admin` (`ADMIN_ONLY_ACTION` / `STORE_ACCESS_DENIED`).
 - **Firma de Entrada:**
   ```json
   {
     "p_invoice_id": "UUID (Obligatorio — Identificador de la factura en supplier_invoices)",
-    "p_amount": "NUMERIC (Obligatorio — Monto entero COP > 0 a amortizar)",
-    "p_payment_method": "TEXT (Obligatorio — Valores: 'efectivo', 'nequi', 'llave_bre')"
+    "p_amount": "NUMERIC (Obligatorio — Monto > 0 a amortizar)",
+    "p_payment_method": "TEXT (Obligatorio — Valores: 'efectivo', 'nequi', 'llave_bre', 'externo')",
+    "p_description": "TEXT (Opcional DEFAULT NULL::text; obligatorio tras TRIM en pagos internos)"
   }
   ```
 - **Payload de Respuesta Exitosa (200 OK):**
@@ -304,30 +306,37 @@ stateDiagram-v2
   {
     "success": true,
     "data": {
+      "payment_id": "8d0f7780-8536-41ef-055c-f18fd2f01bf8",
       "invoice_id": "550e8400-e29b-41d4-a716-446655440000",
-      "supplier_id": "9a12c345-6789-4def-0123-456789abcdef",
-      "amount_paid_transaction": 80000,
-      "accumulated_paid": 160000,
-      "total_invoice_amount": 200000,
+      "amount_paid": 80000,
+      "new_amount_paid": 160000,
       "remaining_balance": 40000,
       "payment_method": "nequi",
-      "movement_id": "8d0f7780-8536-41ef-055c-f18fd2f01bf8",
-      "session_id": "b3e1a6c0-1234-4567-89ab-cdef01234567",
-      "status": "parcialmente_pagada"
+      "origin_type": "INTERNO",
+      "cash_movement_id": "b3e1a6c0-1234-4567-89ab-cdef01234567",
+      "actor_name": "Carlos Admin",
+      "actor_role": "owner"
     }
   }
   ```
+- **Invariantes Contables y Transaccionales:**
+  - **Pago `INTERNO` (`'efectivo'`, `'nequi'`, `'llave_bre'`):** `supplier_invoices.amount_paid` sube `+p_amount`, inserta `+1` fila en `supplier_payments` (`origin_type = 'INTERNO'`, `cash_movement_id` no nulo) y `+1` fila en `cash_movements` (`movement_type = 'pago_proveedor'`, `category = 'proveedores'`), reduciendo el canal usado en `p_amount` y dejando los otros canales intactos.
+  - **Pago `EXTERNO` (`'externo'`):** Incluso con `p_description = NULL` y sin caja abierta, `supplier_invoices.amount_paid` sube `+p_amount`, inserta `+1` fila en `supplier_payments` (`origin_type = 'EXTERNO'`, `cash_movement_id IS NULL`) y genera `0` filas en `cash_movements`.
+  - **Tablas intactas (variación `0`):** `cash_sessions.opening_balance`, `inventory_batches`, `products`, `sales` y `clients`.
+  - **Rollback atómico limpio:** Ante cualquier error o rechazo de permisos, `0` filas nuevas en `supplier_payments` y `cash_movements`, y `0` cambios en `supplier_invoices.amount_paid`.
 - **Catálogo Exhaustivo de Errores:**
   | Código de Error | Causa de Negocio | Mensaje Técnico / HINT |
   |-----------------|------------------|------------------------|
-  | `INVOICE_NOT_FOUND` | La factura no existe en `supplier_invoices` | La factura de proveedor especificada no existe |
-  | `STORE_ACCESS_DENIED` | La tienda dueña de la factura no coincide con la tienda activa del usuario | El usuario no tiene acceso a la tienda propietaria de la factura |
-  | `INVALID_AMOUNT` | El monto a pagar es <= 0 | El monto del pago debe ser estrictamente positivo |
-  | `INVALID_PAYMENT_METHOD` | Canal no soportado | Canal de pago no válido. Permitidos: efectivo, nequi, llave_bre |
-  | `AMOUNT_EXCEEDS_PENDING_BALANCE` | El monto solicitado supera el saldo pendiente de la factura (`total_amount - amount_paid`) | El monto del pago excede el saldo pendiente de la factura |
-  | `NO_OPEN_SESSION` | No hay sesión de caja abierta en la tienda para asociar el egreso | No existe una sesión de caja activa en la tienda para procesar el pago |
-  | `SESSION_EXPIRED` | La sesión de caja abierta supera las 24 horas de antigüedad | La sesión de caja ha expirado (> 24h) |
-  | `INSUFFICIENT_FUNDS` | El canal seleccionado no dispone de fondos suficientes para cubrir el pago | Fondos insuficientes en el canal monetario seleccionado para realizar el pago |
+  | `STORE_ACCESS_DENIED` | La tienda dueña de la factura no coincide con la tienda activa del usuario (`SQLSTATE 42501`) | El usuario no tiene acceso a la tienda propietaria de la factura |
+  | `ADMIN_ONLY_ACTION` | El usuario no es Administrador/Dueño (`SQLSTATE 42501`) | Acción exclusiva del Administrador |
+  | `INVALID_AMOUNT` | El monto a pagar es `NULL` o `<= 0` (`SQLSTATE P0001`) | El monto del pago debe ser estrictamente positivo |
+  | `INVALID_PAYMENT_METHOD` | Canal no soportado (`SQLSTATE P0001`) | Canal de pago no válido. Permitidos: efectivo, nequi, llave_bre, externo |
+  | `INVOICE_NOT_FOUND` | La factura no existe en `supplier_invoices` de la tienda (`SQLSTATE P0002`) | La factura de proveedor especificada no existe |
+  | `AMOUNT_EXCEEDS_PENDING` | El monto solicitado supera el saldo pendiente de la factura (`total_amount - amount_paid`) (`SQLSTATE P0001`) | El monto del pago excede el saldo pendiente de la factura |
+  | `DESCRIPTION_REQUIRED` | En pago interno, `p_description` es `NULL` o vacío tras `TRIM` (`SQLSTATE P0001`) | La descripción es obligatoria para pagos internos |
+  | `NO_OPEN_CASH_SESSION` | En pago interno, no hay sesión de caja abierta (`status = 'open'`) en la tienda (`SQLSTATE P0001`) | No existe una sesión de caja activa en la tienda para procesar el pago |
+  | `SHIFT_EXPIRED_24H` | En pago interno, la sesión de caja abierta supera las 24 horas desde `opened_at` (`SQLSTATE P0001`) | La sesión de caja ha expirado (> 24h) |
+  | `INSUFFICIENT_CHANNEL_BALANCE` | En pago interno, el canal seleccionado no dispone de fondos suficientes para cubrir el pago (`SQLSTATE P0001`) | Fondos insuficientes en el canal monetario seleccionado para realizar el pago |
 
 ---
 

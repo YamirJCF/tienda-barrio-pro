@@ -15,7 +15,7 @@
 | Política ID | Dominio | Mandato Arquitectónico e Impacto Concreto en este SDD |
 | :--- | :--- | :--- |
 | **POL-AUTH-01** | Multi-tenant | Aislamiento multi-tenant obligatorio. Invocación mandatoria de `assert_store_access(p_store_id)` + `assert_store_admin(p_store_id)` en todos los RPCs del módulo (`rpc_crear_factura_proveedor`, `rpc_pay_supplier_invoice`, `rpc_obtener_cuentas_por_pagar`). |
-| **POL-FIN-01 / POL-FIN-02** | Financiero | Solidez de Caja Dedicada POS y Segregación de Canales. Todo pago interno a proveedor exige fondos suficientes en el canal seleccionado (`EFECTIVO`, `NEQUI`, `LLAVE BRE` / código `'llave_bre'`; se elimina `'daviplata'`). Prohibido el sobregiro (`INSUFFICIENT_FUNDS`) o préstamo entre canales. Todo desembolso fuera de la Caja Dedicada POS se registra como **"pago externo / fuera de caja"** (`$0` movimiento de caja, no requiere turno abierto). |
+| **POL-FIN-01 / POL-FIN-02** | Financiero | Solidez de Caja Dedicada POS y Segregación de Canales. Todo pago interno a proveedor exige fondos suficientes en el canal seleccionado (`EFECTIVO`, `NEQUI`, `LLAVE BRE` / código `'llave_bre'`; se elimina `'daviplata'`). Prohibido el sobregiro (`INSUFFICIENT_CHANNEL_BALANCE`) o préstamo entre canales. Todo desembolso fuera de la Caja Dedicada POS se registra como **"pago externo / fuera de caja"** (`$0` movimiento de caja, no requiere turno abierto). |
 | **POL-LOG-01 / POL-LOG-03** | Logística | Independencia Logística-Contable Total. La entrada física de mercancía incrementa existencias sin crear deudas automáticamente. Las **devoluciones físicas a proveedor (`SDD-006-01-02`)** solo descuentan inventario (`$0` en caja) y **tienen prohibido reducir o ajustar automáticamente saldos en Cuentas por Pagar (`supplier_invoices`)**. La referencia `inventory_movements.reference_invoice_id` es opcional y puramente documental. |
 | **POL-AUD-01 / POL-AUD-02** | Auditoría | Inviolabilidad Contable e Inmutabilidad de Pagos con Fotografía de Firma (`actor_name`, `actor_role`). Prohibido `DELETE` o `UPDATE` directo sobre facturas liquidadas, pagos externos o egresos en caja; correcciones solo vía contra-movimiento auditable (`CA-FRD-005-03`). |
 | **POL-SEG-03 / Regla 4** | Seguridad | **Exclusividad 100% del Administrador:** Toda gestión de proveedores y Cuentas por Pagar (consultar, crear facturas, registrar **"pago externo / fuera de caja"** y ejecutar pagos internos desde Caja POS) es facultad exclusiva de `admin_profiles` (`role IN ('owner', 'manager')`) validada con `assert_store_admin(store_id)`. Se retiran permisos delegables (`gestion_cuentas_por_pagar`, `pago_fondos_sistema`); la eventual delegación de pago contra entrega en mostrador queda como **alcance diferido (`FRD-003-01` D-3 / Regla 7)**. |
@@ -171,7 +171,7 @@ sequenceDiagram
     Note over Engine: Prevención de Sobregiro por Canal (RN-8 / RN-9)
     Engine->>Caja: Validar saldo disponible en canal seleccionado (EFECTIVO, NEQUI, LLAVE BRE)
     alt Saldo insuficiente en el canal
-        Engine-->>Store: Error 422 (INSUFFICIENT_FUNDS)
+        Engine-->>Store: Error (INSUFFICIENT_CHANNEL_BALANCE, P0001)
         Store-->>UI: Rechazo: Fondos insuficientes en el canal seleccionado
     end
     
@@ -276,7 +276,7 @@ stateDiagram-v2
         [*] --> ValidarPermisoPago : Permiso 'pago_fondos_sistema'
         ValidarPermisoPago --> ValidarTurno : cash_sessions.status = 'open' (< 24h)
         ValidarTurno --> ValidarFondosCanal : Fondos en EFECTIVO / NEQUI / LLAVE BRE
-        ValidarFondosCanal --> RechazoSobregiro : Saldo insuficiente (INSUFFICIENT_FUNDS)
+        ValidarFondosCanal --> RechazoSobregiro : Saldo insuficiente (INSUFFICIENT_CHANNEL_BALANCE)
         ValidarFondosCanal --> AsentarEgreso : Inyectar pago_proveedor en cash_movements
         AsentarEgreso --> ReducirDeudaInterna : amount_paid += amount
     }
@@ -349,7 +349,7 @@ stateDiagram-v2
   10. El servidor asienta el egreso en `cash_movements` con `movement_type = 'pago_proveedor'`, vinculando la sesión activa y estructurando el canal en la descripción.
   11. El servidor incrementa `amount_paid` en `supplier_invoices`.
 - **Flujo Alternativo:**
-  - Si el canal seleccionado carece de liquidez suficiente, el servidor rechaza de forma inmediata con `INSUFFICIENT_FUNDS` sin alterar la caja ni la factura.
+  - Si el canal seleccionado carece de liquidez suficiente, el servidor rechaza de forma inmediata con `INSUFFICIENT_CHANNEL_BALANCE` sin alterar la caja ni la factura.
   - Si no existe turno de caja abierto o el turno supera las 24 horas, el servidor rechaza con `NO_OPEN_CASH_SESSION` o `SHIFT_EXPIRED`, advirtiendo que solo se autorizan abonos externos.
   - Si el monto excede el saldo pendiente, el servidor rechaza con `PAYMENT_EXCEEDS_BALANCE`.
 - **Postcondiciones (Éxito):** La deuda se reduce o liquida en su totalidad. Se genera un movimiento inmutable en `cash_movements` clasificado como `pago_proveedor`. Si el canal fue `EFECTIVO`, se reduce el saldo físico esperado del turno. Si fue canal digital, se reduce el saldo digital manteniendo intacto el cajón de efectivo.
@@ -362,7 +362,7 @@ stateDiagram-v2
 - **Flujo Principal:**
   1. El usuario intenta abonar a una factura mediante pago interno seleccionando un canal monetario (ej. Nequi).
   2. El servidor evalúa la liquidez disponible en dicho canal y detecta insuficiencia de fondos.
-  3. El servidor aborta la transacción y devuelve el error formal `INSUFFICIENT_FUNDS`.
+  3. El servidor aborta la transacción y devuelve el error formal `INSUFFICIENT_CHANNEL_BALANCE`.
   4. El sistema informa con claridad la insuficiencia de fondos sin permitir préstamos entre canales ni sobregiros.
 - **Postcondiciones (Éxito):** Cero mutaciones en `supplier_invoices`. Cero registros en `cash_movements`. La caja y la deuda permanecen intactas.
 
@@ -536,13 +536,14 @@ Función transaccional (`SECURITY DEFINER`) encargada del registro consciente y 
 
 ### 5.2 Especificación: `rpc_pay_supplier_invoice`
 
-Función transaccional (`SECURITY DEFINER`) encargada de procesar amortizaciones de deudas, distinguiendo entre abonos externos y pagos internos multicanal con prevención de sobregiro.
+- **Firma SQL:** `public.rpc_pay_supplier_invoice(p_invoice_id uuid, p_amount numeric, p_payment_method text, p_description text DEFAULT NULL::text) RETURNS jsonb`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `REVOKE ALL FROM PUBLIC, anon` (`20261203145835_revoke_internal_and_anon_rpc_privileges.sql`, `SQLSTATE 42501`). Exige `assert_store_access` y `assert_store_admin` (`ADMIN_ONLY_ACTION` / `STORE_ACCESS_DENIED`).
 
 #### Parámetros de Entrada:
-- `p_invoice_id` (UUID, Not Null): Identificador de la factura a abonar.
-- `p_amount` (NUMERIC, Not Null): Monto del pago (estrictamente `> 0` y `<= saldo_pendiente`).
-- `p_payment_method` (TEXT, Not Null): Modalidad de pago (`'externo'`, `'efectivo'`, `'nequi'`, `'llave_bre'`, admitiendo alias `'daviplata'`).
-- `p_description` (TEXT, Nullable): Motivo o nota descriptiva del movimiento (obligatorio si el pago es interno).
+- `p_invoice_id` (UUID, Not Null): Identificador de la factura en `supplier_invoices` perteneciente a la tienda.
+- `p_amount` (NUMERIC, Not Null): Monto del pago (estrictamente `> 0` y `<= total_amount - amount_paid`).
+- `p_payment_method` (TEXT, Not Null): Modalidad de pago (`'efectivo'`, `'nequi'`, `'llave_bre'` o `'externo'`).
+- `p_description` (TEXT, DEFAULT NULL): Descripción obligatoria tras `TRIM` para pagos internos; opcional (`DEFAULT NULL`) para pago `'externo'`.
 
 ---
 
@@ -567,12 +568,13 @@ Función transaccional (`SECURITY DEFINER`) encargada de procesar amortizaciones
     },
     "p_payment_method": {
       "type": "string",
-      "enum": ["externo", "efectivo", "nequi", "llave_bre", "daviplata"],
+      "enum": ["externo", "efectivo", "nequi", "llave_bre"],
       "description": "Modalidad de pago. 'externo' para fondos fuera de caja; los demás debitan el canal monetario correspondiente."
     },
     "p_description": {
       "type": ["string", "null"],
-      "description": "Descripción explicativa del desembolso (mandatoria para pagos internos)."
+      "default": null,
+      "description": "Descripción explicativa del desembolso (mandatoria tras TRIM para pagos internos; opcional en 'externo')."
     }
   },
   "additionalProperties": false
@@ -597,43 +599,28 @@ Función transaccional (`SECURITY DEFINER`) encargada de procesar amortizaciones
     "data": {
       "type": "object",
       "required": [
+        "payment_id",
         "invoice_id",
-        "amount_paid_total",
-        "payment_amount",
+        "amount_paid",
+        "new_amount_paid",
         "remaining_balance",
-        "status",
-        "origin_type"
+        "payment_method",
+        "origin_type",
+        "cash_movement_id",
+        "actor_name",
+        "actor_role"
       ],
       "properties": {
-        "invoice_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "amount_paid_total": {
-          "type": "number"
-        },
-        "payment_amount": {
-          "type": "number"
-        },
-        "remaining_balance": {
-          "type": "number"
-        },
-        "status": {
-          "type": "string",
-          "enum": ["PENDIENTE", "PAGADA", "VENCIDA"]
-        },
-        "origin_type": {
-          "type": "string",
-          "enum": ["EXTERNO", "INTERNO"]
-        },
-        "cash_movement_id": {
-          "type": ["string", "null"],
-          "format": "uuid"
-        },
-        "channel_debited": {
-          "type": ["string", "null"],
-          "enum": ["efectivo", "nequi", "llave_bre", "daviplata", null]
-        }
+        "payment_id": { "type": "string", "format": "uuid" },
+        "invoice_id": { "type": "string", "format": "uuid" },
+        "amount_paid": { "type": "number" },
+        "new_amount_paid": { "type": "number" },
+        "remaining_balance": { "type": "number" },
+        "payment_method": { "type": "string", "enum": ["externo", "efectivo", "nequi", "llave_bre"] },
+        "origin_type": { "type": "string", "enum": ["EXTERNO", "INTERNO"] },
+        "cash_movement_id": { "type": ["string", "null"], "format": "uuid" },
+        "actor_name": { "type": "string" },
+        "actor_role": { "type": "string" }
       },
       "additionalProperties": false
     }
@@ -641,6 +628,25 @@ Función transaccional (`SECURITY DEFINER`) encargada de procesar amortizaciones
   "additionalProperties": false
 }
 ```
+
+#### 5.2.3 Invariantes Contables y Catálogo de Errores (`rpc_pay_supplier_invoice`)
+- **Invariante `INTERNO` (`'efectivo'`, `'nequi'`, `'llave_bre'`):** `supplier_invoices.amount_paid` sube `+p_amount`, inserta `+1` fila en `supplier_payments` (`origin_type = 'INTERNO'`, `cash_movement_id` no nulo) y `+1` fila en `cash_movements` (`movement_type = 'pago_proveedor'`, `category = 'proveedores'`), reduciendo el canal usado en `p_amount` y dejando los otros canales intactos.
+- **Invariante `EXTERNO` (`'externo'`):** Incluso con `p_description = NULL` y sin caja abierta, `supplier_invoices.amount_paid` sube `+p_amount`, inserta `+1` fila en `supplier_payments` (`origin_type = 'EXTERNO'`, `cash_movement_id IS NULL`) y genera `0` filas en `cash_movements`.
+- **Tablas intactas (variación `0`):** `cash_sessions.opening_balance`, `inventory_batches`, `products`, `sales` y `clients`.
+- **Rollback atómico limpio:** Ante cualquier error o rechazo de permisos, `0` filas nuevas en `supplier_payments` y `cash_movements`, y `0` cambios en `supplier_invoices.amount_paid`.
+
+| Código de Error | Causa | SQLSTATE |
+|-----------------|-------|----------|
+| `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda | `42501` |
+| `ADMIN_ONLY_ACTION` | Usuario no es Administrador/Dueño | `42501` |
+| `INVALID_AMOUNT` | `p_amount` es `NULL` o `<= 0` | `P0001` |
+| `INVALID_PAYMENT_METHOD` | `p_payment_method` es `NULL` o distinto de `'efectivo'`, `'nequi'`, `'llave_bre'` o `'externo'` | `P0001` |
+| `INVOICE_NOT_FOUND` | `p_invoice_id` no existe en la tienda | `P0002` |
+| `AMOUNT_EXCEEDS_PENDING` | `p_amount` supera `(total_amount - amount_paid)` | `P0001` |
+| `DESCRIPTION_REQUIRED` | En pago interno, `p_description` es `NULL` o vacío tras `TRIM` | `P0001` |
+| `NO_OPEN_CASH_SESSION` | En pago interno, no existe sesión con `status = 'open'` en la tienda | `P0001` |
+| `SHIFT_EXPIRED_24H` | En pago interno, la sesión abierta supera 24 horas desde `opened_at` | `P0001` |
+| `INSUFFICIENT_CHANNEL_BALANCE` | En pago interno, `p_amount` supera el saldo disponible del canal | `P0001` |
 
 ---
 
@@ -753,12 +759,12 @@ Función transaccional de solo lectura (READ-ONLY) encargada de listar facturas 
       "type": "string",
       "enum": [
         "STORE_ACCESS_DENIED",
-        "UNAUTHORIZED_ROLE",
-        "INSUFFICIENT_FUNDS",
+        "ADMIN_ONLY_ACTION",
+        "INSUFFICIENT_CHANNEL_BALANCE",
         "NO_OPEN_CASH_SESSION",
-        "SHIFT_EXPIRED",
-        "PAYMENT_EXCEEDS_BALANCE",
-        "INVOICE_ALREADY_PAID",
+        "SHIFT_EXPIRED_24H",
+        "AMOUNT_EXCEEDS_PENDING",
+        "DESCRIPTION_REQUIRED",
         "INVALID_AMOUNT",
         "INVOICE_NOT_FOUND",
         "INVALID_PAYMENT_METHOD",
@@ -951,10 +957,10 @@ A continuación se registran formalmente las seis deudas técnicas y trade-offs 
 - **Por qué (Trade-off):** Asegura consistencia con las restricciones CHECK de `cash_movements` y balances de `SDD_020` y `SDD_022`, evitando errores de validación sintáctica entre la terminología del FRD y los enums de base de datos.
 - **Condición de revisión futura:** Consolidación definitiva del catálogo de métodos de pago en la suite multicanal de la Ola 4.
 
-#### Deuda Técnica D-4 (H-4): Prevención de Sobregiro por Canal en `rpc_pay_supplier_invoice` (`INSUFFICIENT_FUNDS`)
-- **Qué se decidió:** Refactorizar la función `rpc_pay_supplier_invoice` para validar la disponibilidad real de liquidez en el canal seleccionado (`EFECTIVO`, `NEQUI`, `LLAVE BRE`) antes de asentar el pago, abortando con `INSUFFICIENT_FUNDS` ante fondos insuficientes.
-- **Por qué (Trade-off):** Protege la caja diaria y las cuentas electrónicas contra saldos negativos y faltantes ficticios en el arqueo de cierre, subsanando una grave omisión del procedimiento legacy de base de datos conforme a las Reglas 8 y 9 de FRD-019.
-- **Condición de revisión futura:** Despliegue del script de actualización PL/pgSQL de `rpc_pay_supplier_invoice` en Supabase Producción durante la Ola 4.
+#### Deuda Técnica D-4 (H-4): Prevención de Sobregiro por Canal en `rpc_pay_supplier_invoice` (`INSUFFICIENT_CHANNEL_BALANCE`) — ✅ Aplicado en BD
+- **Qué se decidió:** Refactorizar la función `rpc_pay_supplier_invoice` para validar la disponibilidad real de liquidez en el canal seleccionado (`efectivo`, `nequi`, `llave_bre`) antes de asentar el pago, abortando con `INSUFFICIENT_CHANNEL_BALANCE` (`P0001`) ante fondos insuficientes.
+- **Por qué (Trade-off):** Protege la caja diaria y las cuentas electrónicas contra saldos negativos y faltantes ficticios en el arqueo de cierre, subsanando la omisión del procedimiento legacy conforme a las Reglas 8 y 9 de FRD-019.
+- **Estado:** ✅ Aplicado en BD (`20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql` y privilegios endurecidos en `20261203145835_revoke_internal_and_anon_rpc_privileges.sql`).
 
 #### Deuda Técnica D-5 (H-5): Integración del Catálogo de Proveedores (`suppliers` vs Texto Libre en RN-22)
 - **Qué se decidió:** En el endpoint de creación de facturas, el backend normalizará automáticamente el texto libre suministrado (eliminación de espacios y formato título). Si el nombre ya existe en `suppliers` para esa tienda, reutilizará su UUID; si no existe, insertará automáticamente la nueva fila en `suppliers` y vinculará su ID en `supplier_invoices.supplier_id`.
