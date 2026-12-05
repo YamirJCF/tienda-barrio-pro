@@ -31,6 +31,12 @@
       "sha256": "cf67b311ac191dcf5b85b1f5609b95fb142e45d3675b51bcbdde3097eb9cd771",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_anular_venta": {
+      "path": "contracts/rpc/rpc_anular_venta.contract.json",
+      "sha256": "bbd46ee29d9755f6a922ee7cc125dd4d9f70cfffaed6cb6ca2dc87c824df0a65",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }
