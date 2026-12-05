@@ -153,22 +153,20 @@ stateDiagram-v2
 
 ### 5.1 Operación: `rpc_check_and_force_close_shifts` (Cierre Forzado Batch)
 
-- **Tipo:** RPC PostgreSQL / Tarea Batch de Mantenimiento
-- **Invocador:** Tarea Cron de Sistema o servicio backend autenticado con rol `service_role`.
+- **Tipo:** RPC PostgreSQL (`SECURITY DEFINER`, `SET search_path = public, pg_temp`) / Tarea Batch de Mantenimiento
+- **Invocador:** Tarea Cron de Sistema, `service_role` o sesión autenticada (`authenticated`; acceso `anon` revocado con SQLSTATE `42501`).
 - **Firma de Entrada:** Ninguna (`void`).
 - **Respuesta Exitosa (HTTP 200):**
   ```json
   {
     "success": true,
-    "data": {
-      "closed_shifts": 2
-    }
+    "closed_count": 2
   }
   ```
 - **Comportamiento en Base de Datos:**
-  - Actualiza en `cash_sessions`: `status = 'closed'`, `forced_close = true`, `expected_balance = v_expected`, `actual_balance = NULL`, `difference = NULL`, `closed_at = NOW()`.
-  - Inserta en `audit_logs`: `event_type = 'FORCED_CLOSE_24H'`, severidad `'warning'`, asociando en `metadata` los totales esperados.
-  - Inserta en `notifications`: Alerta prioritaria para la audiencia `'admin'`.
+  - Actualiza en `cash_sessions` (sesiones con `status = 'open'` y `opened_at < NOW() - INTERVAL '24 hours'`): `status = 'closed'`, `forced_close = true`, `expected_balance = v_expected_efectivo` (exclusivo en efectivo), `actual_balance = NULL`, `difference = NULL`, `closed_at = NOW()`.
+  - Inserta en `audit_logs`: `event_type = 'FORCED_CLOSE_24H'`, severidad `'warning'`, asociando en `metadata` los totales esperados en efectivo.
+  - Inserta en `notifications`: Alerta prioritaria (`type = 'finance'`, `audience = 'admin'`).
 
 ---
 
