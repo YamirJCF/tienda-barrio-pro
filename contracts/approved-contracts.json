@@ -49,6 +49,12 @@
       "sha256": "90e8f64ca8707df7c63fc1172412e5feb6307dd1d5b8151137e9225c46e65c01",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_registrar_entrada_masiva": {
+      "path": "contracts/rpc/rpc_registrar_entrada_masiva.contract.json",
+      "sha256": "a59826fd3b349f1e355b42b737732f5be3384b8b49b961791d1341cee5399733",
+      "approvedAt": "2026-12-04",
+      "approvedBy": "Usuario"
     }
   }
 }
