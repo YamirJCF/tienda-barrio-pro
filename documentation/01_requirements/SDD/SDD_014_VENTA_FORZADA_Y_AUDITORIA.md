@@ -133,7 +133,7 @@ stateDiagram-v2
 
 | Identificador | Regla / Invariante Técnico | Severidad | Módulo / Componente Afectado |
 | :--- | :--- | :--- | :--- |
-| **RN-014-01** | **Jurisdicción Exclusiva de Excepción:** Únicamente usuarios con registro activo en `admin_profiles` (`role IN ('admin', 'owner')`) y vinculados a la tienda corriente tienen autorización para ejecutar ventas forzadas. Los empleados operativos se rigen estrictamente por el bloqueo logístico de `FRD-007`. | Bloqueante | POS Frontend / `rpc_force_sale` |
+| **RN-014-01** | **Jurisdicción Exclusiva de Excepción:** Únicamente usuarios con registro activo en `admin_profiles` (`role IN ('owner', 'manager')`) y vinculados a la tienda corriente tienen autorización para ejecutar ventas forzadas. Los empleados operativos y el rol `anon` son rechazados con SQLSTATE `42501`. | Bloqueante | POS Frontend / `rpc_force_sale` |
 | **RN-014-02** | **Justificación Forense Obligatoria:** La justificación textual debe tener una longitud mínima estricta de 10 caracteres legibles. Todo intento con justificación vacía o insuficiente debe ser rechazado inmediatamente con excepción de base de datos (`JUSTIFICATION_TOO_SHORT`), sin fallos silenciosos (Regla 3). | Bloqueante | `rpc_force_sale` / `audit_logs` |
 | **RN-014-03** | **Autocorrección Previa y No Negatividad:** El inventario lógico nunca puede quedar en valores negativos (`current_stock < 0`). El backend calcula el déficit exacto e inserta un movimiento `CORRECCION_SISTEMA` en `inventory_movements` previo al cobro. | Bloqueante | `inventory_movements` / `inventory_batches` |
 | **RN-014-04** | **Aislamiento Contable de Proveedores:** Todo movimiento `CORRECCION_SISTEMA` debe registrar obligatoriamente `supplier_id IS NULL` y `invoice_reference IS NULL`, respaldado por la constraint física `chk_correccion_no_supplier`. Se prohíbe generar pasivos en cuentas por pagar (`supplier_invoices`). | Inviolable | `inventory_movements` / Cuentas por Pagar |
@@ -214,21 +214,21 @@ Tabla de control RBAC administrativo:
 ### 5.1 Procedimiento Almacenado: `rpc_force_sale`
 
 #### 5.1.1 Payload de Solicitud (Request)
-Invocado exclusivamente desde la terminal POS cuando un administrador aprueba el forzado de ítems en déficit:
+Invocado exclusivamente desde la terminal POS (`SECURITY DEFINER`, `SET search_path = public`, sin acceso para `anon`) cuando un administrador aprueba el forzado de ítems en déficit:
 
 ```json
 {
   "p_store_id": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
   "p_client_id": null,
   "p_payment_method": "efectivo",
-  "p_amount_received": 20000,
   "p_items": [
     {
       "product_id": "c1f7a244-1234-4567-89ab-cdef01234567",
       "quantity": 3
     }
   ],
-  "p_justification": "Mercancia fisica presente en mostrador recien desempacada sin registro de remision"
+  "p_justification": "Mercancia fisica presente en mostrador recien desempacada sin registro de remision",
+  "p_amount_received": 20000
 }
 ```
 
@@ -238,21 +238,15 @@ Retornado tras ejecutar la inyección previa atómica, la venta comercial y el a
 ```json
 {
   "success": true,
+  "sale_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "adjusted_items": 1,
   "data": {
     "sale_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
     "ticket_number": 1048,
     "total": 15000,
-    "rounding_difference": 0,
     "change_given": 5000,
     "payment_method": "efectivo",
-    "items_count": 1,
-    "adjusted_products": [
-      {
-        "product_id": "c1f7a244-1234-4567-89ab-cdef01234567",
-        "deficit_injected": 3,
-        "cost_unit": 3500
-      }
-    ],
+    "adjusted_items": 1,
     "audit_logged": true,
     "created_at": "2026-10-15T01:45:00.000Z"
   }
@@ -265,19 +259,14 @@ Estructura persistida en la bitácora forense de auditoría:
 ```json
 {
   "reason": "Mercancia fisica presente en mostrador recien desempacada sin registro de remision",
-  "payment_method": "efectivo",
-  "total": 15000,
-  "status": "pending",
-  "reviewed_by": null,
-  "reviewed_at": null,
-  "items_adjusted": [
+  "items_adjusted": 1,
+  "original_items": [
     {
       "product_id": "c1f7a244-1234-4567-89ab-cdef01234567",
-      "quantity_injected": 3,
-      "previous_stock": 0,
-      "cost_unit": 3500
+      "quantity": 3
     }
-  ]
+  ],
+  "status": "pending"
 }
 ```
 
@@ -311,9 +300,10 @@ Respuesta Exitosa:
 | Código de Error / Excepción | Condición de Activación | Comportamiento del Sistema y Acción de Recuperación |
 | :--- | :--- | :--- |
 | `STORE_ACCESS_DENIED` | El usuario autenticado intenta ejecutar forzado en una tienda ajena a su perfil (`get_current_store_id() <> p_store_id`). | Aborta inmediatamente con `RAISE EXCEPTION`. Retorna HTTP 403 al cliente. |
-| `UNAUTHORIZED_ROLE` | El usuario no posee registro en `admin_profiles` con rol `'admin'` o `'owner'`. | Aborta la transacción. Los empleados operativos no pueden invocar este procedimiento. |
+| `UNAUTHORIZED` | El usuario no posee registro en `admin_profiles` con rol `'owner'` o `'manager'` para `p_store_id` (SQLSTATE `42501`). | Aborta la transacción. Los empleados operativos y `anon` no pueden invocar este procedimiento. |
 | `JUSTIFICATION_TOO_SHORT` | La justificación textual enviada en `p_justification` tiene menos de 10 caracteres legibles (excluyendo espacios periféricos). | Aborta con `RAISE EXCEPTION`. La terminal POS debe obligar al administrador a redactar una justificación sustancial. |
 | `PRODUCT_NOT_FOUND` | Alguno de los `product_id` del payload no existe en la tienda especificada. | Aborta con `RAISE EXCEPTION`. Impide la inyección de movimientos huérfanos. |
+| `EMPTY_CART` / `INSUFFICIENT_PAYMENT` / `CLIENT_NOT_FOUND` / `CLIENT_ARCHIVED` / `CREDIT_LIMIT_EXCEEDED` | Validaciones de negocio propagadas desde `rpc_procesar_venta_v3` cuando el carrito está vacío, falta efectivo o la venta fiada incumple estado/cupo del cliente. | Aborta atómicamente con SQLSTATE `P0001`, revirtiendo cualquier `CORRECCION_SISTEMA` previa de la misma llamada. |
 | `NO_OPEN_CASH_SESSION` | El método de pago seleccionado es `'efectivo'` o digital y no existe sesión de caja activa (`status = 'open'`) o tiene más de 24 horas de antigüedad. | Aborta en el motor de ventas. El administrador debe aperturar caja antes de forzar transacciones con movimiento de dinero. |
 | `PAYMENT_METHOD_INVALID` | El medio de pago especificado no cumple el constraint `sales_payment_method_check` (`'efectivo'`, `'nequi'`, `'daviplata'`, `'fiado'`). | Aborta con `RAISE EXCEPTION`. El POS debe restringir la selección a métodos válidos. |
 | `CONCURRENT_STOCK_MUTATION` | La concurrencia de dos terminales intentando forzar el mismo ítem colisiona. | El bloqueo pesimista `SELECT ... FOR UPDATE` sobre `products` serializa la evaluación; el segundo proceso recalcula el déficit real con el stock recién inyectado. |
