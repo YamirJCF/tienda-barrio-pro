@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_check_and_force_close_shifts",
+  "priority": "P1",
+  "description_es": "Tarea batch de mantenimiento contable (sin parámetros) que detecta sesiones de caja abiertas con antigüedad mayor a 24 horas, calcula su saldo esperado exclusivo en efectivo, las cierra forzosamente (actual_balance=NULL) y registra trazas en audit_logs y notifications para el administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true y closed_count indicando cuántas sesiones vencidas (+24h) fueron cerradas forzosamente."
+    }
+  },
+  "tables": {
+    "touched": [
+      "cash_sessions",
+      "audit_logs",
+      "notifications"
+    ],
+    "untouched": [
+      "cash_movements",
+      "sales",
+      "sale_items",
+      "products",
+      "inventory_movements",
+      "clients",
+      "stores"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "Usuario autenticado (owner_a) puede invocar la verificación batch de turnos vencidos."
+    },
+    {
+      "id": "PERM_EMPLOYEE_ALLOWED",
+      "role": "employee_a_basic",
+      "allowed": true,
+      "description_es": "Empleado autenticado puede disparar el barrido de mantenimiento al iniciar/verificar sesión."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_ANON_EXECUTION_REJECTED",
+      "code": "42501",
+      "description_es": "Rechaza con SQLSTATE 42501 (permission denied) cualquier invocación sin sesión autenticada (rol anon)."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_NO_EXPIRED_SESSIONS_ZERO",
+      "description_es": "Cuando no existen sesiones abiertas con más de 24 horas, retorna success=true y closed_count=0 sin alterar sesiones abiertas recientes."
+    },
+    {
+      "id": "INV_FORCED_CLOSE_24H_STATE",
+      "description_es": "Cierra sesiones abiertas con opened_at < NOW() - INTERVAL '24 hours', marcando status='closed', forced_close=true, actual_balance=NULL, difference=NULL y expected_balance calculado exclusivamente con movimientos en efectivo."
+    },
+    {
+      "id": "INV_AUDIT_LOG_AND_NOTIFICATION",
+      "description_es": "Por cada sesión cerrada forzosamente, inserta 1 registro en audit_logs (event_type='FORCED_CLOSE_24H', severity='warning') y 1 notificación en notifications (type='finance', audience='admin')."
+    },
+    {
+      "id": "INV_RECENT_SESSION_UNTOUCHED",
+      "description_es": "Las sesiones abiertas con antigüedad menor a 24 horas permanecen intactas con status='open' y forced_close=false."
+    }
+  ]
+}
