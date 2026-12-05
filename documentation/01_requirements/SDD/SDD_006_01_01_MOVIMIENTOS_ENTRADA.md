@@ -275,6 +275,81 @@ stateDiagram-v2
 | `INVALID_PAYMENT_TYPE` | `p_supplier_id` no es nulo y `p_payment_type` no es `'contado'` ni `'credito'`. | Las entradas con proveedor requieren especificar tipo de pago (contado/credito) | Desplegar selector obligatorio de tipo de pago. |
 | `SUPPLIER_NOT_FOUND` | `p_supplier_id` proporcionado no existe en `suppliers` de la tienda. | El proveedor especificado no existe | Limpiar selección y permitir autocompletar proveedor. |
 
+### 5.2 Operación: `rpc_registrar_entrada_masiva` (Acción Atómica Todo-o-Nada - WRITE)
+
+- **Firma SQL:** `public.rpc_registrar_entrada_masiva(p_store_id uuid, p_items jsonb, p_reason text DEFAULT 'Compra masiva'::text, p_supplier_id uuid DEFAULT NULL::uuid, p_invoice_ref text DEFAULT NULL::text) RETURNS jsonb`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `REVOKE ALL FROM PUBLIC, anon` (`20261203145835_revoke_internal_and_anon_rpc_privileges.sql`, `SQLSTATE 42501`). Exige `assert_store_access(p_store_id)` (`STORE_ACCESS_DENIED` `42501`) y `assert_employee_permission(p_store_id, 'canManageInventory')` (`PERMISSION_DENIED` `42501`).
+
+#### Payload de Entrada (JSON Schema Formal)
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RegistrarEntradaMasivaRequest",
+  "type": "object",
+  "required": ["p_store_id", "p_items"],
+  "properties": {
+    "p_store_id": { "type": "string", "format": "uuid" },
+    "p_items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["product_id", "quantity", "sale_price"],
+        "properties": {
+          "product_id": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "number", "exclusiveMinimum": 0 },
+          "unit_cost": { "type": "number", "minimum": 0, "description": "Costo unitario (acepta también alias purchase_price)" },
+          "purchase_price": { "type": "number", "minimum": 0 },
+          "sale_price": { "type": "number", "exclusiveMinimum": 0 },
+          "expiration_date": { "type": ["string", "null"], "format": "date" },
+          "reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "p_reason": { "type": "string", "default": "Compra masiva" },
+    "p_supplier_id": { "type": ["string", "null"], "format": "uuid", "default": null },
+    "p_invoice_ref": { "type": ["string", "null"], "default": null }
+  },
+  "additionalProperties": false
+}
+```
+
+#### Payload de Respuesta Exitosa (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "items_processed": 2,
+    "processed_count": 2,
+    "total_units": 25,
+    "total_entry_cost": 85000,
+    "created_batch_ids": ["UUID-1", "UUID-2"],
+    "actor_name": "Carlos Admin",
+    "timestamp": "2026-11-24T20:00:00Z"
+  }
+}
+```
+
+#### Invariantes Contables, de Inventario y Transaccionales
+- **Creación atómica de lotes y stock:** Por cada ítem válido, inserta `+1` fila en `inventory_movements` (`'entrada'`), crea `+1` lote FIFO en `inventory_batches` (incluyendo `expiration_date`), suma `+quantity` a `products.current_stock` y calcula `total_entry_cost = SUM(quantity * unit_cost)` en servidor.
+- **Historial de precios:** Inserta en `product_price_history` y actualiza `products.price` / `products.cost_price` cuando cambian respecto al catálogo.
+- **Ceguera Financiera:** `0` filas nuevas en `cash_movements`, `supplier_invoices`, `supplier_payments`, `sales` y `clients` (opera incluso sin caja abierta).
+- **Rollback atómico todo-o-nada:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza que si cualquier ítem falla (incluso tras ítems válidos previos en el mismo array) o se rechaza el permiso, quedan `0` filas nuevas en `inventory_movements`, `inventory_batches` y `product_price_history`, y `0` cambios en `products`.
+
+#### Catálogo Exhaustivo de Errores Tipificados:
+
+| Código de Error | Causa de Negocio / Técnica | SQLSTATE |
+|-----------------|----------------------------|----------|
+| `STORE_ACCESS_DENIED` | El usuario no pertenece a `p_store_id` | `42501` |
+| `PERMISSION_DENIED` | Empleado sin permiso delegable `canManageInventory` | `42501` |
+| `EMPTY_ENTRIES` | `p_items` es `NULL`, no es un array JSON o está vacío | `22023` |
+| `INVALID_REASON` | `p_reason` o `item.reason` contiene `'ajuste positivo'` o `'devolucion cliente'` | `22023` |
+| `SUPPLIER_NOT_FOUND` | `p_supplier_id` no es `NULL` y no pertenece a `p_store_id` | `P0002` |
+| `INVALID_PRODUCT` | Algún ítem no especifica `product_id` | `22023` |
+| `INVALID_QUANTITY` | Algún ítem tiene `quantity` `NULL` o `<= 0` | `22023` |
+| `INVALID_PRICE` | Algún ítem tiene `unit_cost` `< 0` (o `NULL`) o `sale_price` `<= 0` (o `NULL`) | `22023` |
+| `PRODUCT_NOT_FOUND` | Algún `product_id` no existe en `p_store_id` o tiene `is_active = false` | `P0002` |
+
 ---
 
 ## 6. Análisis de Seguridad e Integridad
