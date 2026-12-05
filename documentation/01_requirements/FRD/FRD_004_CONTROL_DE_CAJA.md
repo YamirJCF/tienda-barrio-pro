@@ -29,7 +29,7 @@ Este documento regula el ciclo de vida operativo de la caja registradora por tur
 3. **Requisito para Operar Caja y Propiedad Estricta del Turno (`POL-SEG-03`, `FRD-003-01`):**
    - **Abrir caja:** Solo el Administrador o empleados con el permiso `Abrir/cerrar caja` pueden abrir un turno en la **Caja Dedicada POS**.
    - **Cerrar caja (Propiedad estricta):** Únicamente **el empleado específico que abrió ese turno o el Administrador** tienen potestad para cerrarlo. Si otro empleado está dentro y también posee el permiso `Abrir/cerrar caja`, el servidor DEBE **bloquearle estrictamente** el cierre del turno ajeno.
-   - **Registrar gastos menores de turno:** Cualquier usuario activo (Administrador o empleado con Pase Diario) puede registrar gastos menores desde la Caja Dedicada POS mientras exista un turno abierto, bajo su firma individual.
+   - **Registrar gastos operativos (OPEX) de turno:** Operación **100% exclusiva del Administrador/Dueño** (`assert_store_admin`) desde la Caja Dedicada POS mientras exista un turno abierto, bajo su firma individual. Cualquier empleado (incluso con `canOpenCloseCash` y Pase Diario vigente) es rechazado con `ADMIN_ONLY_ACTION` (`42501`).
 
 4. **Nota de Arquitectura (Decisión D-01, 2026-08-07):**
    El PIN de caja fue erradicado por redundancia de seguridad.
@@ -98,7 +98,7 @@ Este documento regula el ciclo de vida operativo de la caja registradora por tur
 
 **Caso C: Registro de Gasto de Caja desde la Caja Dedicada POS**
 
-- **Actor:** Cualquier usuario activo (Administrador o empleado con Pase Diario).
+- **Actor:** Administrador / Dueño (exclusivo; cualquier empleado, incluso con `canOpenCloseCash` y Pase Diario, es rechazado con `ADMIN_ONLY_ACTION`).
 - **Precondición:** Caja Dedicada POS abierta y fondos suficientes en el canal seleccionado.
 - **Flujo Principal:**
     1. Usuario saca dinero del turno para pagar un gasto menor cotidiano (ej: bolsas, domicilio, elementos de aseo). *(Los pagos a proveedores y pagos externos/fuera de caja son exclusivos del Administrador en `FRD-019`).*
@@ -162,7 +162,7 @@ Este documento regula el ciclo de vida operativo de la caja registradora por tur
 - [ ] Abrir caja requiere rol Admin o permiso `Abrir/cerrar caja`; **cerrar caja está estrictamente restringido al empleado específico que la abrió o al Administrador**.
 - [ ] El cierre solicita únicamente el **efectivo contado en cajón** (sin campos de conteo manual para Nequi ni Llave BRE).
 - [ ] Cuando cierra el Administrador, visualiza el efectivo esperado y el resumen informativo de canales digitales y sella en un único paso; cuando cierra el empleado titular, opera **Arqueo Ciego con Cierre Asistido** evaluado con `P_MARGEN_DESCUADRE_EFECTIVO` (hasta **3 intentos** y alerta al Administrador si al tercero supera el margen).
-- [ ] Cualquier usuario activo en turno abierto puede registrar gastos de caja indicando canal con fondos, categoría del gasto, motivo obligatorio y firma individual.
+- [ ] El Administrador/Dueño en turno abierto puede registrar gastos OPEX de caja indicando canal con fondos, categoría del gasto, motivo obligatorio y firma individual; cualquier empleado es rechazado con `ADMIN_ONLY_ACTION` (`42501`).
 - [ ] El cierre genera un registro inmutable con la diferencia exacta al peso en efectivo (guardada siempre íntegra, dentro o fuera de `P_MARGEN_DESCUADRE_EFECTIVO`, y visible solo para el Administrador).
 - [ ] Al cerrar la caja, las operaciones monetarias quedan bloqueadas.
 - [ ] El sistema detecta y bloquea turnos que superen las 24 horas (`FRD-027-02`).

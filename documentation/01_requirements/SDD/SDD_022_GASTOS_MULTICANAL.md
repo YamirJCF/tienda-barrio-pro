@@ -14,7 +14,7 @@
 |-------------|---------|------------------------------|
 | **POL-FIN-01** | Financiero | **Caja Dedicada POS, No Sobregiro y `"pago externo / fuera de caja"`:** Todo gasto menor POS o pago interno a proveedor valida fondos reales en el canal seleccionado (`INSUFFICIENT_CHANNEL_FUNDS`). Todo pago realizado con fondos fuera del cajón POS se marca **"pago externo / fuera de caja"** (100% Admin-only) con impacto `$0` en caja. |
 | **POL-FIN-02** | Financiero | **Segregación de 3 Canales (`efectivo`, `nequi`, `llave_bre`):** Se elimina `'daviplata'` y el código legacy `'bre'`. Un egreso digital descuenta exclusivamente del canal digital elegido, manteniendo intacto el efectivo físico en gaveta. |
-| **POL-SEG-03** | Seguridad | **Separación de Roles:** Los **gastos menores de Caja Dedicada POS** están abiertos a **cualquier usuario activo** (Administrador o empleado con Pase Diario vigente) con caja abierta `< 24h`. Los **pagos a proveedores y `"pago externo / fuera de caja"`** son **100% exclusivos del Administrador (`admin_profiles`)**. |
+| **POL-SEG-03** | Seguridad | **Exclusividad Admin (`assert_store_admin`):** Tanto los **gastos OPEX de caja (`rpc_registrar_gasto_v2`, `rpc_obtener_gastos_turno`)** como los **pagos a proveedores y `"pago externo / fuera de caja"`** son **100% exclusivos del Administrador/Dueño (`assert_store_admin`)**. Cualquier empleado (incluso con `canOpenCloseCash` y Pase Diario vigente) es rechazado con `ADMIN_ONLY_ACTION` (`42501`). |
 | **POL-AUD-01 / 02** | Auditoría | **Inmutabilidad y Fotografía Histórica (`actor_name`, `actor_role`):** Todo egreso es `append-only` y estampa la firma histórica inmutable del actor en `cash_movements` (`actor_id`, `actor_name`, `actor_role`). |
 | **SPEC-010 / 011** | Financiero | Enteros COP en `NUMERIC` sin coma flotante. |
 
@@ -30,7 +30,7 @@
 
 ### 0.3 Auditoría de BD contra Realidad (`SDD-003-01 §0.3`)
 - En `database.types.ts` (L319–332), `cash_movements` ya dispone de `payment_method`, `category`, `voucher_ref` y `actor_id`.
-- Brechas pendientes para Fase 3: actualizar `chk_cash_movements_payment_method` a `('efectivo', 'nequi', 'llave_bre')` (retirando `'daviplata'`/`'bre'`), validar catálogo OPEX de 5 categorías (sin `'Reembolso'`), poblar `actor_id` + snapshot `actor_name`/`actor_role` en `rpc_registrar_gasto_v2`, y blindar `rpc_pay_supplier_invoice` con `assert_store_admin` + soporte explícito para `"pago externo / fuera de caja"`.
+- Brechas de Fase 3 **aplicadas en `20261124180000_ola2_c2_admin_only_opex_expenses_and_read_model.sql` y `20261203145835_revoke_internal_and_anon_rpc_privileges.sql`:** `chk_cash_movements_payment_method` unificado a `('efectivo', 'nequi', 'llave_bre')`, catálogo OPEX cerrado a 5 categorías (sin `'Reembolso'`), descripción persistida limpia vía `TRIM(p_description)`, exclusividad Admin con `assert_store_admin` (`ADMIN_ONLY_ACTION`), `actor_id` + snapshot `actor_name`/`actor_role` poblados en `rpc_registrar_gasto_v2`, y `REVOKE ALL FROM PUBLIC, anon` con `GRANT EXECUTE` exclusivo a `authenticated` y `service_role`.
 
 ---
 
@@ -68,7 +68,7 @@ sequenceDiagram
     alt Sesión Inexistente o Cerrada
         RPC-->>UI: RAISE EXCEPTION 'NO_OPEN_SESSION'
     else Turno > 24 Horas
-        RPC-->>UI: RAISE EXCEPTION 'SESSION_EXPIRED'
+        RPC-->>UI: RAISE EXCEPTION 'SHIFT_EXPIRED_24H'
     end
 
     RPC->>RPC: Validar Categoría OPEX contra Catálogo Autorizado
@@ -78,7 +78,7 @@ sequenceDiagram
 
     RPC->>CM: Calcular Liquidez Disponible en Canal
     alt Fondos Insuficientes (Disponible < Monto)
-        RPC-->>UI: RAISE EXCEPTION 'INSUFFICIENT_FUNDS'
+        RPC-->>UI: RAISE EXCEPTION 'INSUFFICIENT_CHANNEL_FUNDS'
     end
 
     RPC->>CM: INSERT INTO cash_movements (session_id, movement_type='gasto', amount, description, created_at)
@@ -236,17 +236,20 @@ stateDiagram-v2
 
 ### 5.1 Operación: `rpc_registrar_gasto_v2`
 - **Tipo:** Postgres RPC (Función Almacenada) / Acción (WRITE)
-- **Modo:** `SECURITY DEFINER` con Search Path seguro (`SET search_path = public, pg_temp;`).
+- **Firma SQL:** `public.rpc_registrar_gasto_v2(p_session_id uuid, p_amount numeric, p_payment_method text, p_category text, p_description text, p_voucher_ref text DEFAULT NULL::text) RETURNS jsonb`
+- **Modo y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp;`. `REVOKE ALL FROM PUBLIC, anon` y `GRANT EXECUTE` exclusivo para `authenticated` y `service_role` (migración `20261203145835`). Exige `assert_store_access(v_session.store_id)` y `assert_store_admin(v_session.store_id)` (100% exclusivo Administrador/Dueño; empleados rechazados con `ADMIN_ONLY_ACTION` / `42501`).
 - **Firma de Entrada:**
   ```json
   {
     "p_session_id": "UUID (Obligatorio — Identificador de la sesión de caja)",
-    "p_amount": "NUMERIC (Obligatorio — Monto entero COP > 0)",
+    "p_amount": "NUMERIC (Obligatorio — Monto > 0, no nulo)",
     "p_payment_method": "TEXT (Obligatorio — Valores: 'efectivo', 'nequi', 'llave_bre')",
-    "p_category": "TEXT (Obligatorio — Valores: 'Servicios', 'Nomina', 'Transporte', 'Mantenimiento', 'Insumos')",
-    "p_description": "TEXT (Obligatorio — Longitud mínima 3 caracteres, sin contar prefijos)"
+    "p_category": "TEXT (Obligatorio — Valores cerrados: 'Servicios', 'Nomina', 'Transporte', 'Mantenimiento', 'Insumos')",
+    "p_description": "TEXT (Obligatorio — Longitud mínima 3 caracteres tras TRIM; se persiste limpia sin prefijos entre corchetes)",
+    "p_voucher_ref": "TEXT (Opcional — DEFAULT NULL::text en todos los canales y montos)"
   }
   ```
+- **Orden Real de Validación:** Parámetros (`22023`) -> `SELECT ... FOR UPDATE` (`NO_OPEN_SESSION P0002`) -> `assert_store_access` / `assert_store_admin` (`42501`) -> `status <> 'open'` (`NO_OPEN_SESSION P0001`) -> antigüedad `> 24h` (`SHIFT_EXPIRED_24H P0001`) -> liquidez del canal (`INSUFFICIENT_CHANNEL_FUNDS P0001`).
 - **Payload de Respuesta Exitosa (200 OK):**
   ```json
   {
@@ -257,23 +260,31 @@ stateDiagram-v2
       "amount": 15000,
       "payment_method": "nequi",
       "category": "Servicios",
-      "description": "[Servicios] [CANAL:nequi] Recibo de energía eléctrica",
+      "description": "Recibo de energía eléctrica",
+      "voucher_ref": null,
       "movement_type": "gasto",
+      "remaining_channel_balance": 35000,
+      "actor_name": "Administrador",
+      "actor_role": "owner",
       "created_at": "2026-10-14T14:30:00Z"
     }
   }
   ```
+- **Invariantes Contables y Transaccionales:**
+  - **Tablas intactas (variación `0`):** `cash_sessions.opening_balance`, `sales`, `products`, `inventory_batches` y `clients`.
+  - **Rollback atómico limpio:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza `0` filas insertadas en `cash_movements` y `0` cambios de saldo ante cualquier rechazo.
 - **Catálogo Exhaustivo de Errores:**
   | Código de Error | Causa de Negocio | Mensaje Técnico / HINT |
   |-----------------|------------------|------------------------|
-  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda o carece de sesión válida | El usuario no tiene acceso a esta tienda |
-  | `NO_OPEN_SESSION` | La sesión indicada no existe o se encuentra en estado `'closed'` | No existe una sesión de caja activa para registrar el gasto |
-  | `SESSION_EXPIRED` | La sesión de caja tiene más de 24 horas transcurridas desde su apertura | La sesión de caja ha expirado (> 24h) y debe reconciliarse antes de registrar egresos |
-  | `INVALID_AMOUNT` | El parámetro `p_amount` es menor o igual a cero o nulo | El monto del gasto debe ser un valor numérico estrictamente positivo |
-  | `INVALID_PAYMENT_METHOD` | El canal suministrado no corresponde a `'efectivo'`, `'nequi'` ni `'llave_bre'` | Canal de pago no válido. Permitidos: efectivo, nequi, llave_bre |
-  | `INVALID_OPEX_CATEGORY` | La categoría no pertenece al catálogo de las 6 categorías autorizadas por SDD-026 | Categoría OPEX no autorizada. Permitidas: Servicios, Nomina, Transporte, Mantenimiento, Insumos, Reembolso |
-  | `EMPTY_DESCRIPTION` | La descripción suministrada está vacía o tiene menos de 3 caracteres | La descripción o motivo del gasto es obligatoria (mínimo 3 caracteres) |
-  | `INSUFFICIENT_FUNDS` | La liquidez disponible en el canal seleccionado es inferior al monto a desembolsar | Fondos insuficientes en el canal monetario seleccionado |
+  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda o carece de sesión válida (`SQLSTATE 42501`) | El usuario no tiene acceso a esta tienda |
+  | `ADMIN_ONLY_ACTION` | Usuario no es Administrador/Dueño (`SQLSTATE 42501`, incluye empleados con `canOpenCloseCash`) | Acción exclusiva del Administrador |
+  | `NO_OPEN_SESSION` | La sesión indicada no existe (`SQLSTATE P0002`) o se encuentra cerrada (`SQLSTATE P0001`) | No existe una sesión de caja abierta para registrar el gasto |
+  | `SHIFT_EXPIRED_24H` | La sesión de caja tiene más de 24 horas transcurridas desde su apertura (`SQLSTATE P0001`) | El turno de caja superó el límite de 24 horas y pasó a Expirado/Bloqueado |
+  | `INVALID_AMOUNT` | El parámetro `p_amount` es menor o igual a cero o nulo (`SQLSTATE 22023`) | El monto del gasto debe ser un valor numérico estrictamente positivo |
+  | `INVALID_PAYMENT_METHOD` | El canal suministrado no corresponde a `'efectivo'`, `'nequi'` ni `'llave_bre'` (`SQLSTATE 22023`) | Canal de pago no válido. Permitidos: efectivo, nequi, llave_bre |
+  | `INVALID_OPEX_CATEGORY` | La categoría no pertenece al catálogo cerrado de 5 categorías autorizadas por SDD-026 (`SQLSTATE 22023`) | Categoría OPEX no autorizada. Permitidas: Servicios, Nomina, Transporte, Mantenimiento, Insumos |
+  | `EMPTY_DESCRIPTION` | La descripción suministrada está vacía o tiene menos de 3 caracteres tras `TRIM` (`SQLSTATE 22023`) | La descripción o motivo del gasto es obligatoria (mínimo 3 caracteres) |
+  | `INSUFFICIENT_CHANNEL_FUNDS` | La liquidez disponible en el canal seleccionado es inferior al monto a desembolsar (`SQLSTATE P0001`) | Fondos insuficientes en el canal monetario seleccionado |
 
 ---
 
@@ -326,7 +337,7 @@ stateDiagram-v2
 - **Validación Multi-Tenant:**
   Queda prohibida cualquier consulta manual ad-hoc tipo `EXISTS(SELECT 1 FROM stores ...)`. Toda operación de egreso (`rpc_registrar_gasto_v2` y `rpc_pay_supplier_invoice`) invoca obligatoriamente como primera línea de ejecución `assert_store_access(v_store_id)`. La función centralizada `assert_store_access()` resuelve la tienda legítima a través de `get_current_store_id()`, verificando en cascada los metadatos del JWT (`app_metadata.store_id`), el rol en `admin_profiles`, la vinculación contractual en `employees` y los pases de turno activos en `daily_passes`.
 - **Resolución Autoritativa del Autor:**
-  Para erradicar suplantaciones y dependencias de PINs en frontend, la autoría del desembolso se determina en backend mediante `get_employee_id_from_session()` y la verificación de permisos vía `is_authorized_employee()`. Si el usuario autenticado corresponde a un dueño o administrador directo sin registro de empleado, la función valida su existencia en `admin_profiles` antes de autorizar el movimiento.
+  Para erradicar suplantaciones y dependencias de PINs en frontend, la autoría del desembolso en `rpc_registrar_gasto_v2` se verifica mediante `assert_store_access(v_session.store_id)` y `assert_store_admin(v_session.store_id)` (100% exclusivo Administrador/Dueño; empleados rechazados con `ADMIN_ONLY_ACTION` / `42501`), resolviendo el snapshot inmutable del actor vía `resolve_actor_snapshot(v_session.store_id)`. La ejecución (`GRANT EXECUTE`) es exclusiva para `authenticated` y `service_role`, con `PUBLIC` y `anon` revocados (`20261203145835`).
 
 ### 6.2 Garantía de Privilegios Base en Tablas (Regla 8)
 Para prevenir errores de denegación de permisos (`42501 - Permission Denied`) en Supabase Cloud, toda tabla involucrada en el flujo de egresos multicanal (`cash_movements`, `cash_sessions`, `supplier_invoices`, `suppliers`) debe contar contractualmente con privilegios base otorgados de manera explícita para los roles `anon`, `authenticated` y `service_role`.

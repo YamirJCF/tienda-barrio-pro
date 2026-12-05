@@ -94,7 +94,7 @@ sequenceDiagram
         RPC-->>UI: RAISE EXCEPTION 'EMPTY_DESCRIPTION'
     end
 
-    RPC->>CM: Calcular Liquidez Disponible en Canal (Base + Ingresos - Egresos)
+    RPC->>CM: Calcular Liquidez Disponible en Canal (`efectivo`: opening_balance + ingresos - egresos; `nequi` / `llave_bre`: ingresos - egresos)
     alt Saldo Disponible < p_amount
         RPC-->>UI: RAISE EXCEPTION 'INSUFFICIENT_CHANNEL_FUNDS'
     end
@@ -227,7 +227,7 @@ stateDiagram-v2
     "p_payment_method": "TEXT (Obligatorio — Valores autorizados: 'efectivo', 'nequi', 'llave_bre')",
     "p_category": "TEXT (Obligatorio — Valores autorizados: 'Servicios', 'Nomina', 'Transporte', 'Mantenimiento', 'Insumos')",
     "p_description": "TEXT (Obligatorio — Longitud mínima 3 caracteres tras TRIM)",
-    "p_voucher_ref": "TEXT (Opcional DEFAULT NULL — Referencia/comprobante para pagos digitales)"
+    "p_voucher_ref": "TEXT (Opcional DEFAULT NULL — Referencia/comprobante opcional en todos los canales y montos, incluyendo efectivo)"
   }
   ```
 - **Payload de Respuesta Exitosa (200 OK):**
@@ -250,6 +250,9 @@ stateDiagram-v2
     }
   }
   ```
+- **Invariantes Contables y Transaccionales:**
+  - **Tablas intactas (variación `0`):** `cash_sessions.opening_balance`, `sales`, `products`, `inventory_batches` y `clients`.
+  - **Rollback atómico limpio:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza `0` filas insertadas en `cash_movements` y `0` cambios de saldo ante cualquier rechazo.
 - **Catálogo Exhaustivo de Errores (9 Códigos Unificados):**
   | Código de Error | Causa de Negocio | Mensaje Técnico / SQLSTATE |
   |-----------------|------------------|----------------------------|
@@ -304,7 +307,7 @@ stateDiagram-v2
   La identidad del autor se resuelve mediante `public.resolve_actor_snapshot(v_session.store_id)` (almacenando `actor_id`, `actor_name`, `actor_role`). Queda prohibido confiar en identificadores enviados desde el frontend o exigir PINs locales.
 
 ### 6.2 Privilegios Base en Tablas y Funciones (Regla 8)
-Para prevenir errores de denegación de permisos `42501 (Permission Denied)` en Supabase Cloud, las tablas base involucradas (`cash_movements`, `cash_sessions`) y ambos RPCs (`rpc_registrar_gasto_v2`, `rpc_obtener_gastos_turno`) cuentan explícitamente con privilegios otorgados (`GRANT ALL` / `GRANT EXECUTE`) a los roles `anon`, `authenticated` y `service_role`. Ambos RPCs operan con `SECURITY DEFINER` y `SET search_path = public, pg_temp`.
+Para prevenir errores de denegación de permisos `42501 (Permission Denied)` en Supabase Cloud, las tablas base involucradas (`cash_movements`, `cash_sessions`) cuentan con privilegios otorgados (`GRANT ALL`) y ambos RPCs (`rpc_registrar_gasto_v2`, `rpc_obtener_gastos_turno`) operan con `SECURITY DEFINER` y `SET search_path = public, pg_temp`, con `REVOKE ALL FROM PUBLIC, anon` y `GRANT EXECUTE` exclusivo para `authenticated` y `service_role` (migración `20261203145835`).
 
 ### 6.3 Políticas de Seguridad a Nivel de Fila (RLS) y Aislamiento Multi-Tenant
 La tabla `cash_movements` opera con políticas RLS estrictas y activas, garantizando aislamiento multi-tenant absoluto para roles autenticados. La política de seguridad condiciona el acceso a que la sesión vinculada (`session_id`) pertenezca a la tienda identificada autoritativamente mediante la función centralizada `public.get_current_store_id()`. Ningún usuario puede consultar, insertar ni visualizar movimientos pertenecientes a tiendas ajenas.

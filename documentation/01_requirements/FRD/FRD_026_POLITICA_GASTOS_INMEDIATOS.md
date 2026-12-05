@@ -26,7 +26,7 @@ Este documento detalla la política arquitectónica para el manejo de los "Gasto
 - **Postcondición:** La liquidez y los reportes financieros del negocio no sufren contaminación por deudas operativas no ejecutadas.
 
 **Caso B: Ejecución y Registro del Desembolso (El Pago del Gasto)**
-- **Actor:** Usuario Operativo.
+- **Actor:** Administrador / Dueño (100% exclusivo; cualquier empleado, incluso con `canOpenCloseCash` y pase diario, es rechazado con `ADMIN_ONLY_ACTION` / `42501`).
 - **Precondición:** Llega el día viernes. El encargado extrae efectivo del cajón para pagar el servicio eléctrico.
 - **Flujo Principal:**
   1. El usuario accede al módulo de registro de gastos e indica el concepto (Servicios Públicos) y el monto exacto extraído, señalando el canal "Efectivo".
@@ -40,6 +40,6 @@ Este documento detalla la política arquitectónica para el manejo de los "Gasto
 
 ## Criterios de Aceptación
 - [ ] **CA-FRD-026-01:** El sistema carece por completo de interfaces o bases de datos orientadas a almacenar gastos generales en estado "pendiente" o "por pagar".
-- [ ] **CA-FRD-026-02:** Todo gasto menor registrado en la Caja Dedicada POS (permitido a cualquier usuario activo con turno abierto y firma individual) DEBE generar una disminución matemática inmediata únicamente en el saldo esperado del canal seleccionado (**Efectivo, Nequi o Llave BRE**), sin afectar el efectivo físico cuando el gasto sea digital. Todo pago realizado con fondos propios fuera del cajón se marca como **"pago externo / fuera de caja"**.
+- [ ] **CA-FRD-026-02:** Todo gasto operativo (OPEX) registrado en la Caja Dedicada POS —**100% exclusivo del Administrador/Dueño** (`assert_store_admin`); cualquier empleado (incluso con `canOpenCloseCash` y pase diario) es rechazado con `ADMIN_ONLY_ACTION` (`42501`)— DEBE generar una disminución matemática inmediata únicamente en el saldo esperado del canal seleccionado (**Efectivo, Nequi o Llave BRE**), sin afectar el efectivo físico cuando el gasto sea digital. Todo pago realizado con fondos propios fuera del cajón se marca como **"pago externo / fuera de caja"**.
 - [ ] **CA-FRD-026-03:** El sistema DEBE abortar cualquier registro de gasto si el balance resultante del canal asociado a la operación resulta inferior a cero.
 - [ ] **CA-FRD-026-04:** El sistema DEBE exigir la selección de una categoría del gasto, motivo obligatorio y firma individual al registrar un gasto de caja, impidiendo el registro si falta alguno.
