@@ -73,20 +73,27 @@ sequenceDiagram
     participant DB as Base de Datos (cash_sessions)
     participant AUD as Trigger (audit_caja)
 
-    U->>S: Solicita apertura (p_store_id, p_opening_balance)
+    U->>S: Solicita apertura (p_store_id, p_employee_id, p_opening_balance)
     S->>SEC: assert_store_access(p_store_id)
     SEC-->>S: Acceso Válido
-    S->>SEC: get_employee_id_from_session()
-    SEC-->>S: v_employee_id autenticado
-    S->>DB: SELECT id FROM cash_sessions WHERE store_id = p_store_id AND status = 'open' FOR UPDATE
-    alt Ya existe sesión abierta
-        S-->>U: Error: CASH_ALREADY_OPEN
-    else No existe sesión abierta
-        S->>DB: INSERT INTO cash_sessions (store_id, opened_by, opening_balance, status = 'open', opened_at = NOW())
-        DB->>AUD: trg_audit_cash_opened -> fn_audit_cash_opened()
-        AUD->>AUD: INSERT INTO audit_caja (APERTURA, opening_balance)
-        DB-->>S: session_id
-        S-->>U: Éxito: { session_id, status: 'open', opening_balance }
+    S->>SEC: assert_employee_permission(p_store_id, 'canOpenCloseCash')
+    SEC-->>S: Permiso Válido (o PERMISSION_DENIED 42501)
+    S->>SEC: resolve_actor_snapshot(p_store_id)
+    SEC-->>S: v_actor_id, v_actor_name, v_actor_role (ignora p_employee_id)
+    S->>DB: SELECT id FROM cash_sessions WHERE store_id = p_store_id AND forced_close = true AND actual_balance IS NULL
+    alt Existe sesión forzada sin conciliar (actual_balance IS NULL)
+        S-->>U: Error: RECONCILIATION_REQUIRED (P0001)
+    else Sin bloqueo D-7
+        S->>DB: SELECT id FROM cash_sessions WHERE store_id = p_store_id AND status = 'open' FOR UPDATE
+        alt Ya existe sesión abierta
+            S-->>U: Error: CASH_ALREADY_OPEN (P0001)
+        else No existe sesión abierta
+            S->>DB: INSERT INTO cash_sessions (store_id, opened_by, opening_balance, status='open', opened_by_name, opened_by_role, closing_attempts=0, forced_close=false, forced_close_without_count=false)
+            DB->>AUD: trg_audit_cash_opened -> fn_audit_cash_opened()
+            AUD->>AUD: INSERT INTO audit_caja (APERTURA, metadata.initial_amount)
+            DB-->>S: session_id
+            S-->>U: Éxito: { success, session_id, status: 'open', opening_balance, opened_by, opened_by_name, opened_by_role, opened_at }
+        end
     end
 ```
 
@@ -253,11 +260,14 @@ stateDiagram-v2
 
 ### 5.1 Operación Escalar: `abrir_caja` (Capa de Compatibilidad Física)
 - **Tipo:** RPC Postgres / Acción (WRITE)
+- **Firma SQL:** `public.abrir_caja(p_store_id uuid, p_employee_id uuid, p_opening_balance numeric) RETURNS json`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path TO 'public', 'pg_temp'`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `PUBLIC` y `anon` revocados (`SQLSTATE 42501`).
 - **Entradas:**
   ```json
   {
     "p_store_id": "UUID (Obligatorio)",
-    "p_opening_balance": "NUMERIC >= 0 (Obligatorio, asignado a Efectivo)"
+    "p_employee_id": "UUID (Requerido en firma SQL sin DEFAULT NULL; su valor es ignorado en ejecución por seguridad contra suplantación, resolviendo siempre al actor desde resolve_actor_snapshot(p_store_id) / auth.uid())",
+    "p_opening_balance": "NUMERIC >= 0 (Obligatorio, asignado a Efectivo; 0 es válido)"
   }
   ```
 - **Salida Exitosa:**
@@ -266,28 +276,27 @@ stateDiagram-v2
     "success": true,
     "session_id": "UUID",
     "status": "open",
-    "opening_balance": 50000.00
+    "opening_balance": 50000.00,
+    "opened_by": "UUID",
+    "opened_by_name": "Laura Cajera",
+    "opened_by_role": "employee",
+    "opened_at": "2026-10-17T08:00:00Z"
   }
   ```
-- **Respuesta de Reintento — Cierre Asistido (`COUNT_MISMATCH_RETRY`, Intentos 1 y 2 para Empleado):**
-  Si el empleado declara un efectivo fuera del margen `P_MARGEN_DESCUADRE_EFECTIVO` en los intentos 1 o 2, el servidor mantiene `status = 'open'`, incrementa `closing_attempts`, **nunca revela** `expected_balance` ni `difference`, y retorna:
-  ```json
-  {
-    "success": false,
-    "code": "COUNT_MISMATCH_RETRY",
-    "attempts_used": 1,
-    "attempts_remaining": 2,
-    "message": "El conteo de efectivo no coincide con el registro del turno. Revisa y vuelve a intentar."
-  }
-  ```
-  - **Sellado al 3.er Intento con Descuadre:** Al 3.er intento (`closing_attempts = 3`) con descuadre, el servidor sella la sesión (`status = 'closed'`, `sealed_with_alert: true`), registra el evento `'CASH_DISCREPANCY_ALERT'` en `audit_logs` y emite notificación inmediata en `notifications` (`audience = 'admin'`).
+  - **Estado inicial en `cash_sessions` y `audit_caja`:** Inserta en `cash_sessions` con `closing_attempts = 0`, `forced_close = false`, `forced_close_without_count = false`, y `expected_balance`, `actual_balance`, `difference` en `NULL`. El trigger `fn_audit_cash_opened` registra en `audit_caja` el evento de apertura con `metadata.initial_amount = p_opening_balance`.
 - **Catálogo de Errores:**
   | Código de Error | Causa | Mensaje Técnico |
   |-----------------|-------|-----------------|
-  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda | El usuario no tiene acceso a esta tienda |
-  | `CASH_ALREADY_OPEN` | Ya existe una caja abierta para la tienda | Ya existe una caja abierta |
-  | `INVALID_OPENING_AMOUNT` | Monto negativo | El valor de apertura debe ser mayor o igual a cero |
-  | `UNAUTHORIZED` | Empleado sin permiso de caja ni admin | Usuario no autorizado para operar caja |
+  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda (`SQLSTATE 42501`) | El usuario no tiene acceso a esta tienda |
+  | `PERMISSION_DENIED` | Usuario sin permiso `canOpenCloseCash` ni rol admin (`SQLSTATE 42501`) | No tiene permiso para abrir o cerrar caja |
+  | `INVALID_OPENING_AMOUNT` | Monto `NULL` o menor a cero (`SQLSTATE 22023`; `0` es válido) | El valor de apertura debe ser mayor o igual a cero |
+  | `RECONCILIATION_REQUIRED` | Existe sesión previa en la tienda con `forced_close = true AND actual_balance IS NULL` (`SQLSTATE P0001`; evaluado antes que `CASH_ALREADY_OPEN`) | Debe reconciliar el cierre forzado pendiente antes de abrir una nueva caja |
+  | `CASH_ALREADY_OPEN` | Ya existe una caja abierta para la tienda (`SQLSTATE P0001`) | Ya existe una caja abierta |
+- **Invariantes de Ejecución:**
+  - **Unicidad por tienda:** Protegida por `idx_cash_sessions_one_open` (solo una sesión en `status = 'open'` por `store_id`).
+  - **Aislamiento multi-tenant y reconciliación:** Una sesión con `forced_close = true` en otra tienda no bloquea la apertura; tampoco bloquea si la sesión forzada de la misma tienda ya tiene `actual_balance IS NOT NULL`.
+  - **Tablas intactas:** `cash_movements`, `sales`, `products`, `inventory_batches`, `clients`, `audit_logs`.
+  - **Rollback atómico limpio:** Ante cualquier rechazo, se insertan `0` filas en `cash_sessions` y `audit_caja`.
 
 ### 5.2 Operación Escalar: `cerrar_caja` (Capa de Compatibilidad Física)
 - **Tipo:** RPC Postgres / Acción (WRITE)
