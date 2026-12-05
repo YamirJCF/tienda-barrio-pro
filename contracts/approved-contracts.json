@@ -61,6 +61,12 @@
       "sha256": "91706231797f0738cf89a8b181b382c3606964110ddf629c41318b01008f0804",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_check_and_force_close_shifts": {
+      "path": "contracts/rpc/rpc_check_and_force_close_shifts.contract.json",
+      "sha256": "ad9f791a31491a2fe1b95b8236e1a9ca7a9fdbacda2eb05f646264f48ff355f3",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
