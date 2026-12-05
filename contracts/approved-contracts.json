@@ -55,6 +55,12 @@
       "sha256": "a59826fd3b349f1e355b42b737732f5be3384b8b49b961791d1341cee5399733",
       "approvedAt": "2026-12-04",
       "approvedBy": "Usuario"
+    },
+    "rpc_force_sale": {
+      "path": "contracts/rpc/rpc_force_sale.contract.json",
+      "sha256": "91706231797f0738cf89a8b181b382c3606964110ddf629c41318b01008f0804",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
