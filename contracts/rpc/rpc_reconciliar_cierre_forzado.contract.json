@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_reconciliar_cierre_forzado",
+  "priority": "P1",
+  "description_es": "Reconcilia y desbloquea (exclusivo Administrador) una sesión de caja cerrada forzosamente tras 24 horas, exigiendo declaración explícita del efectivo físico (>= 0) y observación mínima de 5 caracteres si el turno fue abierto por otro usuario, recalculando el esperado exclusivo en efectivo y dejando traza forense en audit_logs.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_session_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la sesión de caja cerrada forzosamente a reconciliar."
+      },
+      {
+        "name": "p_employee_id",
+        "type": "uuid",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Parámetro legado opcional; el actor real se resuelve desde la sesión JWT vía resolve_actor_snapshot."
+      },
+      {
+        "name": "p_actual_balance",
+        "type": "numeric",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Efectivo físico contado (>= 0). Obligatorio en ejecución; NULL o negativo aborta con INVALID_BALANCE."
+      },
+      {
+        "name": "p_notes",
+        "type": "text",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Observación obligatoria (mínimo 5 caracteres tras TRIM) cuando el turno fue abierto por otro usuario."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true, session_id, expected_efectivo, actual_efectivo y difference."
+    }
+  },
+  "tables": {
+    "touched": [
+      "cash_sessions",
+      "audit_logs"
+    ],
+    "untouched": [
+      "cash_movements",
+      "sales",
+      "sale_items",
+      "products",
+      "inventory_movements",
+      "clients",
+      "stores"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede reconciliar cierres forzados de su propia tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con permiso denegado (SQLSTATE 42501 / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja también debe ser rechazado (SQLSTATE 42501 / ADMIN_ONLY); reconciliar cierres forzados es exclusivo de Administrador."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando reconciliar una sesión de Tienda A es rechazado con STORE_ACCESS_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_BALANCE",
+      "code": "INVALID_BALANCE",
+      "description_es": "Rechaza con INVALID_BALANCE (22023) si p_actual_balance es NULL o menor que 0."
+    },
+    {
+      "id": "ERR_SESSION_NOT_FOUND",
+      "code": "SESSION_NOT_FOUND",
+      "description_es": "Rechaza con SESSION_NOT_FOUND (P0002) si p_session_id no existe en cash_sessions."
+    },
+    {
+      "id": "ERR_SESSION_NOT_RECONCILABLE",
+      "code": "SESSION_NOT_RECONCILABLE",
+      "description_es": "Rechaza con SESSION_NOT_RECONCILABLE (P0001) si la sesión está abierta, no fue forced_close=true o ya tiene actual_balance declarado."
+    },
+    {
+      "id": "ERR_OBSERVATION_REQUIRED",
+      "code": "OBSERVATION_REQUIRED",
+      "description_es": "Rechaza con OBSERVATION_REQUIRED (22023) cuando el turno fue abierto por otro usuario y p_notes es NULL o tiene menos de 5 caracteres tras TRIM."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_SAME_OPENER_RECONCILE",
+      "description_es": "Cuando el mismo administrador abrió el turno, reconcilia sin exigir p_notes, calcula expected_efectivo exclusivo en efectivo (excluyendo nequi/llave_bre), persiste actual_balance, difference y forced_close_without_count=false."
+    },
+    {
+      "id": "INV_OTHER_OPENER_WITH_NOTES",
+      "description_es": "Cuando otro usuario abrió el turno y se envía p_notes >= 5 caracteres, reconcilia correctamente y registra audit_logs con severity='warning' y metadata->>'is_opened_by_other'='true'."
+    },
+    {
+      "id": "INV_AUDIT_LOG_DIGITAL_SUMMARY",
+      "description_es": "Registra en audit_logs (event_type='FORCED_CLOSE_RECONCILED') el digital_summary exacto de nequi y llave_bre sin contaminar expected_efectivo."
+    }
+  ]
+}
