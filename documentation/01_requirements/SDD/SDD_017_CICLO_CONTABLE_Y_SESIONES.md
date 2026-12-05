@@ -213,13 +213,13 @@ stateDiagram-v2
   ```json
   {
     "p_store_id": "UUID (Obligatorio)",
-    "p_employee_id": "UUID (Obligatorio, actor de la apertura)",
+    "p_employee_id": "UUID (Requerido en firma sin DEFAULT NULL; su valor es ignorado en ejecución por seguridad en favor de resolve_actor_snapshot(p_store_id) / auth.uid())",
     "p_opening_balance": "NUMERIC >= 0 (Obligatorio, base en efectivo)"
   }
   ```
 - **Validaciones Mandatorias en Servidor:**
   1. `PERFORM public.assert_store_access(p_store_id);`
-  2. **Compuerta D-7:** `IF EXISTS (SELECT 1 FROM public.cash_sessions WHERE store_id = p_store_id AND forced_close = true AND actual_balance IS NULL) THEN RAISE EXCEPTION 'RECONCILIATION_REQUIRED';`
+  2. **Compuerta D-7 (Aislada por `store_id`):** `IF EXISTS (SELECT 1 FROM public.cash_sessions WHERE store_id = p_store_id AND forced_close = true AND actual_balance IS NULL) THEN RAISE EXCEPTION 'RECONCILIATION_REQUIRED';` — Solo evalúa la tienda solicitada (otra tienda no bloquea) y no bloquea cuando `actual_balance IS NOT NULL` (sesión forzada ya reconciliada).
   3. Comprueba que no exista turno en `status = 'open'`.
 
 #### `cerrar_caja` (Cierre Ordinario con Arqueo Ciego y Cierre Tardío de `forced_close`)
@@ -281,4 +281,4 @@ En cumplimiento de la Regla 7 de `AGENTS.md`, se registran formalmente las simpl
 | **D-17-01 (D-1)** | Doble FK restrictiva en `audit_logs.actor_id` | Colisión entre `employees` y `auth.users`. Se canaliza `opened_by` dentro de `metadata` en el cierre batch para no violar `fk_audit_user`. | Consolidación del esquema de auditoría en Ola 6. |
 | **D-17-02 (D-2)** | Columna física `actor_id` en `cash_movements` | La tabla posee 10 columnas en producción. La autoría se deduce de la venta (`sales.employee_id`) o sesión. | Migración DDL de trazabilidad granular en Fase 3. |
 | **D-17-03 (D-6)** | Extensión de firma en `rpc_procesar_venta_v3` (`p_origin_session_id`, `p_sold_by`) | Se mantiene la versión de 8 parámetros en producción; la imputación tardía a turnos cerrados se registra transitoriamente en el cliente. | Despliegue de migración de sincronización offline en Ola 6. |
-| **D-17-04 (D-7)** | Compuerta de reconciliación forzada en `abrir_caja` | Bloqueo de apertura ante sesiones con `forced_close = true AND actual_balance IS NULL`. | Despliegue del contrato endurecido de apertura en Ola 6. |
+| **D-17-04 (D-7)** | Compuerta de reconciliación forzada en `abrir_caja` | Bloqueo de apertura ante sesiones con `forced_close = true AND actual_balance IS NULL` (`RECONCILIATION_REQUIRED`, `P0001`). | ✅ Resuelto y aplicado en Ola 2 (`20261119173000`). |

@@ -304,8 +304,10 @@ Toda mutación o RPC de escritura que pueda fallar o tener éxito retorna un obj
         "NO_OPEN_CASH_SESSION",
         "SHIFT_EXPIRED_24H",
         "RECONCILIATION_REQUIRED",
+        "CASH_ALREADY_OPEN",
         "SESSION_NOT_FOUND",
         "ALREADY_CLOSED",
+        "INVALID_OPENING_AMOUNT",
         "INVALID_BALANCE",
         "COUNT_MISMATCH_RETRY",
         "INSUFFICIENT_STOCK",
@@ -457,7 +459,7 @@ Se verificó el cumplimiento de la Regla 8 en todas las tablas vinculadas a la p
 Conforme a la **Regla 7 de AGENTS.md**, se formalizan los 5 compromisos y decisiones arquitecturales de este módulo:
 
 ### D-1: Catálogo Canónico y Universal de Errores Transversales (RN-011-01)
-- **Qué se decidió:** Consagrar un catálogo único y taxativo de códigos de error de negocio y acceso en servidor (`ACCOUNT_DISABLED`, `STORE_ACCESS_DENIED`, `PERMISSION_DENIED`, `SHIFT_OWNERSHIP_VIOLATION`, `DAILY_PASS_EXPIRED`, `SESSION_REVOKED`, `SESSION_LIMIT_REACHED`, `NO_OPEN_CASH_SESSION`, `SHIFT_EXPIRED_24H`, `RECONCILIATION_REQUIRED`, `SESSION_NOT_FOUND`, `ALREADY_CLOSED`, `INVALID_BALANCE`, `COUNT_MISMATCH_RETRY`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED`, `EMPTY_CART`, `INSUFFICIENT_PAYMENT`, `CLIENT_REQUIRED`, `INVALID_QUANTITY`, `PRODUCT_NOT_FOUND`, `CLIENT_NOT_FOUND`, `EMPLOYEE_NOT_FOUND`, `DUPLICATE_RESOLVED`, `SYSTEM_PARAMETER_MISSING` [`P0002` — falta o es negativo el parámetro global `P_MARGEN_DESCUADRE_EFECTIVO` en `system_parameters`]), estructurados bajo la interfaz estándar `ActionResponse`.
+- **Qué se decidió:** Consagrar un catálogo único y taxativo de códigos de error de negocio y acceso en servidor (`ACCOUNT_DISABLED`, `STORE_ACCESS_DENIED`, `PERMISSION_DENIED`, `SHIFT_OWNERSHIP_VIOLATION`, `DAILY_PASS_EXPIRED`, `SESSION_REVOKED`, `SESSION_LIMIT_REACHED`, `NO_OPEN_CASH_SESSION`, `SHIFT_EXPIRED_24H`, `RECONCILIATION_REQUIRED` [`P0001`], `CASH_ALREADY_OPEN` [`P0001`], `SESSION_NOT_FOUND`, `ALREADY_CLOSED`, `INVALID_OPENING_AMOUNT` [`22023`], `INVALID_BALANCE`, `COUNT_MISMATCH_RETRY`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_FUNDS`, `CREDIT_LIMIT_EXCEEDED`, `EMPTY_CART`, `INSUFFICIENT_PAYMENT`, `CLIENT_REQUIRED`, `INVALID_QUANTITY`, `PRODUCT_NOT_FOUND`, `CLIENT_NOT_FOUND`, `EMPLOYEE_NOT_FOUND`, `DUPLICATE_RESOLVED`, `SYSTEM_PARAMETER_MISSING` [`P0002` — falta o es negativo el parámetro global `P_MARGEN_DESCUADRE_EFECTIVO` en `system_parameters`]), estructurados bajo la interfaz estándar `ActionResponse`.
 - **Por qué / Trade-off:** Garantiza que la interfaz reciba invariablemente códigos semánticos claros para traducir a mensajes amigables sin exponer detalles de infraestructura ni requerir bifurcaciones arbitrarias de código.
 - **Condición de revisión futura:** Permanente / Invariante transversal de contratos en el sistema.
 
