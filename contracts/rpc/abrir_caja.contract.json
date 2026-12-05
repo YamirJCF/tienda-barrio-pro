@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "abrir_caja",
+  "priority": "P1",
+  "description_es": "Abre el turno de caja de una tienda (una sola sesión abierta por tienda) con un saldo inicial en efectivo mayor o igual a cero, exigiendo permiso canOpenCloseCash, bloqueando la apertura si existe un cierre forzado pendiente de conteo y registrando la firma inmutable del abridor y la fila APERTURA en audit_caja.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda en la que se abre el turno de caja."
+      },
+      {
+        "name": "p_employee_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Parámetro heredado sin valor por defecto; el servidor lo ignora por completo y resuelve al abridor desde auth.uid()."
+      },
+      {
+        "name": "p_opening_balance",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Saldo inicial en efectivo del cajón; debe ser mayor o igual a 0 (0 es válido, NULL o negativo es rechazado)."
+      }
+    ],
+    "returns": {
+      "type": "json",
+      "description_es": "Objeto JSON con success=true, session_id, status='open', opening_balance, opened_by, opened_by_name, opened_by_role y opened_at."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño de Tienda A puede abrir el turno de caja de su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_ALLOWED",
+      "role": "employee_a_cash",
+      "allowed": true,
+      "description_es": "Empleado con permiso canOpenCloseCash=true y pase diario aprobado vigente puede abrir el turno."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado sin permiso canOpenCloseCash=true debe ser rechazado con PERMISSION_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando abrir caja con p_store_id de Tienda A debe ser rechazado con STORE_ACCESS_DENIED."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_OPENING_AMOUNT",
+      "code": "INVALID_OPENING_AMOUNT",
+      "description_es": "Rechaza con INVALID_OPENING_AMOUNT (22023) si p_opening_balance es NULL o menor a 0; el valor 0 es válido."
+    },
+    {
+      "id": "ERR_RECONCILIATION_REQUIRED",
+      "code": "RECONCILIATION_REQUIRED",
+      "description_es": "Rechaza con RECONCILIATION_REQUIRED (P0001) si la tienda tiene una sesión con status='closed', forced_close=true y actual_balance IS NULL; esta compuerta se evalúa antes que CASH_ALREADY_OPEN."
+    },
+    {
+      "id": "ERR_CASH_ALREADY_OPEN",
+      "code": "CASH_ALREADY_OPEN",
+      "description_es": "Rechaza con CASH_ALREADY_OPEN (P0001) si la tienda ya tiene una sesión con status='open', incluido un segundo intento de apertura inmediato."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_OWNER_OPEN_SESSION_FIELDS",
+      "description_es": "La apertura del dueño inserta exactamente +1 fila en cash_sessions con status='open', opening_balance igual al enviado, opened_by=auth.uid() del dueño, opened_by_role='owner', forced_close=false, closing_attempts=0, forced_close_without_count=false, y expected_balance, actual_balance y difference en NULL."
+    },
+    {
+      "id": "INV_EMPLOYEE_OPEN_SNAPSHOT",
+      "description_es": "La apertura de un empleado autorizado guarda opened_by igual al empleado autenticado, opened_by_role='employee' y opened_by_name con el nombre real del empleado como firma histórica."
+    },
+    {
+      "id": "INV_RESPONSE_STRUCTURE",
+      "description_es": "La respuesta JSON contiene success=true, session_id igual al id insertado, status='open', opening_balance, opened_by, opened_by_name, opened_by_role y opened_at, coincidentes con la fila persistida."
+    },
+    {
+      "id": "INV_ZERO_OPENING_VALID",
+      "description_es": "Abrir con p_opening_balance = 0 es válido y persiste opening_balance = 0 sin error."
+    },
+    {
+      "id": "INV_REOPEN_AFTER_CLOSE",
+      "description_es": "Tras cerrar la sesión previa de la tienda (sin cierre forzado pendiente) se puede abrir una nueva sesión, quedando +1 fila open."
+    },
+    {
+      "id": "INV_SPOOFED_EMPLOYEE_ID_IGNORED",
+      "description_es": "Enviar un p_employee_id suplantado (de otro empleado o dueño) es ignorado: opened_by refleja exclusivamente al actor autenticado."
+    },
+    {
+      "id": "INV_RECONCILIATION_PRECEDENCE",
+      "description_es": "Si coexisten una sesión forzada pendiente de conteo y una sesión open en la misma tienda, el error devuelto es RECONCILIATION_REQUIRED y no CASH_ALREADY_OPEN."
+    },
+    {
+      "id": "INV_RECONCILED_FORCED_NOT_BLOCKING",
+      "description_es": "Una sesión con forced_close=true pero actual_balance no nulo (ya reconciliada) no bloquea la apertura de un nuevo turno."
+    },
+    {
+      "id": "INV_FORCED_PENDING_OTHER_STORE_ISOLATED",
+      "description_es": "Una sesión forzada pendiente de conteo de otra tienda no bloquea la apertura en la tienda actual."
+    },
+    {
+      "id": "INV_AUDIT_CAJA_APERTURA",
+      "description_es": "Toda apertura exitosa genera exactamente +1 fila en audit_caja con event_type='APERTURA', session_id de la nueva sesión y metadata.initial_amount igual al saldo inicial."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "cash_movements, sales, products, inventory_batches, clients y audit_logs permanecen con variación exactamente 0 tras abrir_caja."
+    },
+    {
+      "id": "INV_SINGLE_OPEN_PER_STORE",
+      "description_es": "Un segundo intento inmediato de apertura en la misma tienda falla con CASH_ALREADY_OPEN y deja exactamente 1 sesión open por tienda."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en cash_sessions y en audit_caja."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "cash_sessions",
+      "audit_caja"
+    ],
+    "untouched": [
+      "cash_movements",
+      "sales",
+      "products",
+      "inventory_batches",
+      "clients",
+      "audit_logs"
+    ]
+  }
+}
