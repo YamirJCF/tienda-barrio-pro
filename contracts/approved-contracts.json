@@ -67,6 +67,12 @@
       "sha256": "ad9f791a31491a2fe1b95b8236e1a9ca7a9fdbacda2eb05f646264f48ff355f3",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_reconciliar_cierre_forzado": {
+      "path": "contracts/rpc/rpc_reconciliar_cierre_forzado.contract.json",
+      "sha256": "c9797f762377ee7977894ed30993c26fec5a3780dfa6a7600ddfc913cb256962",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
