@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_anular_venta",
+  "priority": "P1",
+  "description_es": "Anula de forma atómica una venta no anulada ni parcialmente reembolsada (exclusivo Administrador), revirtiendo el egreso por canal si fue de contado, descontando saldo y registrando ledger si fue fiado, restaurando inventario por CORRECCION_SISTEMA y dejando traza en audit_logs.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_sale_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador único de la venta a anular en la tienda actual."
+      },
+      {
+        "name": "p_reason",
+        "type": "text",
+        "required": true,
+        "description_es": "Motivo obligatorio de anulación con mínimo 10 caracteres tras TRIM."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "Objeto JSON con success=true, message y data (sale_id, ticket_number, is_voided, void_session_id)."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede anular ventas de su propia tienda cumpliendo precondiciones."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso canOpenCloseCash=true también debe ser rechazado con ADMIN_ONLY_ACTION (SQLSTATE 42501); anular ventas no es delegable."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando anular una venta de Tienda A es rechazado con SALE_NOT_FOUND por aislamiento estricto por store_id."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_SALE_NOT_FOUND",
+      "code": "SALE_NOT_FOUND",
+      "description_es": "Rechaza con SALE_NOT_FOUND (P0001) si p_sale_id es NULL, no existe o pertenece a otra tienda."
+    },
+    {
+      "id": "ERR_REASON_TOO_SHORT",
+      "code": "REASON_TOO_SHORT",
+      "description_es": "Rechaza con REASON_TOO_SHORT (P0001) si p_reason es NULL o tiene menos de 10 caracteres tras TRIM."
+    },
+    {
+      "id": "ERR_SALE_ALREADY_VOIDED",
+      "code": "SALE_ALREADY_VOIDED",
+      "description_es": "Rechaza con SALE_ALREADY_VOIDED (P0001) si sales.is_voided es true."
+    },
+    {
+      "id": "ERR_SALE_HAS_PARTIAL_REFUNDS",
+      "code": "SALE_HAS_PARTIAL_REFUNDS",
+      "description_es": "Rechaza con SALE_HAS_PARTIAL_REFUNDS (P0001) si existen movimientos 'reembolso' o sale_items.refunded_quantity > 0 para la venta."
+    },
+    {
+      "id": "ERR_NO_OPEN_CASH_SESSION",
+      "code": "NO_OPEN_CASH_SESSION",
+      "description_es": "Rechaza con NO_OPEN_CASH_SESSION (P0001) al anular una venta de contado ('efectivo', 'nequi' o 'llave_bre') sin sesión de caja abierta en la tienda."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_CHANNEL_FUNDS",
+      "code": "INSUFFICIENT_CHANNEL_FUNDS",
+      "description_es": "Rechaza con INSUFFICIENT_CHANNEL_FUNDS (P0001) si el disponible en el canal de la venta de contado es menor a sales.total."
+    },
+    {
+      "id": "ERR_CLIENT_NOT_FOUND",
+      "code": "CLIENT_NOT_FOUND",
+      "description_es": "Rechaza con CLIENT_NOT_FOUND (P0001) al anular una venta 'fiado' cuyo cliente no existe o está archivado (is_deleted = true)."
+    },
+    {
+      "id": "ERR_CREDIT_REVERSAL_BLOCKED",
+      "code": "CREDIT_REVERSAL_BLOCKED",
+      "description_es": "Rechaza con CREDIT_REVERSAL_BLOCKED (P0001) al anular una venta 'fiado' si clients.balance es menor a sales.total."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CONTADO_CASH_AND_CHANNEL_DELTA",
+      "description_es": "Al anular venta de contado ('efectivo', 'nequi' o 'llave_bre'), inserta +1 fila en cash_movements (movement_type='gasto', category='anulacion_venta', amount=total) y el saldo del canal usado disminuye exactamente en sales.total, dejando los otros canales y clients intactos."
+    },
+    {
+      "id": "INV_FIADO_DEBT_REVERSAL",
+      "description_es": "Al anular venta 'fiado' válida, clients.balance disminuye en sales.total, inserta +1 fila en client_ledger (transaction_type='anulacion_fiado', amount=-total) y genera 0 filas en cash_movements."
+    },
+    {
+      "id": "INV_CONSUMO_PERSONAL_NO_CASH_OR_CLIENT",
+      "description_es": "Al anular venta 'consumo_personal', genera 0 filas en cash_movements y 0 cambios en clients/client_ledger, restaurando inventario y marcando is_voided=true."
+    },
+    {
+      "id": "INV_INVENTORY_CORRECTION_AND_STOCK_RESTORE",
+      "description_es": "Por cada ítem de sale_items, inserta +1 fila en inventory_movements ('CORRECCION_SISTEMA', quantity=item.quantity) y restaura products.current_stock en +item.quantity."
+    },
+    {
+      "id": "INV_SALE_VOIDED_AND_AUDIT_LOG",
+      "description_es": "Marca sales.is_voided=true con void_reason, voided_by_name, voided_by_role, void_session_id y voided_at, e inserta +1 fila en audit_logs con event_type='SALE_VOIDED'."
+    },
+    {
+      "id": "INV_UNTOUCHED_TABLES",
+      "description_es": "cash_sessions.opening_balance, sales.total y sale_items.quantity permanecen con variación exactamente 0."
+    },
+    {
+      "id": "INV_ATOMIC_ROLLBACK_ON_ERROR",
+      "description_es": "Ante cualquier error o rechazo de permisos, el rollback atómico garantiza 0 filas nuevas en cash_movements, client_ledger, inventory_movements, inventory_batches y audit_logs, y 0 cambios en sales.is_voided, clients.balance y products.current_stock."
+    }
+  ],
+  "tables": {
+    "touched": [
+      "sales",
+      "cash_movements",
+      "clients",
+      "client_ledger",
+      "inventory_movements",
+      "inventory_batches",
+      "products",
+      "audit_logs"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "sale_items"
+    ]
+  }
+}
