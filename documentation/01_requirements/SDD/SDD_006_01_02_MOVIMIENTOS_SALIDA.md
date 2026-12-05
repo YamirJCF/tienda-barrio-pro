@@ -131,8 +131,9 @@ Nueva firma canónica única:
 
 ### 8.3 Entrada Masiva Atómica (`rpc_registrar_entrada_masiva`) y `expiration_date`
 - Se agrega `inventory_batches.expiration_date DATE` para persistir vencimientos de forma estructurada (prohibido concatenar `[Vence: ...]` dentro de `reason`).
-- Firma canónica única: `rpc_registrar_entrada_masiva(p_store_id UUID, p_items JSONB, p_reason TEXT DEFAULT 'Compra masiva', p_supplier_id UUID DEFAULT NULL, p_invoice_ref TEXT DEFAULT NULL)`.
-- Opera todo-o-nada dentro de una única transacción con bloqueo `FOR UPDATE` por producto, genera un único lote por ítem vía trigger `bridge_movement_to_batch` asignándole su `expiration_date`, actualiza precios e historial inmutable, y devuelve el total monetario calculado en PostgreSQL (`total_entry_cost`, `total_units`, `items_processed`, `created_batch_ids`).
+- Firma canónica única: `rpc_registrar_entrada_masiva(p_store_id UUID, p_items JSONB, p_reason TEXT DEFAULT 'Compra masiva', p_supplier_id UUID DEFAULT NULL, p_invoice_ref TEXT DEFAULT NULL) RETURNS JSONB`.
+- **Seguridad y privilegios post-Pista B:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`, `REVOKE ALL FROM PUBLIC, anon` y `GRANT EXECUTE` exclusivo a `authenticated` y `service_role` (`20261203145835`). Exige `assert_store_access(p_store_id)` y `assert_employee_permission(p_store_id, 'canManageInventory')` (`PERMISSION_DENIED` `42501`).
+- Opera todo-o-nada dentro de una única transacción con bloqueo `FOR UPDATE` por producto y rollback atómico (`EXCEPTION WHEN OTHERS THEN RAISE`), genera un único lote por ítem vía trigger `bridge_movement_to_batch` asignándole su `expiration_date`, actualiza precios e historial inmutable, mantiene **ceguera financiera** (`$0` / `0` filas en `cash_movements`, `supplier_invoices` y `supplier_payments`, operando incluso sin caja abierta) y devuelve el total monetario calculado en PostgreSQL (`total_entry_cost`, `total_units`, `items_processed`, `processed_count`, `created_batch_ids`, `actor_name`, `timestamp`).
 
 ---
 
