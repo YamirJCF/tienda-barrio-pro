@@ -172,35 +172,32 @@ stateDiagram-v2
 
 ### 5.2 Operación: `rpc_reconciliar_cierre_forzado` (Reconciliación y Desbloqueo)
 
-- **Tipo:** RPC PostgreSQL / Acción Administrativa (WRITE)
+- **Tipo:** RPC PostgreSQL (`SECURITY DEFINER`, `SET search_path = public, pg_temp`, exclusivo Administrador `assert_store_access` + `assert_store_admin`) / Acción Administrativa (WRITE)
 - **Firma Canónica de Entrada (Verificada en BD):**
   ```json
   {
     "p_session_id": "UUID (Obligatorio, identificador de la sesión forzada)",
-    "p_employee_id": "UUID (Obligatorio, identificador del operador que realiza el arqueo)",
-    "p_actual_balance": "NUMERIC >= 0 (Obligatorio, monto físico real en efectivo)"
+    "p_employee_id": "UUID (Opcional, DEFAULT NULL; el actor se resuelve desde JWT)",
+    "p_actual_balance": "NUMERIC >= 0 (Obligatorio en ejecución, DEFAULT NULL; monto físico real en efectivo)",
+    "p_notes": "TEXT (Opcional, DEFAULT NULL; obligatorio >= 5 caracteres si el turno fue abierto por otro usuario)"
   }
   ```
 - **Respuesta Exitosa (HTTP 200):**
   ```json
   {
     "success": true,
-    "data": {
-      "session_id": "UUID",
-      "expected_balance": 350000,
-      "actual_balance": 348000,
-      "difference": -2000
-    }
+    "session_id": "UUID",
+    "expected_efectivo": 350000,
+    "actual_efectivo": 348000,
+    "difference": -2000
   }
   ```
 - **Errores como Excepciones (Regla 3 `AGENTS.md`):**
-  - `INVALID_BALANCE (22023)`: El balance real debe ser mayor o igual a cero.
+  - `INVALID_BALANCE (22023)`: El balance real es `NULL` o menor que cero.
   - `SESSION_NOT_FOUND (P0002)`: La sesión de caja no existe.
-  - `STORE_ACCESS_DENIED`: El usuario no tiene acceso a la tienda de la sesión.
-  - `EMPLOYEE_NOT_FOUND (P0002)`: El colaborador no existe en la tienda.
-  - `INSUFFICIENT_PERMISSIONS (P0001)`: Sin permiso para reconciliar cierres de caja.
-  - `AUDIT_ACTOR_UNRESOLVABLE (P0001)`: El operador no posee identidad auth para firmar auditoría.
-  - `SESSION_NOT_RECONCILABLE (P0001)`: La sesión no fue cerrada forzosamente o ya fue reconciliada.
+  - `STORE_ACCESS_DENIED` / `ADMIN_ONLY (42501)`: El usuario no tiene acceso a la tienda o no es Administrador (`anon` también rechazado con `42501`).
+  - `SESSION_NOT_RECONCILABLE (P0001)`: La sesión no está cerrada, no fue `forced_close = true` o ya tiene `actual_balance` declarado.
+  - `OBSERVATION_REQUIRED (22023)`: El turno fue abierto por otro usuario y `p_notes` tiene menos de 5 caracteres tras `TRIM`.
 
 ---
 
