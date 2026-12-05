@@ -36,7 +36,7 @@ Conforme a la Regla 7 de `AGENTS.md`, se formalizan exactamente N=7 deudas técn
    - *Trade-off:* Requiere ajuste coordinado en los stores de Pinia del frontend para capturar errores de red/RPC como rechazos de promesas reales.
    - *Condición de revisión:* Despliegue del cliente y RPCs refactorizados en la Ola 3.
 3. **D-3 (H-3): Falla silenciosa si no hay sesión abierta y falta de validación de fondos en anulación de contado.**
-   - *Decisión:* Incorporar guardias obligatorias que aborten con `NO_OPEN_CASH_SESSION` si no existe turno de caja abierto para la tienda, y con `INSUFFICIENT_FUNDS_IN_CHANNEL` si el canal de egreso no tiene liquidez.
+   - *Decisión:* Incorporar guardias obligatorias que aborten con `NO_OPEN_CASH_SESSION` si no existe turno de caja abierto para la tienda, y con `INSUFFICIENT_CHANNEL_FUNDS` si el canal original de la venta (`sales.payment_method`) no tiene liquidez.
    - *Trade-off:* Impide la inserción de 0 filas en `cash_movements` protegiendo la gaveta física, a costa de exigir turno abierto para cualquier reversión monetaria.
    - *Condición de revisión:* Despliegue del motor de anulación en la Ola 3.
 4. **D-4 (H-4): Ambigüedad de `'devolucion'` en `bridge_movement_to_batch`.**
@@ -141,7 +141,7 @@ sequenceDiagram
     participant CM as cash_movements / client_ledger
     participant AV as audit_ventas (Trigger)
 
-    Admin->>RPC: POST p_sale_id, p_reason, p_refund_channel
+    Admin->>RPC: POST p_sale_id, p_reason
     Note over RPC: FASE 1: Autorización y Pertenencia
     RPC->>S: SELECT * FROM sales WHERE id = p_sale_id FOR UPDATE
     RPC->>RPC: PERFORM assert_store_access(v_sale.store_id)
@@ -168,8 +168,8 @@ sequenceDiagram
             RPC-->>Admin: RAISE EXCEPTION 'NO_OPEN_CASH_SESSION'
         end
         RPC->>CS: Valida saldo suficiente en canal de egreso
-        opt Si saldo disponible < v_sale.total
-            RPC-->>Admin: RAISE EXCEPTION 'INSUFFICIENT_FUNDS_IN_CHANNEL'
+        opt Si saldo disponible en canal original (sales.payment_method) < v_sale.total
+            RPC-->>Admin: RAISE EXCEPTION 'INSUFFICIENT_CHANNEL_FUNDS'
         end
         RPC->>CM: INSERT INTO cash_movements (movement_type = 'gasto', amount = v_sale.total, sale_id = p_sale_id, description = '[ANULACION_VENTA] ...')
     else Si venta fue Fiado
@@ -248,7 +248,7 @@ stateDiagram-v2
 | **CL-02** | **Venta Fiado con Cupo Excedido** | Evalúa bajo `SELECT ... FOR UPDATE` si `balance + total > credit_limit`. Si excede, aborta la transacción completa. | `CREDIT_LIMIT_EXCEEDED` | Toast rojo: *"Cupo de crédito insuficiente. Disponible: $X, Total venta: $Y."* |
 | **CL-03** | **Venta con Stock Insuficiente en FIFO** | `consume_stock_fifo` detecta que la suma de lotes activos es menor a la requerida. Rollback total de la transacción. | `INSUFFICIENT_STOCK` | Mensaje de advertencia: *"Stock insuficiente para el producto [Nombre]. Disponible: X."* |
 | **CL-04** | **Anulación de Contado con Caja Cerrada** | `rpc_anular_venta` detecta que no hay turno abierto para registrar la salida física del dinero. Aborta de inmediato. | `NO_OPEN_CASH_SESSION` | Mensaje instructivo: *"Para devolver el dinero, primero debe abrir el turno de caja de hoy."* |
-| **CL-05** | **Fondos Insuficientes en Canal de Devolución** | El canal de egreso seleccionado no dispone de saldo en el turno activo. Aborta antes de asentar el reverso. | `INSUFFICIENT_FUNDS_IN_CHANNEL` | Modal de advertencia: *"Fondos insuficientes en [Canal]. Saldo: $X. Seleccione un canal alternativo."* |
+| **CL-05** | **Fondos Insuficientes en Canal Original** | El canal original de la venta (`sales.payment_method`) no dispone de saldo en el turno activo. Aborta antes de asentar el reverso. | `INSUFFICIENT_CHANNEL_FUNDS` | Modal de advertencia: *"Fondos insuficientes en [Canal]. Saldo: $X."* |
 | **CL-06** | **Anulación de Venta con Reembolsos Parciales** | Detecta devoluciones de ítems previas asociadas a la venta. Aborta para prevenir duplicación de saldo devuelto. | `SALE_HAS_PARTIAL_REFUNDS` | Alerta bloqueante: *"Esta venta tiene reembolsos parciales previos. Gestione los ítems restantes individualmente."* |
 | **CL-07** | **Intento de Re-Anulación de Venta** | `rpc_anular_venta` detecta `is_voided = true`. Aborta la operación sin mutar registros. | `SALE_ALREADY_VOIDED` | Toast informativo: *"Esta venta ya fue anulada previamente."* |
 | **CL-08** | **Anulación de Venta Fiada (Sin Dinero Físico)** | La venta original fue a crédito. El motor revierte la cuenta por cobrar en `client_ledger` y PROHÍBE registrar egreso en caja. | Operación Exitosa | Notificación: *"Venta fiada anulada. Se ha descontado la deuda en la cuenta del cliente (sin impacto en caja)."* |
@@ -303,38 +303,50 @@ stateDiagram-v2
 
 ### 5.2 Operación: `rpc_anular_venta` (Anulación Completa de Comprobante)
 - **Tipo:** RPC Postgres / Acción (WRITE)
+- **Firma SQL:** `public.rpc_anular_venta(p_sale_id uuid, p_reason text) RETURNS jsonb`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path = public, pg_temp`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `REVOKE ALL FROM PUBLIC, anon` (`20261203145835_revoke_internal_and_anon_rpc_privileges.sql`, `SQLSTATE 42501`). Exige `assert_store_access` y `assert_store_admin` (`ADMIN_ONLY_ACTION` / `STORE_ACCESS_DENIED`).
 - **Entrada:**
+  Únicamente 2 parámetros. El egreso monetario para ventas de contado se realiza automáticamente sobre el canal original de la venta (`v_sale.payment_method`: `'efectivo'`, `'nequi'`, `'llave_bre'`).
   ```json
   {
-    "p_sale_id": "UUID (Obligatorio)",
-    "p_reason": "TEXT (Obligatorio, >= 5 caracteres)",
-    "p_refund_channel": "TEXT (Opcional, canal de egreso real para ventas de contado: 'efectivo', 'nequi', 'daviplata')"
+    "p_sale_id": "UUID (Obligatorio — identificador único de la venta en la tienda actual)",
+    "p_reason": "TEXT (Obligatorio — mínimo 10 caracteres tras TRIM)"
   }
   ```
 - **Salida Exitosa (HTTP 200):**
   ```json
   {
     "success": true,
+    "message": "Venta anulada correctamente",
     "data": {
       "sale_id": "UUID",
       "ticket_number": 1045,
       "is_voided": true,
-      "voided_by": "UUID",
-      "void_reason": "Error de digitación en caja",
-      "refunded_amount": 35000,
-      "refund_channel": "efectivo",
-      "voided_at": "2026-10-15T15:10:00Z"
+      "void_session_id": "UUID|null"
     }
   }
   ```
-- **Salida de Error:**
-  ```json
-  {
-    "success": false,
-    "error": "Mensaje técnico descriptivo",
-    "code": "SALE_ALREADY_VOIDED | SALE_HAS_PARTIAL_REFUNDS | NO_OPEN_CASH_SESSION | INSUFFICIENT_FUNDS_IN_CHANNEL | UNAUTHORIZED"
-  }
-  ```
+- **Invariantes Contables y Transaccionales:**
+  - **Venta de contado (`'efectivo'`, `'nequi'`, `'llave_bre'`):** Inserta `+1` fila en `cash_movements` (`movement_type = 'gasto'`, `category = 'anulacion_venta'`, `amount = total`, `payment_method = v_sale.payment_method`); el saldo del canal disminuye exactamente en `sales.total`, dejando los otros canales y `clients` intactos.
+  - **Venta `'fiado'`:** `clients.balance` disminuye en `sales.total`, inserta `+1` fila en `client_ledger` (`transaction_type = 'anulacion_fiado'`, `amount = -total`) y genera `0` filas en `cash_movements`.
+  - **Venta `'consumo_personal'`:** Genera `0` filas en `cash_movements` y `0` cambios en `clients` / `client_ledger`, restaurando inventario y marcando `is_voided = true`.
+  - **Inventario:** Por cada ítem de `sale_items`, inserta `+1` fila en `inventory_movements` (`'CORRECCION_SISTEMA'`, `quantity = item.quantity`), crea capa en `inventory_batches` y restaura `products.current_stock` en `+item.quantity`.
+  - **Auditoría y trazabilidad:** Marca `sales.is_voided = true` (`void_reason`, `voided_by_name`, `voided_by_role`, `void_session_id`, `voided_at`) e inserta `+1` fila en `audit_logs` (`event_type = 'SALE_VOIDED'`).
+  - **Tablas y campos intactos (variación `0`):** `cash_sessions.opening_balance`, `sales.total`, `sale_items.quantity`.
+  - **Rollback atómico limpio:** `EXCEPTION WHEN OTHERS THEN RAISE` garantiza `0` filas nuevas en `cash_movements`, `client_ledger`, `inventory_movements`, `inventory_batches` y `audit_logs`, y `0` cambios en `sales.is_voided`, `clients.balance` y `products.current_stock` ante cualquier rechazo.
+- **Catálogo de Errores:**
+  | Código de Error | Causa | SQLSTATE |
+  |-----------------|-------|----------|
+  | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda | `42501` |
+  | `ADMIN_ONLY_ACTION` | Usuario no es Administrador/Dueño | `42501` |
+  | `SALE_NOT_FOUND` | `p_sale_id` es `NULL`, no existe o pertenece a otra tienda (aislamiento cross-tenant) | `P0001` |
+  | `REASON_TOO_SHORT` | `p_reason` es `NULL` o tiene menos de 10 caracteres tras `TRIM` | `P0001` |
+  | `SALE_ALREADY_VOIDED` | `sales.is_voided = true` | `P0001` |
+  | `SALE_HAS_PARTIAL_REFUNDS` | Existen movimientos `'reembolso'` o `sale_items.refunded_quantity > 0` para la venta | `P0001` |
+  | `NO_OPEN_CASH_SESSION` | No existe sesión de caja abierta en la tienda al anular una venta de contado | `P0001` |
+  | `INSUFFICIENT_CHANNEL_FUNDS` | Disponible en el canal original (`sales.payment_method`) es menor a `sales.total` | `P0001` |
+  | `CLIENT_NOT_FOUND` | Al anular venta `'fiado'`, el cliente no existe o está archivado (`is_deleted = true`) | `P0001` |
+  | `CREDIT_REVERSAL_BLOCKED` | Al anular venta `'fiado'`, `clients.balance < sales.total` | `P0001` |
 
 ---
 
@@ -425,7 +437,7 @@ stateDiagram-v2
 | **POL-AUD-01** | Auditoría | Inviolabilidad histórica append-only | `sales` y `sale_items` no poseen políticas de `DELETE`. La anulación utiliza marcas booleanas y triggers forenses en `audit_ventas`. |
 | **POL-AUD-02** | Auditoría | Inmutabilidad de turnos cerrados | Todo reverso financiero de ventas pasadas se imputa al `session_id` del turno activo en curso; turnos cerrados permanecen sellados. |
 | **POL-FIN-01** | Financiero | Fidelidad absoluta de caja | Ventas fiadas no inyectan efectivo virtual a caja ($0). Anulaciones fiadas tienen prohibido egresar dinero monetario de gaveta. |
-| **POL-FIN-02** | Financiero | Prevención de sobregiro por canal | Validación obligatoria de fondos antes de asentar egresos por anulación (`INSUFFICIENT_FUNDS_IN_CHANNEL`). |
+| **POL-FIN-02** | Financiero | Prevención de sobregiro por canal | Validación obligatoria de fondos en el canal original (`sales.payment_method`) antes de asentar egresos por anulación (`INSUFFICIENT_CHANNEL_FUNDS`). |
 | **POL-LOG-01** | Logística | Consumo FIFO y reingreso de existencias | Consumo atómico por capas vía `consume_stock_fifo`; reversión en inventario con `CORRECCION_SISTEMA` incrementando stock. |
 | **POL-SEC-01** | Seguridad | Separación de funciones (RBAC) | Venta y POS habilitados para `canSell = true`; anulación restringida estrictamente a administradores (`admin_profiles`). |
 | **SPEC-010** | Financiero | Redondeo comercial a $50 COP | Redondeo en backend de subtotales pesables al múltiplo inferior de $50; vueltas calculadas con redondeo híbrido. |
