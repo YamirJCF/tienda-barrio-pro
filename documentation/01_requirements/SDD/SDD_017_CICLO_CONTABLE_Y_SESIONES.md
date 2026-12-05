@@ -96,7 +96,7 @@ stateDiagram-v2
         BloqueoMonetario --> BloqueoMonetario: Tareas no monetarias permitidas (Inventario)
     }
     
-    CaducadaForzada --> Cerrada: rpc_reconciliar_cierre_forzado (Conteo real y firma administrativa)
+    CaducadaForzada --> Cerrada: rpc_reconciliar_cierre_forzado (Admin) o cerrar_caja tardío (abridor original vía Cierre Asistido / Admin cuando actual_balance IS NULL)
 ```
 
 ---
@@ -117,7 +117,7 @@ stateDiagram-v2
 ### 3.3 RN-017-03: Auditoría y Desbloqueo mediante Reconciliación
 1. El cierre forzado genera automáticamente un registro inmutable en `audit_logs` con `event_type = 'FORCED_CLOSE_24H'` y severidad `warning`.
 2. Se genera una alerta prioritaria en `notifications` dirigida a la audiencia `'admin'`.
-3. **Compuerta Bloqueante de Reapertura (Deuda D-7):** Queda prohibido abrir un nuevo turno de caja en la tienda mientras exista una sesión con `forced_close = true AND actual_balance IS NULL`.
+3. **Compuerta Bloqueante de Reapertura (Deuda D-7) y Cierre Tardío:** Queda prohibido abrir un nuevo turno de caja en la tienda mientras exista una sesión con `forced_close = true AND actual_balance IS NULL`. Además de `rpc_reconciliar_cierre_forzado` (exclusivo Admin), `cerrar_caja` también permite al abridor original (vía Cierre Asistido) o al Admin completar el conteo tardío de una sesión cerrada forzosamente con `actual_balance IS NULL` (`POL-SEG-02` en `SDD_004`).
 4. El desbloqueo exige que el Administrador o colaborador con permiso `canOpenCloseCash` ejecute `rpc_reconciliar_cierre_forzado`, declarando el dinero físico en mano.
 
 ### 3.4 RN-017-04: Inmutabilidad Contable y Trazabilidad Multi-Actor
@@ -222,7 +222,8 @@ stateDiagram-v2
   2. **Compuerta D-7:** `IF EXISTS (SELECT 1 FROM public.cash_sessions WHERE store_id = p_store_id AND forced_close = true AND actual_balance IS NULL) THEN RAISE EXCEPTION 'RECONCILIATION_REQUIRED';`
   3. Comprueba que no exista turno en `status = 'open'`.
 
-#### `cerrar_caja` (Cierre Ordinario con Arqueo Ciego)
+#### `cerrar_caja` (Cierre Ordinario con Arqueo Ciego y Cierre Tardío de `forced_close`)
+- **Nota de Cierre Tardío (`POL-SEG-02` en `SDD_004`):** Además de `rpc_reconciliar_cierre_forzado` (exclusivo Admin), `cerrar_caja` también permite al abridor original (vía Cierre Asistido) o al Admin completar el conteo tardío cuando la sesión tiene `forced_close = true AND actual_balance IS NULL`.
 - **Firma de Entrada:**
   ```json
   {
