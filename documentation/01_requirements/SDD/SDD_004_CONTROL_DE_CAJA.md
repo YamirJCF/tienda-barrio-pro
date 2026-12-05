@@ -107,18 +107,26 @@ sequenceDiagram
         S-->>U: Error: ALREADY_CLOSED
     else Sesión válida en estado 'open'
         S->>SEC: assert_store_access(v_session.store_id)
-        S->>SEC: get_employee_id_from_session()
-        SEC-->>S: v_closing_employee_id
-        Note over S,DB: Se permite que el empleado de cierre sea distinto al de apertura
+        S->>SEC: assert_employee_permission(v_session.store_id, 'canOpenCloseCash')
+        S->>SEC: resolve_actor_snapshot(v_session.store_id)
+        SEC-->>S: v_actor_id, v_is_admin
+        alt NOT v_is_admin AND v_session.opened_by IS DISTINCT FROM v_actor_id
+            S-->>U: Error: SHIFT_OWNERSHIP_VIOLATION (42501)
+        end
+        Note over S,DB: Propiedad estricta (POL-SEG-03): solo el abridor (opened_by = actor_id) o un Admin (is_store_admin) puede cerrar el turno
         S->>DB: SUM(amount) WHERE movement_type = 'ingreso' -> v_ingresos
-        S->>DB: SUM(amount) WHERE movement_type IN ('gasto', 'pago_proveedor') -> v_egresos
+        S->>DB: SUM(amount) WHERE movement_type IN ('gasto', 'pago_proveedor', 'reembolso') -> v_egresos
         S->>S: v_expected := opening_balance + v_ingresos - v_egresos
         S->>S: v_difference := p_actual_balance - v_expected
         S->>DB: UPDATE cash_sessions SET closed_by = v_closing_employee_id, expected_balance = v_expected, actual_balance = p_actual_balance, difference = v_difference, status = 'closed', closed_at = NOW()
         DB->>AUD: trg_audit_cash_closed -> fn_audit_cash_closed()
         AUD->>AUD: INSERT INTO audit_caja (CIERRE, final_amount, difference)
         Note over S,DB: Pases diarios (daily_passes) PERMANECEN ACTIVOS (Desacople FRD-001 v3)
-        S-->>U: Éxito: { session_id, status: 'closed', expected_balance, actual_balance, difference }
+        alt v_is_admin
+            S-->>U: Éxito (Admin): { session_id, status: 'closed', sealed_with_alert, closing_attempts, closed_at, closed_by_name, closed_by_role, expected_efectivo, actual_efectivo, difference, digital_summary }
+        else Empleado (Ciego)
+            S-->>U: Éxito (Cajero): { session_id, status: 'closed', sealed_with_alert, closing_attempts, closed_at, closed_by_name, closed_by_role }
+        end
     end
 ```
 
@@ -201,7 +209,7 @@ stateDiagram-v2
 - **Postcondición:** Turno activo registrado; operaciones de venta habilitadas.
 
 ### Caso B: Cierre de Turno y Arqueo Ciego
-- **Actor:** Administrador o empleado con permiso para abrir y cerrar caja. El sistema acepta que este empleado sea distinto al empleado que abrió la sesión.
+- **Actor:** Administrador (`is_store_admin`) o empleado con permiso `canOpenCloseCash` (`assert_employee_permission(v_session.store_id, 'canOpenCloseCash')`). Si el actor no es administrador, **solo quien abrió el turno** (`opened_by = actor_id`) puede cerrarlo; de lo contrario se rechaza con `SHIFT_OWNERSHIP_VIOLATION` (`42501`).
 - **Precondición:** Turno de caja en estado `open`.
 - **Flujo Principal:**
   1. El usuario selecciona la acción "Cerrar Turno".
@@ -261,6 +269,18 @@ stateDiagram-v2
     "opening_balance": 50000.00
   }
   ```
+- **Respuesta de Reintento — Cierre Asistido (`COUNT_MISMATCH_RETRY`, Intentos 1 y 2 para Empleado):**
+  Si el empleado declara un efectivo fuera del margen `P_MARGEN_DESCUADRE_EFECTIVO` en los intentos 1 o 2, el servidor mantiene `status = 'open'`, incrementa `closing_attempts`, **nunca revela** `expected_balance` ni `difference`, y retorna:
+  ```json
+  {
+    "success": false,
+    "code": "COUNT_MISMATCH_RETRY",
+    "attempts_used": 1,
+    "attempts_remaining": 2,
+    "message": "El conteo de efectivo no coincide con el registro del turno. Revisa y vuelve a intentar."
+  }
+  ```
+  - **Sellado al 3.er Intento con Descuadre:** Al 3.er intento (`closing_attempts = 3`) con descuadre, el servidor sella la sesión (`status = 'closed'`, `sealed_with_alert: true`), registra el evento `'CASH_DISCREPANCY_ALERT'` en `audit_logs` y emite notificación inmediata en `notifications` (`audience = 'admin'`).
 - **Catálogo de Errores:**
   | Código de Error | Causa | Mensaje Técnico |
   |-----------------|-------|-----------------|
@@ -271,14 +291,18 @@ stateDiagram-v2
 
 ### 5.2 Operación Escalar: `cerrar_caja` (Capa de Compatibilidad Física)
 - **Tipo:** RPC Postgres / Acción (WRITE)
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path TO 'public', 'pg_temp'`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `PUBLIC` y `anon` revocados (`SQLSTATE 42501` — `PERM_ANON_DENIED`).
 - **Entradas:**
   ```json
   {
     "p_session_id": "UUID (Obligatorio)",
-    "p_actual_balance": "NUMERIC >= 0 (Obligatorio, dinero real contado en mano)"
+    "p_actual_balance": "NUMERIC >= 0 (Obligatorio, dinero real contado en mano)",
+    "p_employee_id": "UUID (Opcional heredado, DEFAULT NULL — ignorado por el servidor por seguridad contra suplantación; el actor se resuelve siempre desde auth.uid())",
+    "p_declared_nequi": "NUMERIC >= 0 (Opcional, DEFAULT 0, no bloqueante; el arqueo y difference evalúan solo efectivo)",
+    "p_declared_llave_bre": "NUMERIC >= 0 (Opcional, DEFAULT 0, no bloqueante; el arqueo y difference evalúan solo efectivo)"
   }
   ```
-- **Salida Exitosa (Cajero / Sellado Blindado):**
+- **Salida Exitosa — Cajero (Ciego / Sellado Blindado):**
   ```json
   {
     "success": true,
@@ -286,19 +310,61 @@ stateDiagram-v2
       "session_id": "UUID",
       "status": "closed",
       "sealed_with_alert": false,
+      "closing_attempts": 1,
+      "closed_at": "2026-10-17T22:00:00Z",
       "closed_by_name": "Laura Cajera",
       "closed_by_role": "employee"
     }
   }
   ```
+- **Salida Exitosa — Administrador (Resumen Completo):**
+  Agrega a la estructura base los campos financieros y el desglose digital:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "session_id": "UUID",
+      "status": "closed",
+      "sealed_with_alert": false,
+      "closing_attempts": 1,
+      "closed_at": "2026-10-17T22:00:00Z",
+      "closed_by_name": "Carlos Admin",
+      "closed_by_role": "owner",
+      "expected_efectivo": 250000,
+      "actual_efectivo": 250000,
+      "difference": 0,
+      "digital_summary": {
+        "nequi": 45000,
+        "llave_bre": 30000
+      }
+    }
+  }
+  ```
+- **Respuesta de Reintento — Cierre Asistido (`COUNT_MISMATCH_RETRY`, Intentos 1 y 2 para Empleado):**
+  Si el empleado declara un efectivo fuera del margen `P_MARGEN_DESCUADRE_EFECTIVO` en los intentos 1 o 2, el servidor mantiene `status = 'open'`, incrementa `closing_attempts`, **nunca revela** `expected_balance` ni `difference`, y retorna:
+  ```json
+  {
+    "success": false,
+    "code": "COUNT_MISMATCH_RETRY",
+    "attempts_used": 1,
+    "attempts_remaining": 2,
+    "message": "El conteo de efectivo no coincide con el registro del turno. Revisa y vuelve a intentar."
+  }
+  ```
+  - **Sellado al 3.er Intento con Descuadre:** Al 3.er intento (`closing_attempts = 3`) con descuadre, el servidor sella la sesión (`status = 'closed'`, `sealed_with_alert: true`), registra el evento `'CASH_DISCREPANCY_ALERT'` en `audit_logs` y emite notificación inmediata en `notifications` (`audience = 'admin'`).
 - **Catálogo de Errores:**
   | Código de Error | Causa | Mensaje Técnico |
   |-----------------|-------|-----------------|
   | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda | El usuario no tiene acceso a esta tienda |
   | `SESSION_NOT_FOUND` | `session_id` inexistente | Sesión no encontrada |
-  | `ALREADY_CLOSED` | La sesión ya fue cerrada previamente | La caja ya está cerrada |
-  | `INVALID_BALANCE` | Monto real reportado es negativo | El balance real no puede ser negativo |
-  | `UNAUTHORIZED` | Usuario sin permisos de cierre | Usuario no autorizado para cerrar caja |
+  | `ALREADY_CLOSED` | La sesión ya fue cerrada previamente (excepción: permite cierre tardío si `forced_close = true AND actual_balance IS NULL`) | La caja ya está cerrada |
+  | `INVALID_BALANCE` | Monto real reportado es `NULL` o negativo (`SQLSTATE 22023`) | El balance real no puede ser nulo ni negativo |
+  | `PERMISSION_DENIED` | Usuario sin permiso `canOpenCloseCash` (`SQLSTATE 42501`) | No tiene permiso para abrir o cerrar caja |
+  | `SHIFT_OWNERSHIP_VIOLATION` | Empleado distinto al abridor original intenta cerrar el turno (`SQLSTATE 42501`) | Solo quien abrió el turno o un administrador puede cerrarlo |
+  | `SYSTEM_PARAMETER_MISSING` | Falta o es negativo el parámetro global `P_MARGEN_DESCUADRE_EFECTIVO` en `system_parameters` (`SQLSTATE P0002`) | Parámetro de sistema `P_MARGEN_DESCUADRE_EFECTIVO` faltante o inválido |
+- **Invariante de Tablas Afectadas e Intactas (`INV_UNTOUCHED_TABLES`):**
+  - **Tablas modificadas:** `cash_sessions` (y `audit_logs` / `notifications` únicamente al 3.er intento con descuadre).
+  - **Tablas intactas (solo lectura o sin acceso):** `sales`, `cash_movements`, `products`, `inventory_batches`, `clients`.
 
 ### 5.3 Operación: `rpc_registrar_gasto_v2`
 - **Tipo:** RPC Postgres / Acción (WRITE)

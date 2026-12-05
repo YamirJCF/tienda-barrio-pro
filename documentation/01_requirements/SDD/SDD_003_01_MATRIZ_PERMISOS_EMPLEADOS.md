@@ -121,8 +121,10 @@ sequenceDiagram
     RPC->>DB: SELECT * FROM cash_sessions WHERE id = p_session_id FOR UPDATE
     RPC->>RPC: Validar propiedad: is_admin OR session.opened_by = current_actor_id
     alt Empleado intenta cerrar turno abierto por otro usuario
-        RPC->>DB: INSERT audit_logs + notifications (UNAUTHORIZED_SHIFT_CLOSE)
-        RPC-->>UI: RAISE EXCEPTION ('SHIFT_OWNERSHIP_VIOLATION')
+        RPC-->>UI: RAISE EXCEPTION ('SHIFT_OWNERSHIP_VIOLATION') [SQLSTATE 42501 — rollback atómico limpio; 0 filas en audit_logs/notifications]
+        opt Registro forense opcional fuera de la transacción fallida
+            UI->>RPC: rpc_log_security_event('UNAUTHORIZED_SHIFT_CLOSE')
+        end
         UI-->>Op: "Solo quien abrió este turno o el Administrador pueden cerrarlo"
     else Autorizado (Abridor original o Admin)
         RPC->>RPC: Calcular expected_totals y difference en servidor
@@ -179,7 +181,7 @@ Todo RPC del sistema DEBE reutilizar funciones centralizadas de seguridad (prohi
 ## 4. Casos de Uso Técnicos y Casos Límite
 
 1. **Caso A — Revocación inmediata de permiso o desactivación durante turno activo:** El Admin apaga `canFiar` o desactiva al empleado a las 10:15 a.m.; a las 10:15:05 a.m. el empleado intenta registrar un fiado (o desactivado tras medianoche en turno `<24h`). `assert_employee_permission` lee `employees` y `daily_passes` en tiempo real y aborta con `PERMISSION_DENIED` / `DAILY_PASS_REQUIRED`.
-2. **Caso B — Intento de cierre de turno ajeno:** Empleado B tiene `canOpenCloseCash = true` e intenta cerrar el turno abierto por Empleado A (o por el Admin). `cerrar_caja` bloquea la fila con `FOR UPDATE`, detecta `opened_by <> actor_id`, inserta alerta en `audit_logs` y `notifications`, y lanza `SHIFT_OWNERSHIP_VIOLATION`.
+2. **Caso B — Intento de cierre de turno ajeno:** Empleado B tiene `canOpenCloseCash = true` e intenta cerrar el turno abierto por Empleado A (o por el Admin). `cerrar_caja` bloquea la fila con `FOR UPDATE`, detecta `opened_by <> actor_id` y rechaza directamente con `SHIFT_OWNERSHIP_VIOLATION` (`42501`) ejecutando un **rollback atómico limpio** (`0` filas insertadas en `audit_logs` y `notifications` dentro de la transacción fallida). Cualquier registro forense de seguridad opcional (`UNAUTHORIZED_SHIFT_CLOSE`) se emite fuera de la transacción fallida en una llamada separada vía `rpc_log_security_event`.
 3. **Caso C — Cierre Asistido (3 intentos) vs. Cierre Forzoso Admin `+24h`:** Empleado A falla conteo en intento 1 (`closing_attempts: 0 -> 1`, aviso neutro) y en intento 2 (`1 -> 2`, aviso neutro). En intento 3 (`2 -> 3`), si aún difiere, el servidor sella `status = 'closed'`, guarda `difference` y envía notificación `'CASH_DISCREPANCY_ALERT'` al Admin. Si el turno supera 24h (`Expirado/Bloqueado`), el Admin puede ejecutar `rpc_reconciliar_cierre_forzado` con `p_actual_balance = NULL` (conteo físico opcional según `FRD-027-02` R5).
 4. **Caso D — Reembolso con etiqueta `"merma"` cuando `current_stock = 0`:** Un cliente devuelve un producto dañado cuyo último ejemplar se vendió (stock actual = `0`). Con `canManageRefunds = true` y etiqueta `"merma"` activa, `rpc_procesar_reembolso_item` desconta el reembolso del canal de caja y registra directamente la pérdida en `inventory_movements` (al costo de adquisición para P&L) **sin** intentar sumar ni restar al stock vendible `0`.
 5. **Caso E — Empleado consulta sus movimientos del turno actual:** Al invocar `rpc_obtener_mis_movimientos_turno`, el servidor filtra estrictamente por `session_id = v_active_session_id` y `actor_id = v_actor_id` (mostrando sus ventas, gastos menores, abonos, reembolsos y retiros personales del turno actual con todo su detalle, sin exponer movimientos de otros compañeros ni `expected_balance`).
@@ -205,9 +207,10 @@ Todo RPC del sistema DEBE reutilizar funciones centralizadas de seguridad (prohi
 ```typescript
 type CloseCashRequest = {
   p_session_id: string
-  p_declared_efectivo: number
-  p_declared_nequi?: number
-  p_declared_llave_bre?: number
+  p_actual_balance: number        // Efectivo físico contado en el cajón (>= 0)
+  p_employee_id?: string | null   // Parámetro heredado ignorado por el servidor
+  p_declared_nequi?: number       // Opcional, no bloqueante (el arqueo y difference evalúan solo efectivo)
+  p_declared_llave_bre?: number   // Opcional, no bloqueante (el arqueo y difference evalúan solo efectivo)
 }
 ```
 - **Response (Intento 1 o 2 con descuadre — NUNCA incluye `expected_balance` ni `difference`):**
@@ -217,7 +220,7 @@ type CloseCashRetryResponse = {
   code: 'COUNT_MISMATCH_RETRY'
   attempts_used: 1 | 2
   attempts_remaining: 2 | 1
-  message: 'El conteo no coincide con el registro del turno. Revisa y vuelve a intentar.'
+  message: 'El conteo de efectivo no coincide con el registro del turno. Revisa y vuelve a intentar.'
 }
 ```
 - **Response (Sellado — Coincide o 3.er intento):**
@@ -228,9 +231,18 @@ type CloseCashSealedResponse = {
     session_id: string
     status: 'closed'
     sealed_with_alert: boolean
+    closing_attempts: number
     closed_at: string
     closed_by_name: string
     closed_by_role: 'owner' | 'manager' | 'employee'
+    // Campos exclusivos de Administrador (is_store_admin); el empleado permanece a ciegas:
+    expected_efectivo?: number
+    actual_efectivo?: number
+    difference?: number
+    digital_summary?: {
+      nequi: number
+      llave_bre: number
+    }
   }
 }
 ```

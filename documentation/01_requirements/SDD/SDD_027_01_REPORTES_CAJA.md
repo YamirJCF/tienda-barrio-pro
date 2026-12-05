@@ -15,7 +15,7 @@
 | **POL-AUTH-01** | Multi-tenant | `assert_store_access(p_store_id)` obligatorio y **`assert_store_admin(p_store_id)`** incondicional en todo reporte de caja (`get_history_caja`, `get_daily_summary`, `rpc_get_comprehensive_shift_report`, `rpc_obtener_historial_caja_multicanal`). |
 | **POL-AUD-01** | Auditoría | Inviolabilidad histórica de turnos cerrados (`status = 'closed'`), excepción controlada `LATE_SYNC_UPDATE` atribuida al vendedor offline, y fotografía inmutable (`opened_by_name/role`, `closed_by_name/role`, `actor_name/role`). |
 | **POL-AUD-02** | Auditoría | **Eliminación del "Reporte Operativo del Cajero" y Visibilidad Seccionada:** Todos los reportes de caja son **100% exclusivos del Administrador (`owner`, `manager`)**. Se elimina `canViewReports`. El empleado únicamente consulta **sus propios movimientos del turno actual** con toda su información (`rpc_obtener_mis_movimientos_turno`). |
-| **POL-AUD-03** | Auditoría | **Alerta Automática al 3.er Intento:** Al agotarse los 3 intentos del Cierre Asistido con descuadre, el servidor registra `CASH_DISCREPANCY` en `audit_logs` y emite notificación inmediata en `notifications` (`audience = 'admin'`). |
+| **POL-AUD-03** | Auditoría | **Alerta Automática al 3.er Intento:** Al agotarse los 3 intentos del Cierre Asistido con descuadre, el servidor registra `CASH_DISCREPANCY_ALERT` en `audit_logs` y emite notificación inmediata en `notifications` (`audience = 'admin'`). |
 | **POL-FIN-01 / 02** | Financiero | Solo liquidez real de la Caja Dedicada POS por canal (**`efectivo`**, **`nequi`**, **`llave_bre`**; eliminado `'daviplata'`/`'bre'`). Excluye fiados no cobrados, `"pago externo / fuera de caja"` y bajas logísticas `$0` (mermas/consumos/ajustes). |
 | **POL-SEC-01 / 03** | Seguridad | **Arqueo Ciego con Cierre Asistido (3 Intentos) y Propiedad Estricta:** Solo el abridor original o Admin cierra. Nunca se expone `expected_balance` ni `difference` al cajero antes, durante ni al concluir el cierre. |
 | **SPEC-010 / 011** | Moneda | Pesos enteros COP sin coma flotante. |
@@ -52,7 +52,7 @@ El sellado genera una instantánea irreversible en `cash_sessions` y `audit_caja
 Excluye fiados no cobrados, facturas por pagar, operaciones marcadas **"pago externo / fuera de caja"** y bajas logísticas **`$0`** (mermas, consumo del negocio, consumo/retiro personal y ajustes).
 
 ### RN-027-01-05: Autenticidad de Descuadres y Alerta al 3.er Intento
-Si tras 3 intentos persiste diferencia (`actual_balance != expected_balance`), registra `CASH_DISCREPANCY` en `audit_logs` (`severity = 'warning'`) y dispara alerta inmediata en `notifications` (`audience = 'admin'`, `type = 'CASH_DISCREPANCY_ALERT'`).
+Si tras 3 intentos persiste diferencia (`actual_balance != expected_balance`), registra `CASH_DISCREPANCY_ALERT` en `audit_logs` (`severity = 'warning'`) y dispara alerta inmediata en `notifications` (`audience = 'admin'`, `type = 'finance'`).
 
 ### RN-027-01-06: Navegación Temporal por Turnos Cerrados (Exclusivo Admin)
 Lista cronológica filtrable por rango de fechas (default: últimos 7 días) mostrando apertura, cierre, responsables (`opened_by_name/role`, `closed_by_name/role`) y estado de cuadre (cuadrado / con descuadre / forzado `+24h` con o sin conteo), abriendo al seleccionar el reporte forense inmutable de ese turno.
@@ -224,9 +224,10 @@ stateDiagram-v2
 
 ## 5. Contrato de Interfaz
 
-### 5.1 Endpoint Operativo de Cierre: `rpc_cerrar_caja`
+### 5.1 Endpoint Operativo de Cierre: `cerrar_caja`
 - **Tipo:** RPC Postgres / Acción (WRITE)
 - **Rol Permitido:** `cashier`, `admin`, `owner`
+- **Seguridad y Privilegios de Ejecución:** `SECURITY DEFINER` con `SET search_path TO 'public', 'pg_temp'`. Ejecución (`GRANT EXECUTE`) exclusiva para `authenticated` y `service_role`, con `PUBLIC` y `anon` revocados (`SQLSTATE 42501` — `PERM_ANON_DENIED`).
 - **Payload de Entrada (JSON Schema):**
 ```json
 {
@@ -243,6 +244,24 @@ stateDiagram-v2
       "type": "number",
       "minimum": 0,
       "description": "Monto real en efectivo contado en la gaveta por el cajero (a ciegas)"
+    },
+    "p_employee_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "default": null,
+      "description": "Parámetro opcional heredado (DEFAULT NULL). El servidor lo ignora por seguridad contra suplantación y resuelve siempre al actor desde auth.uid()"
+    },
+    "p_declared_nequi": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Monto opcional declarado para Nequi (no bloqueante; el arqueo y difference evalúan solo efectivo)"
+    },
+    "p_declared_llave_bre": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Monto opcional declarado para Llave Bre-B (no bloqueante; el arqueo y difference evalúan solo efectivo)"
     }
   },
   "required": ["p_session_id", "p_actual_balance"],
@@ -251,6 +270,7 @@ stateDiagram-v2
 ```
 
 - **Payload de Respuesta Exitosa (JSON Schema):**
+  Diferencia los campos base (siempre presentes; el empleado permanece a ciegas conforme a `POL-SEC-01`) de los campos financieros exclusivos para Administrador (`is_store_admin`):
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -263,14 +283,33 @@ stateDiagram-v2
       "properties": {
         "session_id": { "type": "string", "format": "uuid" },
         "status": { "type": "string", "const": "closed" },
-        "opening_balance": { "type": "number" },
-        "expected_balance": { "type": "number" },
-        "actual_balance": { "type": "number" },
-        "difference": { "type": "number" },
+        "sealed_with_alert": { "type": "boolean" },
+        "closing_attempts": { "type": "integer", "minimum": 1 },
         "closed_at": { "type": "string", "format": "date-time" },
-        "closed_by": { "type": "string", "format": "uuid" }
+        "closed_by_name": { "type": "string" },
+        "closed_by_role": { "type": "string", "enum": ["owner", "manager", "employee"] },
+        "expected_efectivo": { "type": "number", "description": "Exclusivo Admin (POL-SEC-01)" },
+        "actual_efectivo": { "type": "number", "description": "Exclusivo Admin (POL-SEC-01)" },
+        "difference": { "type": "number", "description": "Exclusivo Admin (POL-SEC-01)" },
+        "digital_summary": {
+          "type": "object",
+          "description": "Exclusivo Admin (POL-SEC-01)",
+          "properties": {
+            "nequi": { "type": "number" },
+            "llave_bre": { "type": "number" }
+          },
+          "required": ["nequi", "llave_bre"]
+        }
       },
-      "required": ["session_id", "status", "expected_balance", "actual_balance", "difference", "closed_at", "closed_by"]
+      "required": [
+        "session_id",
+        "status",
+        "sealed_with_alert",
+        "closing_attempts",
+        "closed_at",
+        "closed_by_name",
+        "closed_by_role"
+      ]
     }
   },
   "required": ["success", "data"]
@@ -282,9 +321,14 @@ stateDiagram-v2
 |-----------------|--------------------------|--------------------|
 | `STORE_ACCESS_DENIED` | Usuario no pertenece a la tienda de la sesión | No tiene permisos para operar en esta tienda |
 | `SESSION_NOT_FOUND` | `p_session_id` no existe en la base de datos | Sesión de caja no encontrada |
-| `ALREADY_CLOSED` | La sesión ya fue cerrada previamente | El turno de caja ya se encuentra cerrado |
-| `INVALID_BALANCE` | Monto reportado menor a cero | El monto físico declarado no puede ser negativo |
-| `UNAUTHORIZED` | Empleado sin permisos de operación de caja | No cuenta con autorización para cerrar turnos de caja |
+| `ALREADY_CLOSED` | La sesión ya fue cerrada previamente (excepción: permite cierre tardío si `forced_close = true AND actual_balance IS NULL`) | El turno de caja ya se encuentra cerrado |
+| `INVALID_BALANCE` | Monto reportado es `NULL` o menor a cero (`SQLSTATE 22023`) | El monto físico declarado no puede ser nulo ni negativo |
+| `PERMISSION_DENIED` | Usuario sin permiso `canOpenCloseCash` (`SQLSTATE 42501`) | No cuenta con permiso para abrir o cerrar caja |
+| `SHIFT_OWNERSHIP_VIOLATION` | Empleado distinto al abridor original intenta cerrar el turno (`SQLSTATE 42501`) | Solo quien abrió el turno o un administrador puede cerrar esta caja |
+| `SYSTEM_PARAMETER_MISSING` | Falta o es negativo el parámetro global `P_MARGEN_DESCUADRE_EFECTIVO` en `system_parameters` (`SQLSTATE P0002`) | Error de configuración del sistema: falta el parámetro de tolerancia de descuadre |
+- **Invariante de Tablas Afectadas e Intactas (`INV_UNTOUCHED_TABLES`):**
+  - **Tablas modificadas:** `cash_sessions` (y `audit_logs` / `notifications` únicamente al 3.er intento con descuadre).
+  - **Tablas intactas (solo lectura o sin acceso):** `sales`, `cash_movements`, `products`, `inventory_batches`, `clients`.
 
 ---
 
