@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_mis_movimientos_turno",
+  "priority": "P4",
+  "description_es": "Retorna los movimientos propios del actor autenticado en la sesión de caja abierta de la tienda, paginados y filtrables por método de pago.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_payment_method", "type": "text", "required": false, "description_es": "Filtro de método de pago (all, efectivo, digitales, nequi, llave_bre, fiado, consumo_personal)." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de filas por página (1..200)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con data, count, has_open_shift, shift_id y shift_opened_at." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar sus movimientos propios en el turno activo." },
+    { "id": "PERM_EMPLOYEE_CASH_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado activo con pase diario vigente puede consultar únicamente sus propios movimientos del turno." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Empleado básico activo con pase diario vigente puede consultar únicamente sus propios movimientos del turno." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar movimientos de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_PAYMENT_METHOD", "code": "INVALID_PAYMENT_METHOD", "description_es": "Rechaza p_payment_method inválido con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_obtener_mis_movimientos_turno." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ACCESS", "description_es": "Debe delegar autorización base en assert_store_access(p_store_id)." },
+    { "id": "INV_OWN_MOVEMENTS_ISOLATION", "description_es": "Un empleado solo ve sus propios movimientos/ventas del turno activo, nunca los de otro empleado ni los del dueño." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["cash_sessions", "cash_movements", "sales", "employees", "daily_passes", "clients"]
+  }
+}
