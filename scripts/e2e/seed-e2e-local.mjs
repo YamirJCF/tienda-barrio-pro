@@ -2,6 +2,10 @@ import process from 'node:process';
 
 export const E2E_CONFIG = {
   supabaseUrl: process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321',
+  anonKey:
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0',
   serviceRoleKey:
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
@@ -173,12 +177,34 @@ export async function seedE2ELocal() {
     throw new Error(`No se encontró admin_profile/store_id para ${adminUserId}`);
   }
 
-  // 3b. Garantizar default_credit_limit operativo para la tienda E2E
-  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/stores?id=eq.${storeId}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ default_credit_limit: 100000 }),
+  // 3b. Garantizar default_credit_limit operativo vía RPC autorizado (en vez de PATCH directo a stores)
+  const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: E2E_CONFIG.anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: adminEmail, password: adminPassword }),
   });
+  if (!tokenRes.ok) {
+    throw new Error(`HTTP ${tokenRes.status} en login seed Admin: ${await tokenRes.text()}`);
+  }
+  const tokenData = await tokenRes.json();
+  const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/rpc_actualizar_cupo_credito_global`, {
+    method: 'POST',
+    headers: {
+      apikey: E2E_CONFIG.anonKey,
+      Authorization: `Bearer ${tokenData.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      p_store_id: storeId,
+      p_default_credit_limit: 100000,
+    }),
+  });
+  if (!rpcRes.ok) {
+    throw new Error(`HTTP ${rpcRes.status} en rpc_actualizar_cupo_credito_global: ${await rpcRes.text()}`);
+  }
 
   // 4. Limpiar estado operativo previo de la tienda E2E (orden topológico estricto de FKs)
   const productIds = products.map((p) => p.id).join(',');
