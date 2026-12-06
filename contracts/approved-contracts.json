@@ -409,6 +409,30 @@
       "sha256": "f6b12c1eaf3cdb0f9744cb36187a86ebe0f06311eea7e76c6a930299f49a93d8",
       "approvedAt": "2026-12-06",
       "approvedBy": "Usuario"
+    },
+    "buscar_producto_pos": {
+      "path": "contracts/rpc/buscar_producto_pos.contract.json",
+      "sha256": "31b2c1c6ba866fdbfeacc316dfc931030269b6d9bef28d943634f0fefbd708e6",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "get_inventory_kardex": {
+      "path": "contracts/rpc/get_inventory_kardex.contract.json",
+      "sha256": "7c525a904e993106681be245613084f1d731bec2a995c28dc040ee55080c2ba9",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_lotes_activos_tienda": {
+      "path": "contracts/rpc/rpc_obtener_lotes_activos_tienda.contract.json",
+      "sha256": "f1c74f8a0d83f8a7dbf79385c7ff4a1822b2e18640430d859007b4e1b8a338ed",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_buscar_ventas_para_reembolso": {
+      "path": "contracts/rpc/rpc_buscar_ventas_para_reembolso.contract.json",
+      "sha256": "6af1e9bd15389bb3454898c8cd9ac6cd1fd69980cb94e4b562c4602093abc2ec",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
     }
   }
 }
