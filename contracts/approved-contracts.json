@@ -235,6 +235,48 @@
       "sha256": "fdd24d1a41ea2b39639511f6c49bdc0b6f954c4f7cadb7a18380c234430c71ee",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_log_security_event": {
+      "path": "contracts/rpc/rpc_log_security_event.contract.json",
+      "sha256": "26102490a16c022665b6efccf5db7adc6e1bd168d20eabb272a6cb947fe51f48",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_obtener_auditoria_evidence_hub": {
+      "path": "contracts/rpc/rpc_obtener_auditoria_evidence_hub.contract.json",
+      "sha256": "f6d3b954e9fd5935b748885ececa5c1e9d67063945572e09577badee24e4e1de",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_marcar_auditoria_revisada": {
+      "path": "contracts/rpc/rpc_marcar_auditoria_revisada.contract.json",
+      "sha256": "e1ccc6e8f2b1fe6c8b72142531a31083a6bf101f95c1b1dc0fdb026f07db3e53",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_get_system_config": {
+      "path": "contracts/rpc/rpc_get_system_config.contract.json",
+      "sha256": "926d95d2a3106afee5828b1e065286a9cb318976aaf4d059bc0eab8ccf5599ea",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_actualizar_cliente": {
+      "path": "contracts/rpc/rpc_actualizar_cliente.contract.json",
+      "sha256": "dc808a9607c8245bb70be25b0a9b3b62bac1fbbfa90f27906a99b3c74551d693",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_eliminar_cliente": {
+      "path": "contracts/rpc/rpc_eliminar_cliente.contract.json",
+      "sha256": "151e2458b724d3905a0eada33289b2f30399b0f4f878d20d52cd71455a7c4f8d",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_asignar_proveedor_masivo": {
+      "path": "contracts/rpc/rpc_asignar_proveedor_masivo.contract.json",
+      "sha256": "5d312d42f05f9657ec91ce80596fb68a7ee54ab609caed547ffb49825f14db84",
+      "approvedAt": "2026-12-06T04:20:05.745Z",
+      "approvedBy": "YamirJCF (P3-Lote 2)"
     }
   }
 }

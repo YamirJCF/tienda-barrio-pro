@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_asignar_proveedor_masivo",
+  "priority": "P3",
+  "description_es": "Asigna masivamente un proveedor de la tienda a una lista de productos pertenecientes a la misma tienda (Admin-only).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_supplier_id", "type": "uuid", "required": true, "description_es": "ID del proveedor de la misma tienda." },
+      { "name": "p_product_ids", "type": "uuid[]", "required": true, "description_es": "Lista no vacía de IDs de productos de la tienda." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y updated_count." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede asignar proveedor masivo a productos de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede asignar proveedores ni productos de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPTY_PRODUCT_LIST", "code": "EMPTY_PRODUCT_LIST", "description_es": "Rechaza p_product_ids NULL o vacío con SQLSTATE P0001." },
+    { "id": "ERR_SUPPLIER_NOT_FOUND", "code": "SUPPLIER_NOT_FOUND", "description_es": "Rechaza p_supplier_id NULL o de otra tienda con SQLSTATE P0001." },
+    { "id": "ERR_CROSS_TENANT_OR_MISSING_PRODUCT", "code": "PRODUCTS_NOT_FOUND_IN_STORE", "description_es": "Rechaza si p_product_ids incluye algún producto inexistente o de otra tienda." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_asignar_proveedor_masivo." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id) (Regla 4)." },
+    { "id": "INV_PRODUCTS_ASSIGNED_TO_SUPPLIER", "description_es": "Todos los productos solicitados de la tienda quedan vinculados al proveedor destino." }
+  ],
+  "tables": {
+    "touched": ["products"],
+    "untouched": ["suppliers", "stores", "employees"]
+  }
+}

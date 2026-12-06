@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_actualizar_cliente",
+  "priority": "P3",
+  "description_es": "Actualiza datos de un cliente existente en la tienda activa, exclusivo para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_client_id", "type": "uuid", "required": true, "description_es": "ID del cliente." },
+      { "name": "p_name", "type": "text", "required": true, "description_es": "Nombre del cliente (mínimo 3 caracteres)." },
+      { "name": "p_id_number", "type": "text", "required": true, "description_es": "Número de identificación único en la tienda." },
+      { "name": "p_phone", "type": "text", "required": false, "description_es": "Teléfono opcional." },
+      { "name": "p_credit_limit", "type": "numeric", "required": false, "description_es": "Límite de crédito (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data.client." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede actualizar clientes de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede actualizar clientes de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_CLIENT_NAME", "code": "INVALID_CLIENT_NAME", "description_es": "Rechaza p_name NULL, vacío o menor a 3 caracteres con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_CREDIT_LIMIT", "code": "INVALID_CREDIT_LIMIT", "description_es": "Rechaza p_credit_limit NULL o negativo con SQLSTATE 22023." },
+    { "id": "ERR_CLIENT_NOT_FOUND", "code": "CLIENT_NOT_FOUND", "description_es": "Rechaza p_client_id inexistente o eliminado con SQLSTATE P0002." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_actualizar_cliente." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(v_store_id) (Regla 4)." },
+    { "id": "INV_CLIENT_UPDATED", "description_es": "Persiste nombre, teléfono y límite de crédito del cliente en la tienda." }
+  ],
+  "tables": {
+    "touched": ["clients"],
+    "untouched": ["client_ledger", "sales", "stores"]
+  }
+}
