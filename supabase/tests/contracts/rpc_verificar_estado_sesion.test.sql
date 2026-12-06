@@ -6,10 +6,10 @@ BEGIN;
 
 RESET ROLE;
 
-INSERT INTO auth.users (id, instance_id, aud, role, email)
+INSERT INTO auth.users (id, instance_id, aud, role, email, is_anonymous)
 VALUES
-    ('11111495-1111-4111-8111-111111111495'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_active_p2l4@local.test'),
-    ('11111494-1111-4111-8111-111111111494'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_expired_p2l4@local.test')
+    ('11111495-1111-4111-8111-111111111495'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_active_p2l4@local.test', true),
+    ('11111494-1111-4111-8111-111111111494'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_expired_p2l4@local.test', true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.employees (
