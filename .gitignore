@@ -45,3 +45,7 @@ dist-ssr
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+# Playwright E2E artifacts
+frontend/test-results/
+frontend/playwright-report/
