@@ -39,7 +39,122 @@ export const E2E_CONFIG = {
       is_active: true,
     },
   ],
+  employees: [
+    {
+      name: 'Empleado Basico E2E',
+      username: 'e2e_basic',
+      pin: '1234',
+      permissions: {
+        canFiar: false,
+        canManageInventory: false,
+        canOpenCloseCash: false,
+        canManageRefunds: false,
+      },
+    },
+    {
+      name: 'Empleado Caja E2E',
+      username: 'e2e_cash',
+      pin: '1234',
+      permissions: {
+        canFiar: false,
+        canManageInventory: false,
+        canOpenCloseCash: true,
+        canManageRefunds: false,
+      },
+    },
+    {
+      name: 'Empleado Fiado E2E',
+      username: 'e2e_fiar',
+      pin: '1234',
+      permissions: {
+        canFiar: true,
+        canManageInventory: false,
+        canOpenCloseCash: false,
+        canManageRefunds: false,
+      },
+    },
+    {
+      name: 'Empleado Inventario E2E',
+      username: 'e2e_inv',
+      pin: '1234',
+      permissions: {
+        canFiar: false,
+        canManageInventory: true,
+        canOpenCloseCash: false,
+        canManageRefunds: false,
+      },
+    },
+    {
+      name: 'Empleado Reembolso E2E',
+      username: 'e2e_refund',
+      pin: '1234',
+      permissions: {
+        canFiar: false,
+        canManageInventory: false,
+        canOpenCloseCash: false,
+        canManageRefunds: true,
+      },
+    },
+  ],
 };
+
+let cachedE2EContext = null;
+
+async function resolveE2EContext() {
+  if (cachedE2EContext?.storeId && cachedE2EContext?.adminUserId) {
+    return cachedE2EContext;
+  }
+  const { supabaseUrl, serviceRoleKey } = E2E_CONFIG;
+  assertLocalSupabaseUrl(supabaseUrl);
+
+  const profiles = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    '/rest/v1/admin_profiles?select=id,store_id,stores!inner(name)&stores.name=eq.Tienda%20E2E%20Local&limit=1',
+    { method: 'GET' }
+  );
+  const row = Array.isArray(profiles) ? profiles[0] : null;
+  if (!row?.store_id || !row?.id) {
+    throw new Error('No se encontró admin_profile/store_id para Tienda E2E Local. Ejecuta seedE2ELocal() primero.');
+  }
+  cachedE2EContext = { storeId: row.store_id, adminUserId: row.id };
+  return cachedE2EContext;
+}
+
+async function getAdminAccessToken() {
+  const { supabaseUrl, anonKey, adminEmail, adminPassword } = E2E_CONFIG;
+  const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+  });
+  if (!tokenRes.ok) {
+    throw new Error(`HTTP ${tokenRes.status} en login Admin E2E: ${await tokenRes.text()}`);
+  }
+  const tokenData = await tokenRes.json();
+  return tokenData.access_token;
+}
+
+async function adminRpc(accessToken, fnName, params) {
+  const { supabaseUrl, anonKey } = E2E_CONFIG;
+  const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} en ${fnName}: ${await res.text()}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
 
 export function assertLocalSupabaseUrl(rawUrl) {
   let parsed;
@@ -295,6 +410,12 @@ export async function seedE2ELocal() {
     `/rest/v1/cash_sessions?store_id=eq.${storeId}`,
     { method: 'DELETE' }
   );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/daily_passes?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
 
   // 5. Upsert 2 productos con stock inicial y su lote FIFO consistente
   for (let i = 0; i < products.length; i += 1) {
@@ -323,7 +444,217 @@ export async function seedE2ELocal() {
     });
   }
 
-  return { adminUserId, adminEmail, storeId, productCount: products.length };
+  // 6. Sembrar / normalizar los 5 perfiles de empleados vía RPC crear_empleado (PIN 1234)
+  const existingEmployees = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/employees?store_id=eq.${storeId}&select=id,username`,
+    { method: 'GET' }
+  );
+  const byUsername = new Map((existingEmployees || []).map((e) => [e.username, e.id]));
+
+  for (const emp of E2E_CONFIG.employees) {
+    const existingId = byUsername.get(emp.username);
+    if (!existingId) {
+      await adminRpc(tokenData.access_token, 'crear_empleado', {
+        p_store_id: storeId,
+        p_name: emp.name,
+        p_username: emp.username,
+        p_pin: emp.pin,
+        p_permissions: emp.permissions,
+      });
+    } else {
+      await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/employees?id=eq.${existingId}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          name: emp.name,
+          is_active: true,
+          permissions: emp.permissions,
+        }),
+      });
+    }
+  }
+
+  cachedE2EContext = { storeId, adminUserId };
+
+  return {
+    adminUserId,
+    adminEmail,
+    storeId,
+    productCount: products.length,
+    employeeCount: E2E_CONFIG.employees.length,
+  };
+}
+
+/**
+ * Reset rápido (< 1s) de estado transaccional por spec sin tocar GoTrue ni versiones legales.
+ */
+export async function resetE2ETransactionalState() {
+  const startedAt = Date.now();
+  const { supabaseUrl, serviceRoleKey, products, employees } = E2E_CONFIG;
+  const { storeId, adminUserId } = await resolveE2EContext();
+  const productIds = products.map((p) => p.id).join(',');
+
+  // 1. Obtener IDs de sesiones y clientes en paralelo
+  const [sessions, existingClients] = await Promise.all([
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`, {
+      method: 'GET',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}&select=id`, {
+      method: 'GET',
+    }),
+  ]);
+
+  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
+  const clientIds =
+    Array.isArray(existingClients) && existingClients.length > 0
+      ? existingClients.map((c) => c.id).join(',')
+      : null;
+
+  // 2. Eliminar tablas hoja en paralelo respetando FKs
+  const leafDeletes = [
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_batches?product_id=in.(${productIds})`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?product_id=in.(${productIds})`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_payments?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/daily_passes?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+  ];
+  if (sessionIds) {
+    leafDeletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_movements?session_id=in.(${sessionIds})`, {
+        method: 'DELETE',
+      }),
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
+  if (clientIds) {
+    leafDeletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/client_ledger?client_id=in.(${clientIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
+  await Promise.all(leafDeletes);
+
+  // 3. Eliminar tablas padre en paralelo
+  await Promise.all([
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/sales?store_id=eq.${storeId}`, { method: 'DELETE' }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_invoices?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}`, { method: 'DELETE' }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+  ]);
+
+  // 4. Eliminar proveedores
+  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/suppliers?store_id=eq.${storeId}`, {
+    method: 'DELETE',
+  });
+
+  // 5. Restaurar productos + lotes FIFO + permisos/estado activo de los 5 empleados en paralelo
+  const restores = [];
+  for (let i = 0; i < products.length; i += 1) {
+    const product = products[i];
+    restores.push(
+      apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/products?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ ...product, store_id: storeId }),
+      })
+    );
+  }
+  for (const emp of employees) {
+    restores.push(
+      apiRequest(
+        supabaseUrl,
+        serviceRoleKey,
+        `/rest/v1/employees?store_id=eq.${storeId}&username=eq.${encodeURIComponent(emp.username)}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ is_active: true, permissions: emp.permissions }),
+        }
+      )
+    );
+  }
+  await Promise.all(restores);
+
+  // Insertar lotes después de upsert de products
+  await Promise.all(
+    products.map((product, i) =>
+      apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/inventory_batches', {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          id: `e2e00000-0000-4000-8000-00000000020${i + 1}`,
+          product_id: product.id,
+          quantity_initial: product.current_stock,
+          quantity_remaining: product.current_stock,
+          cost_unit: product.cost_price,
+          sale_price: product.price,
+          created_by: adminUserId,
+        }),
+      })
+    )
+  );
+
+  return { storeId, durationMs: Date.now() - startedAt };
+}
+
+/**
+ * Polling acotado sobre daily_passes (status=pending) + aprobación vía rpc_gestionar_dispositivo como Admin.
+ */
+export async function approvePendingDailyPass(
+  username,
+  { timeoutMs = 10000, pollIntervalMs = 250 } = {}
+) {
+  const { supabaseUrl, serviceRoleKey } = E2E_CONFIG;
+  const { storeId } = await resolveE2EContext();
+
+  const empRows = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/employees?store_id=eq.${storeId}&username=eq.${encodeURIComponent(username)}&select=id&limit=1`,
+    { method: 'GET' }
+  );
+  const employeeId = empRows?.[0]?.id;
+  if (!employeeId) {
+    throw new Error(`Empleado E2E no encontrado: ${username}`);
+  }
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const passes = await apiRequest(
+      supabaseUrl,
+      serviceRoleKey,
+      `/rest/v1/daily_passes?employee_id=eq.${employeeId}&status=eq.pending&order=requested_at.desc&limit=1&select=id`,
+      { method: 'GET' }
+    );
+    const passId = passes?.[0]?.id;
+    if (passId) {
+      const adminToken = await getAdminAccessToken();
+      await adminRpc(adminToken, 'rpc_gestionar_dispositivo', {
+        p_pass_id: passId,
+        p_action: 'approve',
+      });
+      return { passId, employeeId };
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+  }
+
+  throw new Error(`Timeout (${timeoutMs}ms) esperando daily_pass pending para ${username}`);
 }
 
 if (

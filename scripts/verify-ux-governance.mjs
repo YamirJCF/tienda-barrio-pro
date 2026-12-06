@@ -47,9 +47,13 @@ const GUARDRAIL_EXACT_FILES = new Set([
   'contracts/approved-contracts.json',
   'supabase/tests/fixtures/shared_test_tenants.sql',
   '.github/workflows/architecture-guard.yml',
+  '.github/workflows/e2e-browser-guard.yml',
   '.github/CODEOWNERS',
   '.agent/LOCKFILE.md',
   '.agent/AGENTS.md',
+  'frontend/playwright.config.ts',
+  'frontend/e2e/fixtures/walls.ts',
+  'scripts/e2e/seed-e2e-local.mjs',
 ]);
 
 const HIGH_FRICTION_PRODUCT_EXACT = new Set([
