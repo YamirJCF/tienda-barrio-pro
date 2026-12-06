@@ -72,17 +72,48 @@ export async function seedE2ELocal() {
   const { supabaseUrl, serviceRoleKey, adminEmail, adminPassword, products } = E2E_CONFIG;
   assertLocalSupabaseUrl(supabaseUrl);
 
-  // 1. Obtener versiones legales activas locales (requeridas por handle_new_user_atomic)
-  const legalVersions = await apiRequest(
+  // 1. Obtener o sembrar versiones legales activas locales (requeridas por handle_new_user_atomic en DB efímera limpia)
+  let legalVersions = await apiRequest(
     supabaseUrl,
     serviceRoleKey,
     '/rest/v1/legal_document_versions?is_active=eq.true&select=id,document_type',
     { method: 'GET' }
   );
-  const termsId = legalVersions.find((v) => v.document_type === 'terms_of_service')?.id;
-  const privacyId = legalVersions.find((v) => v.document_type === 'privacy_policy')?.id;
-  if (!termsId || !privacyId) {
-    throw new Error('Faltan versiones legales activas (terms_of_service / privacy_policy) en DB local.');
+  let termsId = legalVersions.find((v) => v.document_type === 'terms_of_service')?.id;
+  let privacyId = legalVersions.find((v) => v.document_type === 'privacy_policy')?.id;
+
+  if (!termsId) {
+    termsId = 'e2e00000-0000-4000-8000-000000000901';
+    await apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/legal_document_versions?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: termsId,
+        document_type: 'terms_of_service',
+        version_code: 'v1.0-e2e',
+        change_level: 'major',
+        content: 'Términos de servicio E2E local',
+        change_summary: 'Versión inicial E2E',
+        is_active: true,
+      }),
+    });
+  }
+
+  if (!privacyId) {
+    privacyId = 'e2e00000-0000-4000-8000-000000000902';
+    await apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/legal_document_versions?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: privacyId,
+        document_type: 'privacy_policy',
+        version_code: 'v1.0-e2e',
+        change_level: 'major',
+        content: 'Política de privacidad E2E local',
+        change_summary: 'Versión inicial E2E',
+        is_active: true,
+      }),
+    });
   }
 
   // 2. Buscar o crear usuario Admin verificado vía GoTrue Admin API local
