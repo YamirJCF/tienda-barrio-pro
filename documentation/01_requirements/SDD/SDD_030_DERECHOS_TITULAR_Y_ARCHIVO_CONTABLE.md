@@ -430,14 +430,14 @@ Reconcilia el contrato de [`SDD_029 §5.6`](SDD_029_CONSENTIMIENTO_LEGAL_VERSION
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "RpcCrearClienteFiadoRequest",
   "type": "object",
-  "required": ["p_store_id", "p_name", "p_id_number", "p_credit_limit"],
+  "required": ["p_store_id", "p_name", "p_id_number"],
   "additionalProperties": false,
   "properties": {
     "p_store_id": { "type": "string", "format": "uuid" },
     "p_name": { "type": "string", "minLength": 3 },
     "p_id_number": { "type": "string", "minLength": 1 },
     "p_phone": { "type": ["string", "null"] },
-    "p_credit_limit": { "type": "number", "minimum": 0 }
+    "p_credit_limit": { "type": ["number", "null"], "minimum": 0 }
   }
 }
 ```
@@ -661,9 +661,9 @@ Como parte de la coherencia sistémica documentada en Bloque 4 y Bloque 5 (`D-AR
 | `CLIENT_NOT_FOUND` | El `p_client_id` no pertenece a `v_store_id` o ya tiene `is_deleted = true`. | `404` / `P0001` | Refrescar catálogo de clientes desde servidor e invalidar caché local stale. |
 | `CLIENT_HAS_DEBT` | Intento de eliminar cliente con `COALESCE(balance, 0) > 0` (`RN-01`). | `409` / `P0001` | Informar saldo pendiente bloqueante e impedir eliminación. |
 | `DUPLICATE_CLIENT_ID_NUMBER` | Cédula colisiona en `rpc_crear_cliente_fiado` contra titular **activo**, o en `rpc_actualizar_cliente` contra **cualquier otro registro** de la tienda. | `409` / `23505` / `P0001` | Alertar duplicidad sin crear ni fusionar registros. |
-| `INVALID_CLIENT_NAME` | `p_name` nulo o `length(trim(p_name)) < 3` (`clients_name_check`). | `400` / `23514` / `P0001` | Solicitar corrección del nombre (>= 3 caracteres). |
-| `INVALID_ID_NUMBER` | `p_id_number` nulo o vacío tras normalización (`trim`). | `400` / `P0001` | Solicitar cédula válida no vacía. |
-| `INVALID_CREDIT_LIMIT` | `p_credit_limit` nulo o `< 0`. | `400` / `P0001` | Exigir cupo entero `>= 0` COP. |
+| `INVALID_CLIENT_NAME` | `p_name` nulo o `length(trim(p_name)) < 3` (`clients_name_check`). | `400` / `22023` / `23514` | Solicitar corrección del nombre (>= 3 caracteres). |
+| `INVALID_ID_NUMBER` | `p_id_number` nulo o vacío tras normalización (`trim`). | `400` / `22023` | Solicitar cédula válida no vacía. |
+| `INVALID_CREDIT_LIMIT` | `p_credit_limit < 0` (si es `NULL` en `rpc_crear_cliente_fiado`, hereda `stores.default_credit_limit`). | `400` / `22023` | Exigir cupo entero `>= 0` COP. |
 | `AUDIT_LOG_IMMUTABLE` | Intento de `UPDATE`, `DELETE` o `TRUNCATE` sobre `client_lifecycle_audit` o `client_registration_confirmations`. | `403` / `42501` / `P0001` | Rechazo duro e incondicional de auditoría; registrar alerta de integridad. |
 
 ---
