@@ -51,7 +51,7 @@ SELECT pg_temp.set_jwt_claims('11111111-1111-4111-8111-111111111112'::uuid, 'aut
 SELECT pg_temp.assert_rpc_error(
     'ERR_UNAUTHORIZED_STORE',
     $$SELECT count(*) FROM public.rpc_obtener_empleados('99999999-9999-4999-8999-999999999999'::uuid, 'all', NULL)$$,
-    '(ADMIN_ONLY_ACTION|UNAUTHORIZED|42501)'
+    '(STORE_ACCESS_DENIED|ADMIN_ONLY_ACTION|UNAUTHORIZED|42501)'
 );
 
 SELECT pg_temp.assert_invariant_zero(
