@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "check_my_pass_status",
+  "priority": "P2",
+  "description_es": "Verifica por pass_id el estado del pase diario del auth.uid() actual, validando vigencia de fecha y estado activo del empleado.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_pass_id", "type": "uuid", "required": true, "description_es": "UUID del pase diario a consultar." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con status (approved/pending/rejected/expired/not_found) y datos de empleado si está aprobado." }
+  },
+  "permissions": [
+    { "id": "PERM_AUTHENTICATED_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Sesión dueña del pase consulta su estado." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_AUTH_REQUIRED", "code": "AUTH_REQUIRED", "description_es": "Sin auth.uid() lanza excepción 42501." }
+  ],
+  "invariants": [
+    { "id": "INV_ISOLATES_FOREIGN_PASS_AND_EXPIRED", "description_es": "Pase ajeno o inexistente retorna not_found; pase de día vencido retorna expired; empleado inactivo retorna rejected." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["daily_passes", "employees", "admin_profiles", "stores"]
+  }
+}

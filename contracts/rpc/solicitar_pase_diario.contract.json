@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "solicitar_pase_diario",
+  "priority": "P2",
+  "description_es": "Crea o reintenta una solicitud de pase diario para el empleado autenticado vinculado a su auth.uid(), con tope de 3 reintentos.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_employee_id", "type": "uuid", "required": true, "description_es": "ID del empleado solicitante." },
+      { "name": "p_device_fingerprint", "type": "text", "required": false, "description_es": "Huella del dispositivo." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success, status, pass_id y retry_count." }
+  },
+  "permissions": [
+    { "id": "PERM_AUTHENTICATED_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Colaborador con sesión autenticada puede solicitar su pase diario." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon sin auth.uid() debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_AUTH_REQUIRED", "code": "AUTH_REQUIRED", "description_es": "Sin auth.uid() lanza excepción SQL 42501." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no tienen privilegio EXECUTE." },
+    { "id": "INV_INACTIVE_OR_MISSING", "description_es": "Empleado inexistente o inactivo retorna success=false y code=INVALID_CREDENTIALS." },
+    { "id": "INV_SESSION_MISMATCH", "description_es": "Otra sesión auth_user_id intentando solicitar sobre un pase activo hoy retorna SESSION_MISMATCH." },
+    { "id": "INV_RETRY_COUNT_INCREMENT", "description_es": "Reiterar solicitud pending incrementa retry_count hasta 3 y luego retorna MAX_RETRIES." }
+  ],
+  "tables": {
+    "touched": ["daily_passes", "notifications"],
+    "untouched": ["employees", "admin_profiles", "stores", "sales"]
+  }
+}

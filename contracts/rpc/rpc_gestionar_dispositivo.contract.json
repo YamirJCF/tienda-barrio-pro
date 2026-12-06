@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_gestionar_dispositivo",
+  "priority": "P2",
+  "description_es": "Permite al Administrador aprobar, rechazar o revocar un pase diario de dispositivo respetando el tope de 5 terminales activas y registrando auditoría.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_pass_id", "type": "uuid", "required": true, "description_es": "ID del pase diario a gestionar." },
+      { "name": "p_action", "type": "text", "required": true, "description_es": "Acción permitida: approve, reject o revoke." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data con pass_id, employee_id y status." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede aprobar, rechazar o revocar pases de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede gestionar dispositivos (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede auto-aprobarse ni gestionar dispositivos." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede gestionar pases de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_PASS_NOT_FOUND", "code": "PASS_NOT_FOUND", "description_es": "Rechaza p_pass_id inexistente con P0002." },
+    { "id": "ERR_EXPIRED_PASS_DATE", "code": "EXPIRED_PASS_DATE", "description_es": "Rechaza aprobación de pase de otro día con P0001." },
+    { "id": "ERR_INVALID_ACTION", "code": "INVALID_ACTION", "description_es": "Rechaza p_action distinto de approve/reject/revoke con 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_gestionar_dispositivo." },
+    { "id": "INV_APPROVE_AND_REVOKE_AUDIT", "description_es": "Actualiza status y registra eventos en audit_logs y audit_seguridad." }
+  ],
+  "tables": {
+    "touched": ["daily_passes", "audit_logs", "audit_seguridad"],
+    "untouched": ["employees", "admin_profiles", "stores", "sales"]
+  }
+}
