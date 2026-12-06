@@ -40,7 +40,7 @@ En cumplimiento de las Reglas 2 y 7 de `AGENTS.md`, se declaran las **N=7 deudas
 - **D-4:** Adecuación de `rpc_admin_get_clients` con filtros de deuda (`Todos`/`Con Deuda`/`Al Día`), búsqueda parcial, ordenamiento y paginación `{ data, count }`, **retirando `p_include_deleted`, `is_deleted` y `deleted_at`** en estricto cumplimiento de `FRD-009` / `FRD-030` (`POL-PRIV-02`).
 - **D-5:** Remediación de `get_history_creditos` para eliminar la referencia a la columna inexistente `cl.description`.
 - **D-6:** Inclusión obligatoria de `PERFORM public.assert_store_access(p_store_id);` como instrucción #1 en `get_client_ledger_summary`.
-- **D-7:** Incorporación de validación servidor `canFiar` (consulta/abonos), exclusividad Admin en CRUD/cupos, `stores.default_credit_limit` exclusivo para altas nuevas y columnas de snapshot `actor_name`/`actor_role` en `client_ledger` (`SDD-003-01`).
+- **D-7:** Incorporación de validación servidor `canFiar` (consulta/abonos), exclusividad Admin en CRUD/cupos, `stores.default_credit_limit` exclusivo para altas nuevas (`rpc_actualizar_cupo_credito_global(p_store_id, p_default_credit_limit)` — `SECURITY DEFINER`, `SET search_path = public, pg_temp`, sin `anon`, exige `assert_store_access` + `assert_store_admin`, rechaza `NULL` o `< 0` con `INVALID_CREDIT_LIMIT` `22023`, retorna `{"success": true, "data": {"store_id", "default_credit_limit"}}`) y columnas de snapshot `actor_name`/`actor_role` en `client_ledger` (`SDD-003-01`).
 
 ---
 
