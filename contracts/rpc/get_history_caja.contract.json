@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "get_history_caja",
+  "priority": "P4",
+  "description_es": "Retorna el historial de sesiones de caja (apertura, cierre, conciliación y totales por canal) de la tienda para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_start_date", "type": "date", "required": true, "description_es": "Fecha inicial del rango." },
+      { "name": "p_end_date", "type": "date", "required": true, "description_es": "Fecha final del rango." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Arreglo JSONB con sesiones de caja y sus métricas." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar el historial de caja de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar historial de caja de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_DATE_RANGE", "code": "INVALID_DATE_RANGE", "description_es": "Rechaza p_start_date > p_end_date o fechas NULL con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre get_history_caja." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna sesiones de caja pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["cash_sessions", "cash_movements", "employees", "admin_profiles"]
+  }
+}
