@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_actualizar_cupo_credito_global",
+  "priority": "P1",
+  "description_es": "Actualiza el cupo de crédito por defecto (stores.default_credit_limit) de una tienda (exclusivo Administrador, valor >= 0 COP), aplicando únicamente a nuevos clientes de fiado sin sobrescribir los cupos de clientes existentes.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda cuyo cupo global por defecto se actualiza."
+      },
+      {
+        "name": "p_default_credit_limit",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Nuevo cupo de crédito por defecto en COP (>= 0). NULL o negativo lanza INVALID_CREDIT_LIMIT."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true y data (store_id, default_credit_limit)."
+    }
+  },
+  "tables": {
+    "touched": [
+      "stores"
+    ],
+    "untouched": [
+      "clients",
+      "client_ledger",
+      "cash_sessions",
+      "cash_movements",
+      "sales",
+      "products"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede actualizar default_credit_limit de su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con permiso denegado (SQLSTATE 42501 / STORE_ACCESS_DENIED / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja también debe ser rechazado (SQLSTATE 42501 / ADMIN_ONLY); modificar la política global es exclusivo de Administrador."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando actualizar el cupo global de Tienda A es rechazado con STORE_ACCESS_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_CREDIT_LIMIT_NEGATIVE",
+      "code": "INVALID_CREDIT_LIMIT",
+      "description_es": "Rechaza con INVALID_CREDIT_LIMIT (22023) si p_default_credit_limit es menor que 0."
+    },
+    {
+      "id": "ERR_INVALID_CREDIT_LIMIT_NULL",
+      "code": "INVALID_CREDIT_LIMIT",
+      "description_es": "Rechaza con INVALID_CREDIT_LIMIT (22023) si p_default_credit_limit es NULL."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_UPDATE_STORE_DEFAULT_CREDIT_LIMIT",
+      "description_es": "Persiste el nuevo valor (>= 0, incluyendo 0) en stores.default_credit_limit y retorna success=true con store_id y default_credit_limit."
+    },
+    {
+      "id": "INV_EXISTING_CLIENTS_UNCHANGED",
+      "description_es": "Cambiar stores.default_credit_limit no sobrescribe credit_limit ni balance de clientes existentes en la tienda (POL-FIN-03)."
+    },
+    {
+      "id": "INV_NEW_CLIENT_INHERITS_UPDATED_LIMIT",
+      "description_es": "Al crear un nuevo cliente con p_credit_limit=NULL tras actualizar el cupo global, el cliente hereda el nuevo stores.default_credit_limit."
+    }
+  ]
+}
