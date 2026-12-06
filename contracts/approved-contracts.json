@@ -97,6 +97,36 @@
       "sha256": "3f8a5ae240a8ce84eaf13849ebb5646f2084e427edfc3be540488c202bb8fd7e",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "consume_stock_fifo": {
+      "path": "contracts/rpc/consume_stock_fifo.contract.json",
+      "sha256": "6393220cff092c0975ef1c836b9649e4189a4539692fb99e7783afb03241fa30",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_registrar_entrada": {
+      "path": "contracts/rpc/rpc_registrar_entrada.contract.json",
+      "sha256": "99d5e3ad13fd645ba87b217e30ec1e050bbeffcb6c60106e2cc7b0619fa99358",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_registrar_salida_logistica": {
+      "path": "contracts/rpc/rpc_registrar_salida_logistica.contract.json",
+      "sha256": "cf9b228d37ebbb1a15a6e92517d23baadcff36f208beba0fd1b123a9c02515b9",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_registrar_movimiento_inventario": {
+      "path": "contracts/rpc/rpc_registrar_movimiento_inventario.contract.json",
+      "sha256": "65da7131a9c8b3829b057ff952c764ea2df9b5cc4dee637227e42a6195bb99b5",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_aplicar_inventariado_fisico": {
+      "path": "contracts/rpc/rpc_aplicar_inventariado_fisico.contract.json",
+      "sha256": "65347db852691080b1862423b294d5156ebad6c136118f08d9ff4c082603d0ea",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }

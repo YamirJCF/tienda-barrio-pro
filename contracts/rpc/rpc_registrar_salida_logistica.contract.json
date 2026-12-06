@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_registrar_salida_logistica",
+  "priority": "P2",
+  "description_es": "Registra salidas o ajustes logísticos de inventario bajo permiso canManageInventory, consumiendo lotes FIFO (por batch_id o automático más antiguo->más nuevo) y manteniendo consistencia entre products.current_stock, inventory_batches e inventory_movements.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_product_id", "type": "uuid", "required": true, "description_es": "Producto de la tienda." },
+      { "name": "p_movement_type", "type": "text", "required": true, "description_es": "Tipo de movimiento logístico." },
+      { "name": "p_quantity", "type": "numeric", "required": true, "description_es": "Cantidad positiva > 0." },
+      { "name": "p_reason", "type": "text", "required": false, "description_es": "Motivo del movimiento." },
+      { "name": "p_direction", "type": "text", "required": false, "description_es": "Dirección ('salida' | 'entrada')." },
+      { "name": "p_supplier_id", "type": "uuid", "required": false, "description_es": "Proveedor opcional." },
+      { "name": "p_batch_id", "type": "uuid", "required": false, "description_es": "Lote específico opcional." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y datos del movimiento." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede registrar salidas logísticas en su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado con canManageInventory=true y pase aprobado puede registrar salidas logísticas." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado sin canManageInventory es rechazado con PERMISSION_DENIED." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B sobre producto/lote de Tienda A es rechazado con STORE_ACCESS_DENIED." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon es rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_QUANTITY", "code": "INVALID_QUANTITY", "description_es": "Rechaza p_quantity NULL o <= 0." },
+    { "id": "ERR_INSUFFICIENT_STOCK", "code": "INSUFFICIENT_STOCK", "description_es": "Rechaza si el stock disponible (o del lote) es menor a p_quantity." },
+    { "id": "ERR_PRODUCT_NOT_FOUND", "code": "PRODUCT_NOT_FOUND", "description_es": "Rechaza si p_product_id no existe." }
+  ],
+  "invariants": [
+    { "id": "INV_FIFO_AND_STOCK_CONSISTENCY", "description_es": "Consume lotes FIFO del más antiguo al más nuevo (o lote específico) y mantiene products.current_stock = SUM(inventory_batches.quantity_remaining)." },
+    { "id": "INV_MOVEMENT_RECORDED", "description_es": "Inserta registro en inventory_movements con trazabilidad del actor y motivo." }
+  ],
+  "tables": {
+    "touched": ["inventory_movements", "inventory_batches", "products"],
+    "untouched": ["cash_movements", "sales", "clients", "supplier_invoices"]
+  }
+}
