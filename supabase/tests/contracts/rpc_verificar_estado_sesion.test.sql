@@ -6,6 +6,12 @@ BEGIN;
 
 RESET ROLE;
 
+INSERT INTO auth.users (id, instance_id, aud, role, email)
+VALUES
+    ('11111495-1111-4111-8111-111111111495'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_active_p2l4@local.test'),
+    ('11111494-1111-4111-8111-111111111494'::uuid, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'zeroauth_expired_p2l4@local.test')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.employees (
     id, store_id, name, username, pin_hash, permissions, is_active
 ) VALUES
@@ -14,8 +20,8 @@ INSERT INTO public.employees (
 INSERT INTO public.daily_passes (
     id, employee_id, store_id, pass_date, status, device_fingerprint, auth_user_id
 ) VALUES
-    ('11111418-1111-4111-8111-111111111418'::uuid, '11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, (now() AT TIME ZONE 'America/Bogota')::date, 'approved', 'fp-vs-1', '11111111-1111-4111-8111-111111111115'::uuid),
-    ('11111419-1111-4111-8111-111111111419'::uuid, '11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, (now() AT TIME ZONE 'America/Bogota')::date - 3, 'approved', 'fp-vs-old', '11111111-1111-4111-8111-111111111116'::uuid);
+    ('11111418-1111-4111-8111-111111111418'::uuid, '11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, (now() AT TIME ZONE 'America/Bogota')::date, 'approved', 'fp-vs-1', '11111495-1111-4111-8111-111111111495'::uuid),
+    ('11111419-1111-4111-8111-111111111419'::uuid, '11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, (now() AT TIME ZONE 'America/Bogota')::date - 3, 'approved', 'fp-vs-old', '11111494-1111-4111-8111-111111111494'::uuid);
 
 -- 1. PERMISSIONS
 SET LOCAL ROLE authenticated;
@@ -25,7 +31,7 @@ SELECT pg_temp.assert_permission_allowed(
     $$SELECT public.rpc_verificar_estado_sesion()$$
 );
 
-SELECT pg_temp.set_jwt_claims('11111111-1111-4111-8111-111111111115'::uuid, 'authenticated', '{}'::jsonb);
+SELECT pg_temp.set_jwt_claims('11111495-1111-4111-8111-111111111495'::uuid, 'authenticated', '{}'::jsonb);
 SELECT pg_temp.assert_permission_allowed(
     'PERM_EMPLOYEE_PASS_ALLOWED',
     $$SELECT public.rpc_verificar_estado_sesion()$$
@@ -66,7 +72,7 @@ SELECT pg_temp.assert_invariant_zero(
 
 -- Pase vencido retorna requires_daily_pass
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.set_jwt_claims('11111111-1111-4111-8111-111111111116'::uuid, 'authenticated', '{}'::jsonb);
+SELECT pg_temp.set_jwt_claims('11111494-1111-4111-8111-111111111494'::uuid, 'authenticated', '{}'::jsonb);
 SELECT pg_temp.assert_invariant_zero(
     'INV_EXPIRED_PASS_REQUIRES_RENEWAL',
     (SELECT CASE
@@ -80,7 +86,7 @@ RESET ROLE;
 UPDATE public.daily_passes SET status = 'rejected' WHERE id = '11111418-1111-4111-8111-111111111418'::uuid;
 
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.set_jwt_claims('11111111-1111-4111-8111-111111111115'::uuid, 'authenticated', '{}'::jsonb);
+SELECT pg_temp.set_jwt_claims('11111495-1111-4111-8111-111111111495'::uuid, 'authenticated', '{}'::jsonb);
 SELECT pg_temp.assert_rpc_error(
     'ERR_REVOKED_OR_DISABLED',
     $$DO $b$ BEGIN
