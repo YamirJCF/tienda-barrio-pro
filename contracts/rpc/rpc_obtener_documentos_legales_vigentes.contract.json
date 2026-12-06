@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_documentos_legales_vigentes",
+  "priority": "P3",
+  "description_es": "Retorna las versiones activas vigentes de Términos de Servicio y Política de Privacidad para usuarios autenticados.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data.terms_of_service + data.privacy_policy." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño autenticado puede consultar documentos legales vigentes." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Colaborador autenticado puede consultar documentos legales vigentes." },
+    { "id": "PERM_ANON_ALLOWED", "role": "anon", "allowed": true, "description_es": "Rol anon permitido explícitamente para mostrar Términos y Política antes del registro (sin PUBLIC)." }
+  ],
+  "errors": [
+    { "id": "ERR_MISSING_ACTIVE_DOCS", "code": "MISSING_ACTIVE_LEGAL_DOCUMENTS", "description_es": "Si falta algún documento activo (terms_of_service o privacy_policy), lanza P0001." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_obtener_documentos_legales_vigentes." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_RETURNS_BOTH_ACTIVE_DOCS", "description_es": "Retorna ambas llaves terms_of_service y privacy_policy con is_active=true." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["legal_document_versions", "store_legal_acceptances", "stores", "admin_profiles"]
+  }
+}

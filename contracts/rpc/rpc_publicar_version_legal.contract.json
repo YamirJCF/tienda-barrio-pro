@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_publicar_version_legal",
+  "priority": "P3",
+  "description_es": "Publica una nueva versión vigente de documento legal (terms_of_service / privacy_policy), restringido exclusivamente al Platform Owner (is_super_admin=true).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_document_type", "type": "text", "required": true, "description_es": "terms_of_service o privacy_policy." },
+      { "name": "p_version_code", "type": "text", "required": true, "description_es": "Código de versión único por tipo de documento." },
+      { "name": "p_change_level", "type": "text", "required": true, "description_es": "major o minor." },
+      { "name": "p_content", "type": "text", "required": true, "description_es": "Contenido legal completo." },
+      { "name": "p_change_summary", "type": "text", "required": true, "description_es": "Resumen de cambios." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y metadata de la versión publicada." }
+  },
+  "permissions": [
+    { "id": "PERM_PLATFORM_OWNER_ALLOWED", "role": "platform_owner", "allowed": true, "description_es": "Solo usuario con is_super_admin=true puede publicar versiones legales." },
+    { "id": "PERM_OWNER_DENIED", "role": "owner_a", "allowed": false, "description_es": "Dueño de tienda normal (is_super_admin=false) debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (42501)." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_DOCUMENT_TYPE", "code": "INVALID_DOCUMENT_TYPE", "description_es": "Rechaza document_type fuera de catálogo o NULL con 22023." },
+    { "id": "ERR_INVALID_CHANGE_LEVEL", "code": "INVALID_CHANGE_LEVEL", "description_es": "Rechaza change_level distinto de major/minor o NULL con 22023." },
+    { "id": "ERR_EMPTY_LEGAL_CONTENT", "code": "EMPTY_LEGAL_CONTENT", "description_es": "Rechaza version_code, content o change_summary vacíos/NULL con 22023." },
+    { "id": "ERR_DUPLICATE_VERSION_CODE", "code": "DUPLICATE_VERSION_CODE", "description_es": "Rechaza código de versión duplicado con 23505." }
+  ],
+  "invariants": [
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp en rpc_publicar_version_legal y assert_platform_owner." },
+    { "id": "INV_SINGLE_ACTIVE_VERSION_PER_TYPE", "description_es": "Al publicar, la versión previa queda is_active=false y la nueva is_active=true." }
+  ],
+  "tables": {
+    "touched": ["legal_document_versions"],
+    "untouched": ["store_legal_acceptances", "stores", "employees"]
+  }
+}
