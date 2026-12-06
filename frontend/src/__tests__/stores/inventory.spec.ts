@@ -313,6 +313,70 @@ describe('Inventory Store', () => {
         )
       ).rejects.toThrow('Operación bloqueada temporalmente por cooldown.');
     });
+
+    it('propaga code e invalida caché cuando updateCatalog lanza excepción CONCURRENT_MUTATION_BLOCKED', async () => {
+      const { productRepository } = await import('../../data/repositories/productRepository');
+      const { systemCacheManager } = await import('../../services/systemCacheManager');
+      const invalidateSpy = vi.spyOn(systemCacheManager, 'invalidate');
+      const thrown: any = new Error('CONCURRENT_MUTATION_BLOCKED: Operación bloqueada.');
+      thrown.code = 'CONCURRENT_MUTATION_BLOCKED';
+      (productRepository.updateCatalog as any).mockRejectedValueOnce(thrown);
+
+      const store = useInventoryStore();
+      const created = await store.addProduct({
+        name: 'Arroz',
+        price: new Decimal(4000),
+        isWeighable: false,
+        measurementUnit: 'un',
+        stock: new Decimal(10),
+        minStock: 2,
+        storeId: '11111111-1111-4111-8111-111111111111'
+      });
+
+      await expect(
+        store.updateProduct(
+          created!.id,
+          { price: new Decimal(4500) },
+          { expectedOldPrice: 3800, expectedName: 'Arroz' }
+        )
+      ).rejects.toMatchObject({
+        code: 'CONCURRENT_MUTATION_BLOCKED',
+        message: 'CONCURRENT_MUTATION_BLOCKED: Operación bloqueada.'
+      });
+      expect(invalidateSpy).toHaveBeenCalledWith(`product:${created!.id}`);
+    });
+
+    it('propaga code e invalida caché cuando updateCatalog lanza excepción MUTATION_COOLDOWN_ACTIVE', async () => {
+      const { productRepository } = await import('../../data/repositories/productRepository');
+      const { systemCacheManager } = await import('../../services/systemCacheManager');
+      const invalidateSpy = vi.spyOn(systemCacheManager, 'invalidate');
+      const thrown: any = new Error('MUTATION_COOLDOWN_ACTIVE: Cooldown activo.');
+      thrown.code = 'MUTATION_COOLDOWN_ACTIVE';
+      (productRepository.updateCatalog as any).mockRejectedValueOnce(thrown);
+
+      const store = useInventoryStore();
+      const created = await store.addProduct({
+        name: 'Azúcar',
+        price: new Decimal(3500),
+        isWeighable: false,
+        measurementUnit: 'un',
+        stock: new Decimal(15),
+        minStock: 3,
+        storeId: '11111111-1111-4111-8111-111111111111'
+      });
+
+      await expect(
+        store.updateProduct(
+          created!.id,
+          { price: new Decimal(3700) },
+          { expectedOldPrice: 3500, expectedName: 'Azúcar' }
+        )
+      ).rejects.toMatchObject({
+        code: 'MUTATION_COOLDOWN_ACTIVE',
+        message: 'MUTATION_COOLDOWN_ACTIVE: Cooldown activo.'
+      });
+      expect(invalidateSpy).toHaveBeenCalledWith(`product:${created!.id}`);
+    });
   });
 
   describe('fetchProducts cache revalidation', () => {

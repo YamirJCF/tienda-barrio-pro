@@ -349,6 +349,12 @@ export const useInventoryStore = defineStore(
       } catch (e: any) {
         const errorMsg = e.message || 'Error al actualizar producto';
         error.value = errorMsg;
+        if (e?.code === 'CONCURRENT_MUTATION_BLOCKED' || e?.code === 'MUTATION_COOLDOWN_ACTIVE') {
+          systemCacheManager.invalidate(`product:${id}`);
+          if (loadedStoreId.value) {
+            systemCacheManager.invalidate(`products:${loadedStoreId.value}`);
+          }
+        }
         logger.error('[InventoryStore] Update failed', e);
         throw e;
       }
