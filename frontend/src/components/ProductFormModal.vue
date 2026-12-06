@@ -21,8 +21,8 @@ import {
   Banknote,
   AlertTriangle,
   TrendingUp,
+  Check,
   Save,
-  Trash2,
   Layers,
   History,
   FileText,
@@ -43,7 +43,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   'update:modelValue': [value: boolean];
   saved: [product: Product, action: 'create' | 'update'];
-  deleted: [productId: string];
 }>();
 
 const inventoryStore = useInventoryStore();
@@ -52,9 +51,6 @@ const { showSuccess, showError, showWarning } = useNotifications();
 
 const activeTab = ref<ProductFichaTab>('data');
 const isSubmitting = ref(false);
-const showDeleteConfirm = ref(false);
-const isDeleting = ref(false);
-const deleteError = ref<string | null>(null);
 
 // Preservar stock original para evitar pérdida de precisión
 const originalStock = ref<Decimal | null>(null);
@@ -186,8 +182,6 @@ const blockNonNumeric = (e: KeyboardEvent) => {
 };
 
 const close = () => {
-  showDeleteConfirm.value = false;
-  deleteError.value = null;
   emit('update:modelValue', false);
   setTimeout(resetForm, 300);
 };
@@ -253,12 +247,9 @@ const save = async () => {
 
       const updateData = {
         name: formData.value.name.trim(),
-        brand: formData.value.brand.trim() || undefined,
-        category: formData.value.category.trim() || undefined,
-        plu: formData.value.plu.trim() || undefined,
-        isWeighable: formData.value.saleMode === 'weight',
-        measurementUnit:
-          formData.value.saleMode === 'weight' ? formData.value.measurementUnit : ('un' as const),
+        brand: formData.value.brand.trim(),
+        category: formData.value.category.trim(),
+        plu: formData.value.plu.trim(),
         price: new Decimal(formData.value.price),
         cost: formData.value.cost ? new Decimal(formData.value.cost) : undefined,
         minStock: parseInt(formData.value.minStock) || 5,
@@ -307,33 +298,6 @@ const save = async () => {
   }
 };
 
-const openDeleteModal = () => {
-  deleteError.value = null;
-  showDeleteConfirm.value = true;
-};
-
-const confirmDeleteProduct = async () => {
-  if (!props.productId) return;
-  isDeleting.value = true;
-  deleteError.value = null;
-  try {
-    const ok = await inventoryStore.deleteProduct(props.productId);
-    if (ok) {
-      const deletedId = props.productId;
-      showDeleteConfirm.value = false;
-      showSuccess('Producto eliminado correctamente');
-      emit('deleted', deletedId);
-      close();
-    } else {
-      deleteError.value = 'No se pudo eliminar el producto.';
-    }
-  } catch (e: any) {
-    deleteError.value = e?.message || 'Error al eliminar el producto.';
-  } finally {
-    isDeleting.value = false;
-  }
-};
-
 const handleStockSynced = () => {
   if (editingProduct.value) {
     formData.value.stock = formatQuantity(editingProduct.value.stock);
@@ -351,6 +315,7 @@ const handlePriceSynced = async () => {
 };
 
 const toggleSaleMode = (mode: 'unit' | 'weight') => {
+  if (props.productId) return;
   formData.value.saleMode = mode;
 };
 
@@ -383,6 +348,7 @@ watch(
 watch(
   () => formData.value.measurementUnit,
   (newUnit, oldUnit) => {
+    if (props.productId) return;
     if (formData.value.saleMode !== 'weight') return;
     if (!formData.value.stock || formData.value.stock === '0') return;
     if (oldUnit === newUnit) return;
@@ -400,14 +366,23 @@ watch(
   <BaseModal
     :model-value="modelValue"
     @update:model-value="close"
-    :title="productId ? (editingProduct?.name || 'Ficha del Producto') : 'Nuevo Producto'"
-    max-height="90vh"
+    :show-close-button="true"
+    max-height="90dvh"
+    content-class="overflow-y-auto bg-[#fdf9e9] dark:bg-[#12161a]"
   >
+    <template #header>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <Package2 :size="20" :stroke-width="1.8" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+        <h2 class="text-base font-bold text-[#1c1c13] dark:text-[#e2e8f0] truncate">
+          {{ productId ? (editingProduct?.name || 'Ficha del Producto') : 'Nuevo Producto' }}
+        </h2>
+      </div>
+    </template>
     <div class="p-4 space-y-4">
       <!-- Barra de 3 Pestañas (solo en modo edición / Ficha Producto) -->
       <div
         v-if="productId"
-        class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800"
+        class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#f2eede] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48]"
         role="tablist"
         aria-label="Ficha de producto"
       >
@@ -419,8 +394,8 @@ watch(
           data-testid="ficha-tab-data"
           class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
           :class="activeTab === 'data'
-            ? 'bg-surface-light dark:bg-surface-dark text-primary shadow-sm border border-slate-200 dark:border-slate-700'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
+            ? 'bg-[#0f766e] text-white shadow-sm'
+            : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white'"
         >
           <FileText :size="14" />
           <span>Datos</span>
@@ -434,8 +409,8 @@ watch(
           data-testid="ficha-tab-batches"
           class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
           :class="activeTab === 'batches'
-            ? 'bg-surface-light dark:bg-surface-dark text-primary shadow-sm border border-slate-200 dark:border-slate-700'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
+            ? 'bg-[#0f766e] text-white shadow-sm'
+            : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white'"
         >
           <Layers :size="14" />
           <span>Lotes</span>
@@ -449,8 +424,8 @@ watch(
           data-testid="ficha-tab-kardex"
           class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
           :class="activeTab === 'kardex'
-            ? 'bg-surface-light dark:bg-surface-dark text-primary shadow-sm border border-slate-200 dark:border-slate-700'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
+            ? 'bg-[#0f766e] text-white shadow-sm'
+            : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white'"
         >
           <History :size="14" />
           <span>Historial</span>
@@ -483,8 +458,8 @@ watch(
             @keydown="blockNonNumeric"
             :error="isPluDuplicate ? 'Código en uso' : undefined"
             label="Cód. Rápido"
-            placeholder="Auto"
-            class="text-center font-medium"
+            placeholder="PLU"
+            class="text-center font-mono tabular-nums font-semibold"
             maxlength="10"
             inputmode="numeric"
           />
@@ -494,7 +469,7 @@ watch(
           <BaseInput
             v-model="formData.category"
             label="Categoría"
-            placeholder="Ej. Bebidas, Despensa, Lácteos..."
+            placeholder="Seleccionar o escribir..."
             list="categories"
             :icon="LayoutGrid"
           />
@@ -503,69 +478,100 @@ watch(
           </datalist>
         </div>
 
-        <div class="col-span-12 pt-1">
-          <div class="bg-slate-100 dark:bg-slate-800 p-1 rounded-lg flex h-10 shadow-inner">
+        <div class="col-span-12 pt-1 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]">
+              Modo de venta
+            </label>
+            <span v-if="props.productId" class="text-[11px] font-medium text-[#6e7977] dark:text-[#94a3b8]">
+              No editable
+            </span>
+          </div>
+          <div
+            class="bg-[#f2eede] dark:bg-[#1e232a] p-1 rounded-xl grid grid-cols-2 gap-1 border border-[#e6e3d3] dark:border-[#333c48]"
+            :class="{ 'opacity-65': !!props.productId }"
+          >
             <button
               type="button"
-              class="flex-1 flex items-center justify-center gap-2 rounded-md text-xs font-bold transition-all"
-              :class="
+              :disabled="!!props.productId"
+              class="flex items-center justify-center gap-2 rounded-lg text-xs font-bold py-2.5 transition-all"
+              :class="[
+                props.productId ? 'cursor-not-allowed' : 'cursor-pointer',
                 formData.saleMode === 'unit'
-                  ? 'bg-white dark:bg-slate-700 text-primary shadow-sm border border-slate-200 dark:border-slate-600'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50'
-              "
+                  ? 'bg-white dark:bg-[#29303a] text-[#0f766e] dark:text-[#14b8a6] shadow-sm'
+                  : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white',
+              ]"
               @click="toggleSaleMode('unit')"
             >
-              <Package2 :size="16" />
+              <Package2 :size="15" />
               Unidad
             </button>
             <button
               type="button"
-              class="flex-1 flex items-center justify-center gap-2 rounded-md text-xs font-medium transition-all"
-              :class="
+              :disabled="!!props.productId"
+              class="flex items-center justify-center gap-2 rounded-lg text-xs font-bold py-2.5 transition-all"
+              :class="[
+                props.productId ? 'cursor-not-allowed' : 'cursor-pointer',
                 formData.saleMode === 'weight'
-                  ? 'bg-white dark:bg-slate-700 text-primary shadow-sm border border-slate-200 dark:border-slate-600'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50'
-              "
+                  ? 'bg-white dark:bg-[#29303a] text-[#0f766e] dark:text-[#14b8a6] shadow-sm'
+                  : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white',
+              ]"
               @click="toggleSaleMode('weight')"
             >
-              <Scale :size="16" />
-              Valor/Peso
+              <Scale :size="15" />
+              Valor / Peso
             </button>
           </div>
         </div>
 
-        <div v-if="formData.saleMode === 'weight'" class="col-span-12">
-          <label class="block text-[10px] uppercase font-bold text-primary tracking-wider mb-1">
+        <div
+          v-if="formData.saleMode === 'weight'"
+          class="col-span-12 bg-[#f2eede] dark:bg-[#1e232a] p-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48]"
+          :class="{ 'opacity-65': !!props.productId }"
+        >
+          <label class="block text-[10px] uppercase font-bold text-[#0f766e] dark:text-[#14b8a6] tracking-wider mb-2">
             Unidad de Medida
           </label>
-          <div class="flex gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <button
               type="button"
-              class="flex-1 h-10 rounded-lg flex items-center justify-center gap-1 text-xs font-bold transition-all border"
-              :class="formData.measurementUnit === 'kg'
-                ? 'bg-primary text-white border-primary'
-                : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
-              @click="formData.measurementUnit = 'kg'"
+              :disabled="!!props.productId"
+              class="h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all border"
+              :class="[
+                props.productId ? 'cursor-not-allowed' : 'cursor-pointer',
+                formData.measurementUnit === 'kg'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+                  : 'bg-white dark:bg-[#12161a] text-[#3e4947] dark:text-[#94a3b8] border-[#e6e3d3] dark:border-[#333c48]',
+              ]"
+              @click="!props.productId && (formData.measurementUnit = 'kg')"
             >
               kg
             </button>
             <button
               type="button"
-              class="flex-1 h-10 rounded-lg flex items-center justify-center gap-1 text-xs font-bold transition-all border"
-              :class="formData.measurementUnit === 'lb'
-                ? 'bg-primary text-white border-primary'
-                : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
-              @click="formData.measurementUnit = 'lb'"
+              :disabled="!!props.productId"
+              class="h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all border"
+              :class="[
+                props.productId ? 'cursor-not-allowed' : 'cursor-pointer',
+                formData.measurementUnit === 'lb'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+                  : 'bg-white dark:bg-[#12161a] text-[#3e4947] dark:text-[#94a3b8] border-[#e6e3d3] dark:border-[#333c48]',
+              ]"
+              @click="!props.productId && (formData.measurementUnit = 'lb')"
             >
               Libras
             </button>
             <button
               type="button"
-              class="flex-1 h-10 rounded-lg flex items-center justify-center gap-1 text-xs font-bold transition-all border"
-              :class="formData.measurementUnit === 'g'
-                ? 'bg-primary text-white border-primary'
-                : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
-              @click="formData.measurementUnit = 'g'"
+              :disabled="!!props.productId"
+              class="h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all border"
+              :class="[
+                props.productId ? 'cursor-not-allowed' : 'cursor-pointer',
+                formData.measurementUnit === 'g'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+                  : 'bg-white dark:bg-[#12161a] text-[#3e4947] dark:text-[#94a3b8] border-[#e6e3d3] dark:border-[#333c48]',
+              ]"
+              @click="!props.productId && (formData.measurementUnit = 'g')"
             >
               Gramos
             </button>
@@ -578,8 +584,10 @@ watch(
             label="Costo ($)"
             placeholder="0"
             type="number"
+            inputmode="decimal"
             step="0.01"
             :icon="DollarSign"
+            class="font-mono tabular-nums"
           />
         </div>
         <div :class="canManageInventory ? 'col-span-6' : 'col-span-12'">
@@ -588,27 +596,28 @@ watch(
             label="Precio Venta ($)"
             placeholder="0"
             type="number"
+            inputmode="decimal"
             step="0.01"
             required
             :icon="DollarSign"
-            class="font-bold text-emerald-600"
+            class="font-mono tabular-nums font-bold text-[#0f766e] dark:text-[#14b8a6]"
           />
         </div>
 
         <div v-if="marginLoss > 0" class="col-span-12 -mt-1">
-          <div class="flex items-center gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-lg">
-            <Banknote class="text-amber-600 dark:text-amber-400 shrink-0" :size="18" />
-            <span class="text-xs font-medium text-amber-800 dark:text-amber-300 leading-tight">
-              Pierdes <b>${{ marginLoss }}</b> por unidad en efectivo por redondeo.
+          <div class="flex items-center gap-2 p-2.5 bg-[#ffedd5] dark:bg-amber-950/30 border border-[#fed7aa] dark:border-amber-700/50 rounded-xl">
+            <Banknote class="text-[#9d4300] dark:text-amber-400 shrink-0" :size="18" />
+            <span class="text-xs font-medium text-[#9d4300] dark:text-amber-300 leading-tight">
+              Pierdes <b class="font-mono tabular-nums">${{ marginLoss }}</b> por unidad en efectivo por redondeo.
             </span>
           </div>
         </div>
 
         <div v-if="isPriceBelowCost" class="col-span-12 -mt-1">
-          <div class="flex items-center gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-lg">
-            <AlertTriangle class="text-amber-600 dark:text-amber-400 shrink-0" :size="18" />
-            <span class="text-xs font-medium text-amber-700 dark:text-amber-300">
-              El precio de venta es menor al costo
+          <div class="flex items-center gap-2 p-2.5 bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800/60 rounded-xl">
+            <AlertTriangle class="text-[#ba1a1a] dark:text-red-400 shrink-0" :size="18" />
+            <span class="text-xs font-semibold text-[#ba1a1a] dark:text-red-300">
+              Precio menor al costo
             </span>
           </div>
         </div>
@@ -616,14 +625,14 @@ watch(
         <div class="col-span-12 flex justify-end -mt-1">
           <span
             v-if="margin > 0"
-            class="text-[11px] font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1"
+            class="text-[11px] font-mono tabular-nums font-semibold text-[#005c55] dark:text-[#14b8a6] bg-[#e6f4f2] dark:bg-[#0f766e]/20 px-2.5 py-0.5 rounded-full border border-[#0f766e]/20 flex items-center gap-1"
           >
             <TrendingUp :size="12" />
-            Margen estimado: {{ margin.toFixed(1) }}%
+            Margen: {{ margin.toFixed(1) }}%
           </span>
         </div>
 
-        <div class="col-span-12 border-t border-slate-200 dark:border-slate-800 my-1"></div>
+        <div class="col-span-12 border-t border-[#e6e3d3] dark:border-[#29303a] my-1"></div>
 
         <div class="col-span-6">
           <BaseInput
@@ -631,13 +640,14 @@ watch(
             :label="formData.saleMode === 'weight' ? `Stock Actual (${formData.measurementUnit})` : 'Stock Actual (un)'"
             placeholder="0"
             type="number"
+            inputmode="decimal"
             step="any"
             min="0"
             :disabled="!!props.productId"
-            :title="props.productId ? 'El stock de un producto existente solo puede modificarse mediante Lotes o Entradas.' : undefined"
+            class="font-mono tabular-nums"
           />
-          <p v-if="props.productId" class="text-[10px] text-slate-500 mt-1">
-            Solo modificable vía Lotes / Entradas
+          <p v-if="props.productId" class="text-[10px] text-[#6e7977] dark:text-[#94a3b8] mt-1">
+            Solo vía Lotes / Entradas
           </p>
         </div>
         <div class="col-span-6">
@@ -646,34 +656,14 @@ watch(
             label="Stock Mínimo"
             placeholder="5"
             type="number"
+            inputmode="numeric"
             min="0"
+            class="font-mono tabular-nums"
           />
-        </div>
-
-        <!-- Acción segura de archivo/eliminación en zona secundaria (solo edición) -->
-        <div
-          v-if="props.productId && canManageInventory"
-          class="col-span-12 mt-2 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
-        >
-          <span class="text-xs text-slate-500 dark:text-slate-400">
-            Archivar producto
-          </span>
-          <BaseButton
-            type="button"
-            variant="danger"
-            size="sm"
-            @click="openDeleteModal"
-            data-testid="ficha-delete-product-btn"
-          >
-            <span class="flex items-center gap-1.5">
-              <Trash2 :size="14" />
-              Eliminar
-            </span>
-          </BaseButton>
         </div>
       </div>
 
-      <!-- TAB 2: LOTES FIFO + MERMA/SALIDA POR LOTE -->
+      <!-- TAB 2: LOTES + SALIDA POR LOTE -->
       <ProductBatchesTab
         v-else-if="productId && activeTab === 'batches' && editingProduct"
         :product="editingProduct"
@@ -681,7 +671,7 @@ watch(
         @price-updated="handlePriceSynced"
       />
 
-      <!-- TAB 3: HISTORIAL KARDEX -->
+      <!-- TAB 3: HISTORIAL DE MOVIMIENTOS -->
       <ProductKardexTab
         v-else-if="productId && activeTab === 'kardex'"
         :product-id="productId"
@@ -692,13 +682,13 @@ watch(
     <template #footer>
       <div
         v-if="!productId || activeTab === 'data'"
-        class="p-6 pt-2 flex gap-3 bg-surface-light dark:bg-surface-dark"
+        class="px-4 py-3 flex items-center justify-end gap-2.5 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#29303a]"
       >
         <BaseButton
           type="button"
           @click="close"
           variant="secondary"
-          class="flex-1"
+          class="!rounded-xl !px-4 !bg-white dark:!bg-[#1e232a] !text-[#1c1c13] dark:!text-[#e2e8f0] border border-[#e6e3d3] dark:border-[#333c48]"
         >
           Cancelar
         </BaseButton>
@@ -708,59 +698,22 @@ watch(
           :disabled="!isValid || isSubmitting"
           :loading="isSubmitting"
           variant="primary"
-          class="flex-1"
-          :icon="Save"
+          class="!rounded-xl !px-5 !bg-[#0f766e] hover:!bg-[#005c55] !text-white"
+          :icon="productId ? Save : Check"
         >
-          Guardar
+          {{ productId ? 'Guardar' : 'Crear Producto' }}
         </BaseButton>
       </div>
-      <div v-else class="p-6 pt-2 flex justify-end bg-surface-light dark:bg-surface-dark">
-        <BaseButton type="button" variant="secondary" @click="close">
+      <div v-else class="px-4 py-3 flex justify-end bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#29303a]">
+        <BaseButton
+          type="button"
+          variant="secondary"
+          @click="close"
+          class="!rounded-xl !px-4 !bg-white dark:!bg-[#1e232a] !text-[#1c1c13] dark:!text-[#e2e8f0] border border-[#e6e3d3] dark:border-[#333c48]"
+        >
           Cerrar
         </BaseButton>
       </div>
     </template>
-
-    <!-- Confirmación de eliminación segura (N5 BaseModal) -->
-    <BaseModal v-model="showDeleteConfirm" title="¿Eliminar producto?">
-      <div class="p-6 text-center space-y-3">
-        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30 mx-auto">
-          <Trash2 :size="24" :stroke-width="1.5" class="text-red-500" />
-        </div>
-        <p class="text-sm text-slate-600 dark:text-slate-300">
-          Se archivará <span class="font-semibold">{{ editingProduct?.name }}</span> (requiere stock en 0).
-        </p>
-        <div
-          v-if="deleteError"
-          class="rounded-xl p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 text-left"
-        >
-          {{ deleteError }}
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="p-6 pt-0 flex gap-3">
-          <BaseButton
-            type="button"
-            variant="secondary"
-            class="flex-1"
-            :disabled="isDeleting"
-            @click="showDeleteConfirm = false"
-          >
-            Cancelar
-          </BaseButton>
-          <BaseButton
-            type="button"
-            variant="danger"
-            class="flex-1"
-            :disabled="isDeleting"
-            :loading="isDeleting"
-            @click="confirmDeleteProduct"
-          >
-            Confirmar Eliminación
-          </BaseButton>
-        </div>
-      </template>
-    </BaseModal>
   </BaseModal>
 </template>

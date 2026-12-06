@@ -6,14 +6,14 @@
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Azul Mostrador",
-        "canonical": "#245feb",
-        "tonalRamp": ["#0a1d4d", "#123282", "#1a46b0", "#245feb", "#5a8aff", "#94b4ff", "#c9daff", "#eef3ff"]
+        "displayName": "Teal Mostrador Cálido",
+        "canonical": "#0f766e",
+        "tonalRamp": ["#042f2e", "#005c55", "#0f766e", "#0d9488", "#14b8a6", "#5eead4", "#99f6e4", "#e6f4f2"]
       },
       "brand-teal": {
         "role": "secondary",
-        "displayName": "Teal Editorial",
-        "canonical": "#0f766e",
+        "displayName": "Teal Vivo Nocturno",
+        "canonical": "#14b8a6",
         "tonalRamp": ["#042f2e", "#115e59", "#0f766e", "#0d9488", "#14b8a6", "#5eead4", "#99f6e4", "#f0fdfa"]
       },
       "accent-emerald": {
@@ -36,9 +36,9 @@
       },
       "background-light": {
         "role": "neutral",
-        "displayName": "Lienzo Mostrador Claro",
-        "canonical": "#f6f6f8",
-        "tonalRamp": ["#0c0e12", "#1e2736", "#334155", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f6f6f8"]
+        "displayName": "Marfil Mostrador Cálido",
+        "canonical": "#fdf9e9",
+        "tonalRamp": ["#12161a", "#1e232a", "#29303a", "#333c48", "#6e7977", "#e6e3d3", "#f2eede", "#fdf9e9"]
       }
     },
     "typographyMeta": {
@@ -175,6 +175,16 @@
         "name": "The No-Nested-Card Rule",
         "body": "Una tarjeta jamás vive dentro de otra tarjeta con borde y sombra.",
         "section": "elevation"
+      },
+      {
+        "name": "The Contained Modal Geometry Rule",
+        "body": "Todo modal de formulario o ficha (sheet) se acota estrictamente a max-w-md mx-auto rounded-t-3xl (#fdf9e9 claro / #12161a oscuro) y todo diálogo de confirmación o alerta (dialog) se centra con max-w-[340px] (o max-w-md si porta Read Model) y rounded-3xl (#ffffff claro / #1e232a oscuro) sobre backdrop con blur. Prohibido w-full sin max-w-md en escritorio o anidar un modal de confirmación abriendo detrás una ficha que el usuario no pidió.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Stitch 1:1 Fidelity Rule",
+        "body": "Toda pantalla o modal aprobado en Stitch (projects/2378715863058578270) se traduce 1:1 a Vue (+0/-0 controles, misma variante sheet vs dialog, misma alineación de botones y cero <select> nativos donde Stitch define dropdowns custom).",
+        "section": "layout"
       }
     ],
     "dos": [

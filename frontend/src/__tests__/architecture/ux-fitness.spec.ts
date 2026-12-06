@@ -772,4 +772,101 @@ describe('Architectural Fitness Functions — Gobernanza UX (WO-UX-GOV-000)', ()
       `Párrafos operativos (<p>) que exceden el presupuesto de ${MAX_OPERATIONAL_PARAGRAPH_WORDS} palabras (Regla 12.3 Estándar POS):\n${densityViolations.join('\n')}`
     ).toEqual([]);
   });
+
+  it('9. Geometría Contenida de Modales y Paridad Estricta 1:1 Stitch → Vue (Regla 13)', () => {
+    // 9.1 BaseModal.vue debe preservar sheet (max-w-md rounded-t-3xl) y dialog centrado (max-w-[340px]/max-w-md rounded-3xl)
+    const baseModalPath = path.join(FRONTEND_SRC, 'components', 'ui', 'BaseModal.vue');
+    const baseModalContent = fs.readFileSync(baseModalPath, 'utf8');
+    expect(baseModalContent).toContain("variant?: 'sheet' | 'dialog'");
+    expect(baseModalContent).toContain('mx-auto');
+    expect(baseModalContent).toContain('max-w-md');
+    expect(baseModalContent).toContain('max-w-[340px]');
+    expect(baseModalContent).toContain('backdrop-blur');
+    expect(baseModalContent).toContain('rounded-t-3xl');
+    expect(baseModalContent).toContain('rounded-3xl');
+
+    // 9.2 Ningún modal custom fuera de C8 supera el chasis móvil ni ignora la clase global .dark
+    const protectedC8 = new Set<string>([
+      ...manifest.routes.filter((r) => r.status === 'blindada').map((r) => r.view),
+      ...manifest.embeddedViews.filter((e) => e.status === 'blindada').map((e) => e.view),
+    ]);
+    const forbiddenWideClasses = /\bmax-w-(?:lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|screen)\b/;
+    const geometryViolations: string[] = [];
+    const darkMediaViolations: string[] = [];
+
+    const vueFiles = walkFiles(FRONTEND_SRC, ['.vue']).filter((absPath) => !isTestFile(toRepoRelative(absPath)));
+    for (const absPath of vueFiles) {
+      const rel = toRepoRelative(absPath);
+      const raw = fs.readFileSync(absPath, 'utf8');
+
+      if (/prefers-color-scheme\s*:\s*dark/i.test(raw)) {
+        darkMediaViolations.push(rel);
+      }
+
+      if (protectedC8.has(rel) || rel.includes('/views/auth/') || rel === 'frontend/src/components/BottomNav.vue') {
+        continue;
+      }
+
+      const isModalComponent =
+        path.basename(absPath).includes('Modal') ||
+        rel.endsWith('ConflictResolver.vue') ||
+        rel.endsWith('LegalComplianceGate.vue');
+
+      if (!isModalComponent) continue;
+
+      if (forbiddenWideClasses.test(raw)) {
+        geometryViolations.push(
+          `${rel}: clase de ancho prohibida en modal (${raw.match(forbiddenWideClasses)?.[0]})`
+        );
+      }
+
+      const usesBaseModal = raw.includes('BaseModal');
+      const hasContainedMaxWidth =
+        /(?:^|\s|["'`])max-w-(?:xs|sm|md|\[\d+px\])(?=\s|["'`]|$)/.test(raw) ||
+        /max-width:\s*(?:3[0-9]{2}|4[0-4][0-9])px/.test(raw);
+
+      if (!usesBaseModal && !hasContainedMaxWidth) {
+        geometryViolations.push(`${rel}: modal custom sin restricción de ancho contenida (max-w-md / max-w-[340px])`);
+      }
+    }
+
+    expect(
+      geometryViolations,
+      `Violaciones de Geometría Contenida de Modales (Regla 13):\n${geometryViolations.join('\n')}`
+    ).toEqual([]);
+
+    expect(
+      darkMediaViolations,
+      `Componentes que usan @media (prefers-color-scheme: dark) en lugar del motor global .dark:\n${darkMediaViolations.join('\n')}`
+    ).toEqual([]);
+
+    // 9.3 Paridad 1:1 en superficies validadas en Stitch (C3): cero <select> nativos y cero acciones duplicadas
+    const stitchValidatedC3 = [
+      'frontend/src/views/InventoryView.vue',
+      'frontend/src/views/StockEntryView.vue',
+      'frontend/src/views/InventoryCountView.vue',
+      'frontend/src/components/ProductFormModal.vue',
+      'frontend/src/components/inventory/ProductBatchesTab.vue',
+      'frontend/src/components/inventory/ProductKardexTab.vue',
+    ];
+    const nativeSelectViolations: string[] = [];
+    for (const rel of stitchValidatedC3) {
+      const raw = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      const { template } = extractCodeWithoutComments(rel, raw);
+      if (/<select\b/i.test(template)) {
+        nativeSelectViolations.push(rel);
+      }
+    }
+    expect(
+      nativeSelectViolations,
+      `<select> nativo prohibido en superficies validadas en Stitch (usar BaseDropdown / listbox custom): ${nativeSelectViolations.join(', ')}`
+    ).toEqual([]);
+
+    const productFormRaw = fs.readFileSync(
+      path.join(REPO_ROOT, 'frontend/src/components/ProductFormModal.vue'),
+      'utf8'
+    );
+    expect(productFormRaw).not.toContain('ficha-delete-product-btn');
+    expect(productFormRaw).not.toContain('Archivar producto');
+  });
 });

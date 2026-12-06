@@ -188,7 +188,7 @@ describe('FASE 3 · OLA 5 — Inventario canManageInventory, Salidas $0, Reembol
     expect(resTooLow.success).toBe(false);
   });
 
-  it('CHK-503 & CHK-504 (Enmienda UX-ADR-004): DashboardView oculta Inventariado Físico sin canManageInventory y lo habilita cuando tiene permiso', async () => {
+  it('CHK-503 & CHK-504: DashboardView no duplica acceso a Inventariado Físico (vive únicamente en Inventario > Acciones)', async () => {
     const authStore = useAuthStore();
     setEmpSession(authStore, { canManageInventory: false }, 'Cajero Estándar', 'emp-basic');
 
@@ -205,13 +205,11 @@ describe('FASE 3 · OLA 5 — Inventario canManageInventory, Salidas $0, Reembol
 
     expect(wrapper.find('[data-testid="dashboard-inventory-count-btn"]').exists()).toBe(false);
 
-    // Ahora empleado con canManageInventory sí ve acceso a Inventariado Físico (/inventory-count)
+    // Incluso con canManageInventory, Inventariado no se duplica en DashboardView (su hogar único es /inventory)
     setEmpSession(authStore, { canManageInventory: true }, 'Bodeguero', 'emp-inv');
     await flushPromises();
 
-    const btn = wrapper.find('[data-testid="dashboard-inventory-count-btn"]');
-    expect(btn.exists()).toBe(true);
-    expect(btn.text()).toContain('Inventariado Físico');
+    expect(wrapper.find('[data-testid="dashboard-inventory-count-btn"]').exists()).toBe(false);
   });
 
   it('CHK-505 & CHK-506: StockEntryView solo admite Compra/Reposición sin CxP y ProductFormModal habilita Costo para canManageInventory', async () => {

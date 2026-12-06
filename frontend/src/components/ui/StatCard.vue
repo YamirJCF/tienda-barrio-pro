@@ -72,7 +72,7 @@ const iconComponent = computed(() => {
 
 <template>
   <div
-    class="flex flex-col justify-between gap-3 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-surface-dark p-4 shadow-sm"
+    class="flex flex-col justify-between gap-3 rounded-2xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] p-4 shadow-sm"
   >
     <!-- Icon (Squircle) -->
     <div
@@ -85,15 +85,15 @@ const iconComponent = computed(() => {
     <!-- Content -->
     <div>
       <p
-        class="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-widest"
+        class="text-[#6e7977] dark:text-[#94a3b8] text-[10px] font-bold uppercase tracking-widest"
       >
         {{ title }}
       </p>
-      <h3 class="text-xl font-bold text-slate-900 dark:text-white mt-1">{{ value }}</h3>
+      <h3 class="text-xl font-bold text-[#1c1c13] dark:text-[#e2e8f0] mt-1 tabular-money">{{ value }}</h3>
       <p
         v-if="subtitle"
         class="text-xs mt-1 font-medium"
-        :class="subtitleColor === 'red' ? 'text-red-500' : 'text-slate-400'"
+        :class="subtitleColor === 'red' ? 'text-[#ba1a1a] dark:text-red-400' : 'text-[#6e7977] dark:text-[#94a3b8]'"
       >
         {{ subtitle }}
       </p>

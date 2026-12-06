@@ -395,7 +395,7 @@ onUnmounted(() => {
         </p>
         <button 
           @click="setPause(false)"
-          class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-lg shadow-lg shadow-blue-600/30 transition-all active:scale-95"
+          class="w-full py-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold text-lg shadow-lg shadow-primary/30 transition-all active:scale-95"
         >
           REANUDAR TURNO
         </button>
@@ -534,9 +534,9 @@ onUnmounted(() => {
       <!-- Total Summary Bar (Flow Layout - No Overlap) -->
       <div
         data-testid="pos-total-bar"
-        class="shrink-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-t border-gray-200 dark:border-gray-700 px-4 py-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10 flex items-center justify-between">
-        <span class="text-gray-500 dark:text-gray-400 text-xs font-bold tracking-widest uppercase">Total a Pagar</span>
-        <div class="text-2xl font-black text-blue-900 dark:text-accent-green tracking-tight tabular-nums">
+        class="shrink-0 bg-white/95 dark:bg-[#1e232a]/95 backdrop-blur-sm border-t border-[#e6e3d3] dark:border-[#333c48] px-4 py-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10 flex items-center justify-between">
+        <span class="text-[#6e7977] dark:text-[#94a3b8] text-xs font-bold tracking-widest uppercase">Total a Pagar</span>
+        <div class="text-2xl font-black text-[#0f766e] dark:text-[#14b8a6] tracking-tight tabular-nums">
           {{ formattedTotal }}
         </div>
       </div>
@@ -544,7 +544,7 @@ onUnmounted(() => {
 
     <!-- ZONA INFERIOR: COMANDOS (Collapsible Keypad) -->
     <section
-      class="bg-surface-light dark:bg-gray-900 shadow-[0_-5px_15px_rgba(0,0,0,0.08)] z-20 rounded-t-3xl relative pb-safe shrink-0">
+      class="bg-surface-light dark:bg-[#12161a] shadow-[0_-5px_15px_rgba(0,0,0,0.08)] z-20 rounded-t-3xl relative pb-safe shrink-0">
       <!-- Interactive Handle / PLU Display -->
       <button
         type="button"

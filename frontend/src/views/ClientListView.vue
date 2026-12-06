@@ -411,7 +411,7 @@ const handleClientSaved = async (client: { id: string }, action: 'create' | 'upd
         type="button"
         aria-label="Nuevo cliente"
         @click="openNewClient"
-        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg hover:bg-blue-600 transition-all active:scale-90 cursor-pointer"
+        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg hover:bg-primary-dark transition-all active:scale-90 cursor-pointer"
       >
         <Plus :size="32" :stroke-width="1.5" />
       </button>

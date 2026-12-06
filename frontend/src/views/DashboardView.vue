@@ -146,7 +146,7 @@ const navigateToNotifications = () => {
 </script>
 
 <template>
-  <div class="pb-24 bg-gray-50 dark:bg-background-dark min-h-screen">
+  <div class="pb-24 bg-background-light dark:bg-background-dark min-h-screen">
     <header
       class="sticky top-0 z-30 bg-white dark:bg-surface-dark px-4 py-3 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between"
     >
@@ -262,7 +262,7 @@ const navigateToNotifications = () => {
           </div>
           <button
             @click="navigateTo('/inventory')"
-            class="self-start rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm flex items-center gap-1 transition-colors"
+            class="self-start rounded-lg bg-primary hover:bg-primary-dark px-4 py-2 text-xs font-semibold text-white shadow-sm flex items-center gap-1 transition-colors"
           >
             Ir al Inventario
             <MoveRight :size="16" />
@@ -351,7 +351,7 @@ const navigateToNotifications = () => {
         >
           <button
             @click="navigateTo('/employees')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
@@ -368,7 +368,7 @@ const navigateToNotifications = () => {
 
           <button
             @click="navigateTo('/admin')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
@@ -396,7 +396,7 @@ const navigateToNotifications = () => {
           <!-- Vender -->
           <button
             @click="navigateTo('/pos')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
@@ -414,7 +414,7 @@ const navigateToNotifications = () => {
           <!-- Mis Movimientos del Turno Actual (CHK-308) -->
           <button
             @click="navigateTo('/cash-control?tab=movements')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
@@ -433,7 +433,7 @@ const navigateToNotifications = () => {
           <button
             v-if="authStore.canManageInventory"
             @click="navigateTo('/inventory')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
@@ -447,32 +447,12 @@ const navigateToNotifications = () => {
             </div>
             <ChevronRight :size="20" class="text-slate-400" />
           </button>
-             
-          <!-- Inventariado Físico (Solo con canManageInventory / Admin, UX-ADR-004) -->
-          <button
-            v-if="authStore.canManageInventory"
-            @click="navigateTo('/inventory-count')"
-            data-testid="dashboard-inventory-count-btn"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400"
-              >
-                <ClipboardCheck :size="20" />
-              </div>
-              <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                >Inventariado Físico</span
-              >
-            </div>
-            <ChevronRight :size="20" class="text-slate-400" />
-          </button>
 
           <!-- Clientes (Solo si tiene canFiar) -->
           <button
             v-if="authStore.canFiar"
             @click="navigateTo('/clients')"
-            class="flex w-full items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 text-left transition-colors"
+            class="flex w-full items-center justify-between p-4 hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a]/70 text-left transition-colors"
           >
             <div class="flex items-center gap-3">
               <div

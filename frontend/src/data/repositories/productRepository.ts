@@ -305,6 +305,7 @@ export interface ProductRepository extends EntityRepository<Product> {
         minStock?: number;
         plu?: string;
         category?: string;
+        brand?: string;
         expectedOldCost?: number;
     }): Promise<{ success: boolean; data?: any; error?: string; code?: string }>;
 }
@@ -1086,6 +1087,7 @@ export const productRepository: ProductRepository = {
         minStock?: number;
         plu?: string;
         category?: string;
+        brand?: string;
         expectedOldCost?: number;
     }): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
         const isOnline = isSupabaseConfigured() && navigator.onLine;
@@ -1106,7 +1108,8 @@ export const productRepository: ProductRepository = {
             p_min_stock: params.minStock !== undefined ? params.minStock : 0,
             p_plu: params.plu || null,
             p_category: params.category || null,
-            p_expected_old_cost: params.expectedOldCost !== undefined ? params.expectedOldCost : null
+            p_expected_old_cost: params.expectedOldCost !== undefined ? params.expectedOldCost : null,
+            p_brand: params.brand !== undefined ? (params.brand.trim() || null) : null
         });
 
         if (error) {
@@ -1126,8 +1129,9 @@ export const productRepository: ProductRepository = {
                         price: new Decimal(params.price),
                         cost: params.cost !== undefined ? new Decimal(params.cost) : existing.cost,
                         minStock: params.minStock !== undefined ? params.minStock : existing.minStock,
-                        plu: params.plu || existing.plu,
-                        category: params.category || existing.category,
+                        plu: params.plu !== undefined ? (params.plu.trim() || undefined) : existing.plu,
+                        category: params.category !== undefined ? (params.category.trim() || undefined) : existing.category,
+                        brand: params.brand !== undefined ? (params.brand.trim() || undefined) : existing.brand,
                         updatedAt: new Date().toISOString()
                     });
                 }

@@ -174,51 +174,50 @@ watch(
     <Transition name="modal">
       <div
         v-if="modelValue"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
         @click.self="close"
       >
         <!-- Modal Container -->
         <div
-          class="w-full max-w-md mx-auto bg-white dark:bg-[#1A202C] rounded-t-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden animate-slide-up"
+          class="w-full max-w-md mx-auto bg-[#fdf9e9] dark:bg-[#12161a] border-t border-x border-[#e6e3d3] dark:border-[#333c48] rounded-t-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden animate-slide-up"
         >
           <!-- Handle & Header -->
-          <div class="flex-none pt-3 px-6 pb-2 bg-white dark:bg-[#1A202C]">
+          <div class="flex-none pt-3 px-6 pb-2 bg-[#fdf9e9] dark:bg-[#12161a]">
             <!-- Drag Handle -->
-            <div class="w-full flex justify-center mb-4">
+            <div class="w-full flex justify-center mb-3 cursor-pointer" @click="close">
               <div
-                class="h-1.5 w-12 rounded-full bg-gray-300 dark:bg-gray-600"
-                @click="close"
+                class="h-1 w-10 rounded-full bg-[#dedacb] dark:bg-[#333c48]"
               ></div>
             </div>
             <!-- Title Row -->
             <div class="flex justify-between items-center">
-              <h2 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
+              <h2 class="text-lg font-bold text-[#1c1c13] dark:text-[#e2e8f0] tracking-tight">
                 {{ modalTitle }}
               </h2>
               <button
                 @click="close"
-                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors p-2 -mr-2 rounded-full"
+                class="text-[#6e7977] hover:text-[#1c1c13] dark:text-[#94a3b8] dark:hover:text-[#e2e8f0] hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors p-2 -mr-2 rounded-full"
               >
                 <X :size="24" />
               </button>
             </div>
-            <div class="h-[1px] w-full bg-gray-100 dark:bg-gray-700 mt-4"></div>
+            <div class="h-[1px] w-full bg-[#e6e3d3] dark:bg-[#29303a] mt-3"></div>
           </div>
 
           <!-- Scrollable Form Content -->
           <div class="flex-1 overflow-y-auto px-6 py-4 space-y-5">
             <!-- Field 1: Name -->
             <div class="flex flex-col gap-2">
-              <label class="text-gray-700 dark:text-gray-300 text-sm font-semibold leading-normal">
+              <label class="text-[#1c1c13] dark:text-[#e2e8f0] text-sm font-semibold leading-normal">
                 Nombre Completo
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#6e7977] dark:text-[#94a3b8]">
                   <User :size="20" />
                 </span>
                 <input
                   v-model="formData.name"
-                  class="form-input flex w-full rounded-xl text-gray-900 dark:text-white border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-11 pr-4 text-base font-normal placeholder:text-gray-400 transition-all"
+                  class="form-input flex w-full rounded-xl text-[#1c1c13] dark:text-[#e2e8f0] border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-11 pr-4 text-base font-normal placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] transition-all"
                   placeholder="Ej. María Pérez"
                   type="text"
                 />
@@ -228,11 +227,11 @@ watch(
             <!-- Field 2: ID (Critical) -->
             <div class="flex flex-col gap-2">
               <label
-                class="text-gray-700 dark:text-gray-300 text-sm font-semibold leading-normal flex justify-between"
+                class="text-[#1c1c13] dark:text-[#e2e8f0] text-sm font-semibold leading-normal flex justify-between"
               >
                 <span>Número de Identificación (Cédula)</span>
                 <span
-                  class="text-xs font-normal text-primary bg-primary/10 px-2 py-0.5 rounded-full"
+                  class="text-xs font-semibold text-[#0f766e] dark:text-[#14b8a6] bg-[#e6f4f2] dark:bg-[#0f766e]/20 px-2 py-0.5 rounded-full"
                   >Requerido</span
                 >
               </label>
@@ -244,14 +243,14 @@ watch(
                 </span>
                 <input
                   v-model="formData.cc"
-                  class="form-input flex w-full rounded-xl text-gray-900 dark:text-white border-2 border-primary/30 dark:border-primary/40 bg-white dark:bg-gray-800 focus:border-primary focus:ring-0 h-14 pl-11 pr-4 text-lg font-medium placeholder:text-gray-400 shadow-sm transition-all"
+                  class="form-input flex w-full rounded-xl text-[#1c1c13] dark:text-[#e2e8f0] border-2 border-primary/30 dark:border-primary-light/40 bg-white dark:bg-[#1e232a] focus:border-primary focus:ring-0 h-14 pl-11 pr-4 text-lg font-medium font-mono tabular-nums placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] shadow-sm transition-all"
                   inputmode="numeric"
                   pattern="[0-9]*"
                   placeholder="Ej. 1020304050"
                   type="tel"
                   :disabled="isEdit"
                 />
-                <p class="text-xs text-gray-500 mt-1.5 ml-1">
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] mt-1.5 ml-1">
                   Único identificador válido para deudas.
                 </p>
               </div>
@@ -259,16 +258,16 @@ watch(
 
             <!-- Field 3: Phone -->
             <div class="flex flex-col gap-2">
-              <label class="text-gray-700 dark:text-gray-300 text-sm font-semibold leading-normal">
-                Teléfono <span class="text-gray-400 font-normal">(Opcional)</span>
+              <label class="text-[#1c1c13] dark:text-[#e2e8f0] text-sm font-semibold leading-normal">
+                Teléfono <span class="text-[#6e7977] dark:text-[#94a3b8] font-normal">(Opcional)</span>
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#6e7977] dark:text-[#94a3b8]">
                   <Phone :size="20" />
                 </span>
                 <input
                   v-model="formData.phone"
-                  class="form-input flex w-full rounded-xl text-gray-900 dark:text-white border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-11 pr-4 text-base font-normal placeholder:text-gray-400 transition-all"
+                  class="form-input flex w-full rounded-xl text-[#1c1c13] dark:text-[#e2e8f0] border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-11 pr-4 text-base font-normal font-mono tabular-nums placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] transition-all"
                   placeholder="300 123 4567"
                   type="tel"
                 />
@@ -277,59 +276,60 @@ watch(
 
             <!-- Field 4: Credit Limit -->
             <div class="flex flex-col gap-2">
-              <label class="text-gray-700 dark:text-gray-300 text-sm font-semibold leading-normal">
+              <label class="text-[#1c1c13] dark:text-[#e2e8f0] text-sm font-semibold leading-normal">
                 Cupo Máximo
               </label>
               <div class="relative">
                 <span
-                  class="absolute left-4 top-1/2 -translate-y-1/2 text-green-600 dark:text-green-400 font-bold text-lg"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 text-[#0f766e] dark:text-[#14b8a6] font-bold text-lg"
                 >
                   $
                 </span>
                 <input
                   v-model="formData.creditLimit"
-                  class="form-input flex w-full rounded-xl text-gray-900 dark:text-white border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-10 pr-4 text-base font-normal placeholder:text-gray-400 transition-all"
+                  class="form-input flex w-full rounded-xl text-[#1c1c13] dark:text-[#e2e8f0] border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] focus:border-primary focus:ring-1 focus:ring-primary h-12 pl-10 pr-4 text-base font-normal font-mono tabular-nums placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] transition-all"
                   placeholder="0"
                   type="number"
+                  inputmode="decimal"
                 />
                 <div
-                  class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 text-[#6e7977] dark:text-[#94a3b8] pointer-events-none"
                 >
                   <Banknote :size="20" />
                 </div>
               </div>
-              <p class="text-xs text-gray-500 ml-1">Límite de crédito permitido para fiar.</p>
+              <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] ml-1">Límite de crédito permitido para fiar.</p>
             </div>
 
             <div
               v-if="errorMessage"
               role="alert"
-              class="p-3 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-xs sm:text-sm text-red-700 dark:text-red-200 font-medium"
+              class="p-3 rounded-xl bg-[#ffdad6]/60 dark:bg-red-900/30 border border-[#ba1a1a]/30 dark:border-red-800 text-xs sm:text-sm text-[#ba1a1a] dark:text-red-200 font-medium"
             >
               {{ errorMessage }}
             </div>
 
-            <div class="h-4"></div>
+            <div class="h-2"></div>
           </div>
 
           <!-- Footer / Action Bar -->
           <div
-            class="flex-none p-6 bg-white dark:bg-[#1A202C] border-t border-gray-100 dark:border-gray-700"
+            class="flex-none px-6 py-4 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#29303a]"
           >
-            <div class="flex gap-4">
+            <div class="flex justify-end gap-2.5">
               <button
                 @click="close"
-                class="flex-1 h-12 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-semibold text-base hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors focus:outline-none"
+                class="px-4 h-11 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-[#e2e8f0] font-semibold text-sm hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors focus:outline-none"
               >
                 Cancelar
               </button>
               <button
                 @click="save"
                 :disabled="!isValid || isSubmitting"
-                class="flex-[2] h-12 rounded-xl bg-primary hover:bg-blue-700 text-white font-semibold text-base shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 transition-all active:scale-[0.98] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                class="px-5 h-11 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                <Save v-else :size="20" />
+                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <Save v-else :size="18" />
                 {{ isSubmitting ? 'Guardando...' : 'Guardar Cliente' }}
               </button>
             </div>

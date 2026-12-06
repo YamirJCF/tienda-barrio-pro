@@ -289,6 +289,11 @@ export const useInventoryStore = defineStore(
       const expectedOldCost = snapshot?.expectedOldCost ?? (current.cost ? current.cost.toNumber() : undefined);
 
       try {
+        const normalizedBrand =
+          updates.brand !== undefined
+            ? (updates.brand ? updates.brand.trim() : '')
+            : (current.brand ?? '');
+
         const result = await productRepository.updateCatalog({
           id,
           name: (updates.name ?? current.name).trim(),
@@ -297,8 +302,9 @@ export const useInventoryStore = defineStore(
           expectedName,
           cost: updates.cost ? updates.cost.toNumber() : (current.cost ? current.cost.toNumber() : undefined),
           minStock: updates.minStock !== undefined ? updates.minStock : current.minStock,
-          plu: updates.plu !== undefined ? (updates.plu ? updates.plu.trim() : undefined) : current.plu,
-          category: updates.category !== undefined ? (updates.category ? updates.category.trim() : undefined) : current.category,
+          plu: updates.plu !== undefined ? (updates.plu ? updates.plu.trim() : '') : current.plu,
+          category: updates.category !== undefined ? (updates.category ? updates.category.trim() : '') : current.category,
+          brand: normalizedBrand,
           expectedOldCost
         });
 
@@ -312,6 +318,7 @@ export const useInventoryStore = defineStore(
             minStock: updates.minStock !== undefined ? updates.minStock : current.minStock,
             plu: updates.plu !== undefined ? (updates.plu ? updates.plu.trim() : undefined) : current.plu,
             category: updates.category !== undefined ? (updates.category ? updates.category.trim() : undefined) : current.category,
+            brand: normalizedBrand || undefined,
             updatedAt: new Date().toISOString()
           });
           products.value[index] = merged;

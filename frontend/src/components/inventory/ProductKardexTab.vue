@@ -1,9 +1,9 @@
 <template>
   <div class="space-y-4">
     <!-- Controls Bar -->
-    <div class="space-y-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+    <div class="space-y-3 pb-2 border-b border-[#e6e3d3] dark:border-[#29303a]">
       <div class="flex items-center justify-between gap-2">
-        <div class="inline-flex p-1 bg-background-light dark:bg-background-dark rounded-full border border-slate-200 dark:border-slate-800">
+        <div class="inline-flex p-1 bg-[#f2eede] dark:bg-[#1e232a] rounded-full border border-[#e6e3d3] dark:border-[#333c48]">
           <button
             v-for="preset in datePresets"
             :key="preset.value"
@@ -11,8 +11,8 @@
             @click="datePreset = preset.value"
             class="px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95"
             :class="datePreset === preset.value
-              ? 'bg-primary text-white shadow-sm font-bold'
-              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+              ? 'bg-[#0f766e] text-white shadow-sm font-bold'
+              : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white'"
           >
             {{ preset.label }}
           </button>
@@ -21,16 +21,11 @@
 
       <!-- Actor Filter -->
       <div class="flex items-center gap-2">
-        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Responsable:</label>
-        <select
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8] shrink-0">Responsable:</span>
+        <BaseDropdown
           v-model="selectedActorFilter"
-          class="flex-1 h-8 px-2.5 rounded-lg text-xs font-medium bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:ring-primary focus:border-primary"
-        >
-          <option value="all">Todos los responsables</option>
-          <option v-for="actor in actorOptions" :key="actor.actorKey" :value="actor.actorKey">
-            {{ actor.actorName }} ({{ actor.actorRole === 'owner' || actor.actorRole === 'manager' ? 'Admin' : 'Empleado' }})
-          </option>
-        </select>
+          :options="actorDropdownOptions"
+        />
       </div>
 
       <!-- Movement Type Ribbon -->
@@ -42,8 +37,8 @@
           @click="selectedMovementType = type.value"
           class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer active:scale-95"
           :class="selectedMovementType === type.value
-            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm font-bold'
-            : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 hover:border-slate-400'"
+            ? 'bg-[#1c1c13] dark:bg-white text-white dark:text-[#12161a] shadow-sm font-bold'
+            : 'bg-white dark:bg-[#1e232a] text-[#3e4947] dark:text-[#94a3b8] border border-[#e6e3d3] dark:border-[#333c48] hover:border-[#0f766e]'"
         >
           {{ type.label }}
         </button>
@@ -54,31 +49,31 @@
     <BaseListSkeleton v-if="loading" :count="4" type="simple" />
 
     <!-- Error State (N3 persistente) -->
-    <div v-else-if="errorMessage" class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl p-4 text-center">
-      <p class="text-xs font-semibold text-red-600 dark:text-red-400 mb-1">Error al cargar historial</p>
-      <p class="text-xs text-slate-600 dark:text-slate-300 mb-3">{{ errorMessage }}</p>
+    <div v-else-if="errorMessage" class="bg-[#ffdad6]/50 dark:bg-red-950/40 border border-[#ba1a1a]/30 rounded-xl p-4 text-center">
+      <p class="text-xs font-semibold text-[#ba1a1a] dark:text-red-400 mb-1">Error al cargar historial</p>
+      <p class="text-xs text-[#3e4947] dark:text-slate-300 mb-3">{{ errorMessage }}</p>
       <BaseButton type="button" variant="danger" size="sm" @click="loadHistory">
         Reintentar
       </BaseButton>
     </div>
 
     <!-- Empty State -->
-    <div v-else-if="movements.length === 0" class="text-center py-8 bg-background-light dark:bg-background-dark rounded-xl border border-slate-200 dark:border-slate-800">
-      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+    <div v-else-if="movements.length === 0" class="text-center py-8 bg-white dark:bg-[#1e232a] rounded-xl border border-[#e6e3d3] dark:border-[#333c48]">
+      <div class="w-12 h-12 rounded-2xl bg-[#f2eede] dark:bg-[#29303a] text-[#6e7977] flex items-center justify-center mx-auto mb-3">
         <History :size="24" :stroke-width="1.5" />
       </div>
-      <p class="text-sm font-semibold text-slate-800 dark:text-white">Sin movimientos</p>
+      <p class="text-sm font-semibold text-[#1c1c13] dark:text-white">Sin movimientos</p>
     </div>
 
     <!-- History List -->
     <div v-else class="space-y-2.5">
-      <div class="flex justify-between items-center text-xs text-slate-400 px-1">
+      <div class="flex justify-between items-center text-xs text-[#6e7977] dark:text-[#94a3b8] px-1">
         <span class="font-medium font-mono tabular-nums">Mostrando {{ movements.length }} movimientos</span>
       </div>
       <div
         v-for="move in movements"
         :key="move.id"
-        class="bg-surface-light dark:bg-surface-dark rounded-xl p-3.5 border border-slate-200 dark:border-slate-800 items-start gap-3 flex transition-all"
+        class="bg-white dark:bg-[#1e232a] rounded-xl p-3.5 border border-[#e6e3d3] dark:border-[#333c48] items-start gap-3 flex transition-all"
       >
         <div class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center" :class="getTypeBgColor(move.type)">
           <component :is="getTypeLucideIcon(move.type)" :size="16" :stroke-width="2.2" :class="getTypeIconColor(move.type)" />
@@ -169,11 +164,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useInventoryStore } from '../../stores/inventory';
 import { useAuthStore } from '../../stores/auth';
 import { useNotifications } from '../../composables/useNotifications';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseDropdown, { type DropdownOption } from '../ui/BaseDropdown.vue';
 import BaseListSkeleton from '../ui/BaseListSkeleton.vue';
 import {
   productRepository,
@@ -212,6 +208,14 @@ const loading = ref(false);
 const errorMessage = ref<string | null>(null);
 const movements = ref<InventoryMovementHistory[]>([]);
 const actorOptions = ref<KardexActorOption[]>([]);
+
+const actorDropdownOptions = computed<DropdownOption[]>(() => [
+  { value: 'all', label: 'Todos los responsables' },
+  ...actorOptions.value.map((actor) => ({
+    value: actor.actorKey,
+    label: `${actor.actorName} (${actor.actorRole === 'owner' || actor.actorRole === 'manager' ? 'Admin' : 'Empleado'})`,
+  })),
+]);
 
 const selectedMovementType = ref('all');
 const selectedActorFilter = ref('all');

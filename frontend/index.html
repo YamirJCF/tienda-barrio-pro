@@ -1,16 +1,35 @@
 <!DOCTYPE html>
-<html lang="es" class="light">
+<html lang="es">
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="TiendaPro" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fdf9e9">
   <title>Tienda de Barrio</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('tienda-preferences');
+        var prefs = raw ? JSON.parse(raw) : null;
+        var hasManual = prefs && (prefs.themeMode === 'light' || prefs.themeMode === 'dark');
+        var isDark = hasManual
+          ? prefs.themeMode === 'dark'
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.classList.toggle('dark', !!isDark);
+        root.classList.toggle('light', !isDark);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#12161a' : '#fdf9e9');
+      } catch (e) {}
+    })();
+  </script>
   <!-- Fonts: Work Sans (Display/Body) + JetBrains Mono (Tabular Money/Data) -->
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700;800;900&display=swap"
@@ -34,7 +53,7 @@
 
 </head>
 
-<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-white antialiased">
+<body class="bg-background-light dark:bg-background-dark text-[#1c1c13] dark:text-[#e2e8f0] antialiased">
   <div id="app"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -141,3 +141,14 @@ Toda modificación o adición en la interfaz, rutas, modales globales o alertas 
   - Estados vacíos y alertas `N1`/`N3`: **máximo 1 oración directa** (`Causa + Acción`, máximo **25 palabras** estáticas por `<p>`).
 - **Arquitectura Invisible:** Las reglas internas del servidor (`FIFO`, `P&L`, `OPEX`, `SQL`, `RPC`, `Kardex`, *"el servidor calcula/valida"*) gobiernan el código, **nunca** se narran en `<template>` al usuario (auditado automáticamente en `ux-fitness.spec.ts`).
 
+## 13. Fidelidad Estricta 1:1 Stitch → Vue y Geometría Contenida de Modales
+
+Toda pantalla o modal aprobado en Stitch (`projects/2378715863058578270`) constituye un **contrato visual y funcional exacto**, nunca una referencia aproximada sujeta a criterio del agente (auditado mecánicamente en `ux-fitness.spec.ts` #9):
+
+1. **Cero Interpretación Libre (`+0 / -0` Controles):** Antes de codificar en Vue una pantalla validada en Stitch, es obligatorio descargar e inspeccionar su HTML real. Queda **terminantemente prohibido** agregar botones/secciones que no existan en Stitch, duplicar dentro de un modal una acción que ya vive en la tarjeta de la lista (ej. `Eliminar`), cambiar el orden/alineación de acciones del footer o sustituir dropdowns estilizados por `<select>` nativos del sistema operativo.
+2. **Geometría Contenida Obligatoria en Todos los Modales (`BaseModal.vue` y custom):**
+   - **Sheet (`variant="sheet"` — Formularios, Fichas y Subflujos):** Siempre acotado al chasis móvil centrado `w-full max-w-md mx-auto rounded-t-3xl` sobre backdrop con `backdrop-blur`, fondo `#fdf9e9` (`dark:#12161a`) y borde `#e6e3d3` (`dark:#333c48`). Prohibido renderizar modales a `100vw` sin restricción `max-w-md` o usar `max-w-lg/xl/2xl...`.
+   - **Dialog (`variant="dialog"` — Confirmaciones, Eliminaciones y Alertas Puntuales):** Siempre centrado vertical y horizontalmente (`items-center justify-center p-4`), ancho `max-w-[340px]` (`dialogSize="sm"`) o `max-w-md` (`dialogSize="md"` únicamente cuando porta un Read Model), `rounded-3xl`, superficie `#ffffff` (`dark:#1e232a`). Prohibido abrir una ficha `sheet` detrás para montar encima un diálogo de confirmación.
+3. **Gobierno Único del Modo Oscuro (`.dark`):** Prohibido usar `@media (prefers-color-scheme: dark)` en componentes `.vue`. Todo componente obedece exclusivamente al motor global de tema (`Mostrador Cálido` Claro/Oscuro) mediante la clase `.dark` en `<html>`.
+
+

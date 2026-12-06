@@ -1,27 +1,56 @@
 <template>
   <div class="space-y-4">
-    <!-- Summary Header + CTA Merma / Salida -->
-    <div class="bg-background-light dark:bg-background-dark p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3">
-      <div>
-        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stock Total</p>
-        <p class="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-white">
-          {{ formatQuantity(totalStock) }} {{ product.measurementUnit || 'un' }}
-        </p>
+    <!-- 3 Tarjetas KPI Compactas (Mostrador Cálido + Modo Oscuro) -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="bg-white dark:bg-[#1e232a] rounded-xl p-2.5 border border-[#e6e3d3] dark:border-[#333c48] shadow-sm text-center">
+        <span class="block text-[10px] uppercase font-bold text-[#6e7977] dark:text-[#94a3b8] tracking-wider">Stock Total</span>
+        <span class="font-mono tabular-nums text-base font-bold text-[#1c1c13] dark:text-white">
+          {{ formatQuantity(totalStock) }}
+          <span class="text-xs font-sans font-normal text-[#6e7977] dark:text-[#94a3b8]">{{ product.measurementUnit || 'un' }}</span>
+        </span>
+      </div>
+      <div class="bg-white dark:bg-[#1e232a] rounded-xl p-2.5 border border-[#e6e3d3] dark:border-[#333c48] shadow-sm text-center">
+        <span class="block text-[10px] uppercase font-bold text-[#6e7977] dark:text-[#94a3b8] tracking-wider">Capas Activas</span>
+        <span class="font-mono tabular-nums text-base font-bold text-[#0f766e] dark:text-[#14b8a6]">
+          {{ activeBatchesCount }}
+          <span class="text-xs font-sans font-normal text-[#6e7977] dark:text-[#94a3b8]">{{ activeBatchesCount === 1 ? 'lote' : 'lotes' }}</span>
+        </span>
+      </div>
+      <div class="bg-white dark:bg-[#1e232a] rounded-xl p-2.5 border border-[#e6e3d3] dark:border-[#333c48] shadow-sm text-center">
+        <span class="block text-[10px] uppercase font-bold text-[#6e7977] dark:text-[#94a3b8] tracking-wider">Costo Activo</span>
+        <span class="font-mono tabular-nums text-base font-bold text-[#1c1c13] dark:text-white">
+          {{ activeBatchUnitCost !== null ? formatWithSign(activeBatchUnitCost) : '—' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Fila de Filtros + Botón Registrar Salida -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <button
+          v-for="tab in statusFilters"
+          :key="tab.value"
+          type="button"
+          @click="batchFilter = tab.value"
+          class="px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 border"
+          :class="batchFilter === tab.value
+            ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+            : 'bg-white dark:bg-[#1e232a] text-[#6e7977] dark:text-[#94a3b8] border-[#e6e3d3] dark:border-[#333c48] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'"
+        >
+          {{ tab.label }}
+        </button>
       </div>
 
-      <BaseButton
+      <button
         v-if="hasActiveStock && canManageInventory"
         type="button"
-        variant="warning"
-        size="sm"
         @click="openExitModal"
         data-testid="open-batch-exit-btn"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#ffedd5] dark:bg-amber-950/50 text-[#9d4300] dark:text-amber-300 border border-[#fed7aa] dark:border-amber-800/60 hover:bg-[#fed7aa]/60 transition-all active:scale-95 cursor-pointer"
       >
-        <span class="flex items-center gap-1.5">
-          <PackageMinus :size="15" />
-          Registrar Salida
-        </span>
-      </BaseButton>
+        <PackageMinus :size="15" />
+        <span>Registrar salida</span>
+      </button>
     </div>
 
     <!-- Loading State -->
@@ -30,10 +59,10 @@
     <!-- Error State (N3 persistente, nunca fallo silencioso) -->
     <div
       v-else-if="batchStore.error"
-      class="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 rounded-xl p-4 text-center space-y-2"
+      class="bg-[#ffdad6]/50 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800/60 rounded-xl p-4 text-center space-y-2"
     >
-      <p class="text-xs font-bold text-red-700 dark:text-red-300">Error al cargar los lotes FIFO</p>
-      <p class="text-xs text-slate-600 dark:text-slate-300">{{ batchStore.error }}</p>
+      <p class="text-xs font-bold text-[#ba1a1a] dark:text-red-300">Error al cargar los lotes</p>
+      <p class="text-xs text-[#3e4947] dark:text-slate-300">{{ batchStore.error }}</p>
       <BaseButton type="button" variant="danger" size="sm" @click="loadBatches">
         Reintentar
       </BaseButton>
@@ -41,139 +70,181 @@
 
     <!-- Empty State -->
     <div
-      v-else-if="batchStore.batches.length === 0"
-      class="py-8 text-center text-slate-500 dark:text-slate-400 bg-background-light dark:bg-background-dark rounded-xl border border-slate-200 dark:border-slate-800"
+      v-else-if="filteredBatches.length === 0"
+      class="py-8 text-center text-[#6e7977] dark:text-[#94a3b8] bg-white dark:bg-[#1e232a] rounded-xl border border-[#e6e3d3] dark:border-[#333c48]"
     >
-      <Layers class="mx-auto mb-2 text-slate-400" :size="28" :stroke-width="1.5" />
-      <p class="text-sm font-medium">Sin lotes registrados para este producto</p>
+      <Layers class="mx-auto mb-2 text-[#6e7977] dark:text-[#94a3b8]" :size="28" :stroke-width="1.5" />
+      <p class="text-sm font-medium">Sin lotes para este filtro</p>
     </div>
 
-    <!-- Batches List / Table -->
-    <div v-else class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-surface-light dark:bg-surface-dark">
-      <table class="w-full text-sm text-left">
-        <thead class="text-[10px] uppercase tracking-wider bg-background-light dark:bg-background-dark text-slate-500 border-b border-slate-200 dark:border-slate-800">
-          <tr>
-            <th class="px-3 py-2.5">Ingreso / Vence</th>
-            <th class="px-3 py-2.5 text-right">Costo Unit.</th>
-            <th class="px-3 py-2.5 text-right">Precio Venta</th>
-            <th class="px-3 py-2.5 text-right">Saldo</th>
-            <th class="px-3 py-2.5 text-center">Estado</th>
-            <th class="px-3 py-2.5 text-center">Editar</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-          <tr
-            v-for="batch in batchStore.batches"
-            :key="batch.id"
-            class="transition-colors"
-            :class="Number(batch.quantity_remaining) > 0 ? 'bg-emerald-50/20 dark:bg-emerald-950/10' : 'opacity-70'"
+    <!-- Tarjetas Ergonómicas de Lote (Edición In-Situ) -->
+    <div v-else class="space-y-3">
+      <article
+        v-for="batch in filteredBatches"
+        :key="batch.id"
+        class="rounded-xl p-3.5 border transition-all flex flex-col gap-2.5"
+        :class="Number(batch.quantity_remaining) > 0
+          ? editingBatchId === batch.id && isEditPriceBelowCost
+            ? 'bg-white dark:bg-[#1e232a] border-2 border-[#ba1a1a] shadow-sm'
+            : 'bg-white dark:bg-[#1e232a] border-[#e6e3d3] dark:border-[#333c48] shadow-sm'
+          : 'bg-[#f2eede]/60 dark:bg-[#1e232a]/60 border-[#e6e3d3] dark:border-[#29303a] opacity-75'"
+      >
+        <!-- Cabecera de tarjeta: Badge de posición + Fecha -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span
+              v-if="getActiveOrder(batch.id) === 1"
+              class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#e6f4f2] dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] border border-[#0f766e]/20 shrink-0"
+            >
+              En despacho 1°
+            </span>
+            <span
+              v-else-if="getActiveOrder(batch.id) > 1"
+              class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#ffedd5] dark:bg-amber-950/50 text-[#9d4300] dark:text-amber-300 border border-[#f97316]/20 shrink-0"
+            >
+              En cola {{ getActiveOrder(batch.id) }}°
+            </span>
+            <span
+              v-else
+              class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#e6e3d3] dark:bg-[#29303a] text-[#6e7977] dark:text-[#94a3b8] shrink-0"
+            >
+              Consumido
+            </span>
+
+            <span class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+              {{ formatDate(batch.created_at) }}
+            </span>
+          </div>
+
+          <span
+            v-if="batch.expiration_date"
+            class="text-[11px] text-[#9d4300] dark:text-amber-300 font-mono tabular-nums shrink-0"
           >
-            <td class="px-3 py-2.5 text-xs text-slate-700 dark:text-slate-300">
-              <div class="font-medium">{{ formatDate(batch.created_at) }}</div>
-              <div v-if="batch.expiration_date" class="text-[11px] text-amber-700 dark:text-amber-300 font-mono tabular-nums">
-                Vence: {{ batch.expiration_date }}
-              </div>
-            </td>
+            Vence: {{ batch.expiration_date }}
+          </span>
+        </div>
 
-            <!-- Cost Unit -->
-            <td class="px-3 py-2.5 text-right font-mono tabular-nums">
-              <template v-if="editingBatchId === batch.id">
-                <input
-                  v-model.number="editForm.cost_unit"
-                  type="number"
-                  min="0"
-                  step="50"
-                  class="w-24 px-2 py-1 text-right text-xs font-mono tabular-nums border rounded-lg bg-background-light dark:bg-background-dark border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
-                />
-              </template>
-              <template v-else>
-                {{ formatWithSign(batch.cost_unit) }}
-              </template>
-            </td>
+        <!-- Métricas de Lote (Stock | Costo | P. Venta) -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#f2eede] dark:border-[#29303a]">
+          <div>
+            <span class="block text-[10px] text-[#6e7977] dark:text-[#94a3b8] font-medium">Stock</span>
+            <span class="font-mono tabular-nums text-xs font-bold" :class="Number(batch.quantity_remaining) > 0 ? 'text-[#1c1c13] dark:text-white' : 'text-[#6e7977]'">
+              {{ formatQuantity(batch.quantity_remaining) }}
+              <span class="font-normal text-[#6e7977] dark:text-[#94a3b8]">/ {{ formatQuantity(batch.quantity_initial) }}</span>
+            </span>
+          </div>
+          <div>
+            <span class="block text-[10px] text-[#6e7977] dark:text-[#94a3b8] font-medium">Costo</span>
+            <span class="font-mono tabular-nums text-xs font-semibold text-[#1c1c13] dark:text-white">
+              {{ formatWithSign(batch.cost_unit) }}
+            </span>
+          </div>
+          <div class="text-right">
+            <span class="block text-[10px] text-[#6e7977] dark:text-[#94a3b8] font-medium">P. Venta</span>
+            <span class="font-mono tabular-nums text-xs font-bold text-[#0f766e] dark:text-[#14b8a6]">
+              {{ formatWithSign(batch.sale_price) }}
+            </span>
+          </div>
+        </div>
 
-            <!-- Sale Price -->
-            <td class="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
-              <template v-if="editingBatchId === batch.id">
-                <input
-                  v-model.number="editForm.sale_price"
-                  type="number"
-                  min="1"
-                  step="50"
-                  class="w-24 px-2 py-1 text-right text-xs font-mono tabular-nums border rounded-lg bg-background-light dark:bg-background-dark border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
-                />
-              </template>
-              <template v-else>
-                {{ formatWithSign(batch.sale_price) }}
-              </template>
-            </td>
+        <!-- Botón Editar (solo lotes activos cuando NO se está editando) -->
+        <div
+          v-if="Number(batch.quantity_remaining) > 0 && canManageInventory && editingBatchId !== batch.id"
+          class="flex justify-end pt-1"
+        >
+          <button
+            type="button"
+            @click="startEdit(batch)"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f766e] dark:text-[#14b8a6] hover:bg-[#e6f4f2] dark:hover:bg-[#0f766e]/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+          >
+            <Pencil :size="13" />
+            <span>Editar</span>
+          </button>
+        </div>
 
-            <!-- Remaining / Initial -->
-            <td class="px-3 py-2.5 text-right font-mono tabular-nums">
-              <span class="font-bold" :class="Number(batch.quantity_remaining) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
-                {{ formatQuantity(batch.quantity_remaining) }}
-              </span>
-              <span class="text-slate-400 text-xs"> / {{ formatQuantity(batch.quantity_initial) }}</span>
-            </td>
-
-            <!-- Status -->
-            <td class="px-3 py-2.5 text-center">
-              <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide"
-                :class="Number(batch.quantity_remaining) > 0
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+        <!-- Edición In-Situ dentro de la misma tarjeta -->
+        <div
+          v-if="editingBatchId === batch.id"
+          class="pt-2.5 border-t border-[#e6e3d3] dark:border-[#333c48] space-y-3"
+        >
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-[#3e4947] dark:text-[#cbd5e1] mb-1">
+                Costo ($)
+              </label>
+              <input
+                v-model.number="editForm.cost_unit"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="50"
+                class="w-full h-10 px-3 rounded-xl text-sm font-mono tabular-nums font-semibold bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-white outline-none focus:border-[#0f766e]"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[11px] font-bold mb-1"
+                :class="isEditPriceBelowCost ? 'text-[#ba1a1a] dark:text-red-400' : 'text-[#3e4947] dark:text-[#cbd5e1]'"
               >
-                {{ Number(batch.quantity_remaining) > 0 ? 'Activo' : 'Agotado' }}
-              </span>
-            </td>
+                P. Venta ($)
+              </label>
+              <input
+                v-model.number="editForm.sale_price"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="50"
+                class="w-full h-10 px-3 rounded-xl text-sm font-mono tabular-nums font-bold outline-none"
+                :class="isEditPriceBelowCost
+                  ? 'bg-[#ffdad6]/30 dark:bg-red-950/40 border-2 border-[#ba1a1a] text-[#ba1a1a] dark:text-red-300'
+                  : 'bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] text-[#0f766e] dark:text-[#14b8a6] focus:border-[#0f766e]'"
+              />
+            </div>
+          </div>
 
-            <!-- Actions -->
-            <td class="px-3 py-2.5 text-center">
-              <div v-if="Number(batch.quantity_remaining) > 0 && canManageInventory" class="flex justify-center gap-1.5">
-                <template v-if="editingBatchId === batch.id">
-                  <button
-                    type="button"
-                    @click="saveEdit"
-                    :disabled="batchStore.isLoading"
-                    title="Guardar precios de lote"
-                    class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 disabled:opacity-50"
-                  >
-                    <Check :size="16" />
-                  </button>
-                  <button
-                    type="button"
-                    @click="cancelEdit"
-                    :disabled="batchStore.isLoading"
-                    title="Cancelar edición"
-                    class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-50"
-                  >
-                    <X :size="16" />
-                  </button>
-                </template>
-                <template v-else>
-                  <button
-                    type="button"
-                    @click="startEdit(batch)"
-                    title="Editar costo y precio de venta del lote"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <Pencil :size="15" />
-                  </button>
-                </template>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-if="editInlineError" class="px-3 py-2 text-xs text-red-600 dark:text-red-400 border-t border-red-200 dark:border-red-900/40 bg-red-50/70 dark:bg-red-950/30">
-        {{ editInlineError }}
-      </p>
+          <p
+            v-if="isEditPriceBelowCost"
+            class="px-3 py-2 rounded-lg bg-[#ffdad6]/50 dark:bg-red-950/40 border border-[#ba1a1a]/30 text-xs font-semibold text-[#ba1a1a] dark:text-red-300"
+          >
+            Precio menor al costo
+          </p>
+
+          <p
+            v-if="editInlineError"
+            class="px-3 py-2 rounded-lg bg-[#ffdad6]/50 dark:bg-red-950/40 border border-[#ba1a1a]/30 text-xs font-semibold text-[#ba1a1a] dark:text-red-300"
+          >
+            {{ editInlineError }}
+          </p>
+
+          <div class="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              @click="cancelEdit"
+              :disabled="batchStore.isLoading"
+              class="h-9 px-3.5 rounded-xl text-xs font-bold text-[#6e7977] dark:text-[#94a3b8] hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              @click="saveEdit"
+              :disabled="batchStore.isLoading"
+              class="h-9 px-4 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#005c55] text-white shadow-sm transition-all active:scale-95 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Check :size="14" />
+              <span>Guardar</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- Hoja Transaccional Arquetipo D: Salida por Lote -->
     <BaseModal
       v-model="showExitModal"
       :title="`Salida: ${product.name}`"
+      :show-close-button="true"
+      content-class="overflow-y-auto bg-[#fdf9e9] dark:bg-[#12161a]"
     >
       <div class="p-4 space-y-4">
         <!-- Selector de Lote en Estantería (oculto si <= 1 lote, visible si >= 2) -->
@@ -183,104 +254,98 @@
           :unit="product.measurementUnit"
         />
 
-        <!-- Tipo de Salida -->
+        <!-- Tipo de Salida (Custom Dropdown sin <select> nativo) -->
         <div class="space-y-1.5">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#3e4947] dark:text-[#cbd5e1] block">
             Motivo de Salida
           </label>
-          <select
+          <BaseDropdown
             v-model="exitForm.movementType"
-            class="w-full h-10 px-3 rounded-xl text-sm bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
-          >
-            <option value="merma">Merma / Daño</option>
-            <option value="consumo_negocio">Consumo del Negocio</option>
-            <option value="devolucion_proveedor">Devolución a Proveedor</option>
-          </select>
+            :options="exitTypeOptions"
+            class="w-full"
+          />
         </div>
 
         <!-- Proveedor (solo devolucion_proveedor) -->
         <div v-if="exitForm.movementType === 'devolucion_proveedor'" class="space-y-1.5">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#3e4947] dark:text-[#cbd5e1] block">
             Proveedor (Opcional)
           </label>
-          <select
+          <BaseDropdown
             v-model="exitForm.supplierId"
-            class="w-full h-10 px-3 rounded-xl text-sm bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
-          >
-            <option value="">-- Sin proveedor específico --</option>
-            <option v-for="sup in suppliersStore.suppliers" :key="sup.id" :value="sup.id">
-              {{ sup.name }}
-            </option>
-          </select>
+            :options="supplierOptions"
+            class="w-full"
+          />
         </div>
 
         <!-- Cantidad + N1 inline -->
         <div class="space-y-1.5">
           <div class="flex justify-between items-center">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <label class="text-xs font-bold uppercase tracking-wider text-[#3e4947] dark:text-[#cbd5e1]">
               Cantidad a Retirar ({{ product.measurementUnit || 'un' }})
             </label>
-            <span class="text-xs text-slate-400 font-mono tabular-nums">
+            <span class="text-xs text-[#6e7977] dark:text-[#94a3b8] font-mono tabular-nums">
               Máx. lote: {{ formatQuantity(selectedBatchRemaining) }}
             </span>
           </div>
           <input
             v-model.number="exitForm.quantity"
             type="number"
+            inputmode="decimal"
             min="0.01"
             :max="selectedBatchRemaining"
             step="any"
-            class="w-full h-10 px-3 rounded-xl text-sm font-mono tabular-nums bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
+            class="w-full h-10 px-3 rounded-xl text-sm font-mono tabular-nums bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-white outline-none focus:border-[#0f766e]"
           />
-          <p v-if="quantityInlineError" class="text-xs text-red-600 dark:text-red-400">
+          <p v-if="quantityInlineError" class="text-xs text-[#ba1a1a] dark:text-red-400">
             {{ quantityInlineError }}
           </p>
         </div>
 
         <!-- Motivo obligatorio >= 3 chars + N1 inline -->
         <div class="space-y-1.5">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-            Motivo Obligatorio (mín. 3 caracteres)
+          <label class="text-xs font-bold uppercase tracking-wider text-[#3e4947] dark:text-[#cbd5e1] block">
+            Motivo Obligatorio
           </label>
           <textarea
             v-model="exitForm.reason"
             rows="2"
             placeholder="Ej. Empaque averiado, producto vencido..."
-            class="w-full p-2.5 rounded-xl text-sm bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary resize-none"
+            class="w-full p-2.5 rounded-xl text-sm bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-white outline-none focus:border-[#0f766e] resize-none"
           />
-          <p v-if="reasonInlineError" class="text-xs text-red-600 dark:text-red-400">
+          <p v-if="reasonInlineError" class="text-xs text-[#ba1a1a] dark:text-red-400">
             {{ reasonInlineError }}
           </p>
         </div>
 
         <!-- Preview Antes -> Después -->
-        <div class="rounded-xl p-3 bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-          <span class="font-semibold text-slate-500">Stock lote:</span>
-          <div class="font-mono tabular-nums font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div class="rounded-xl p-3 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] flex items-center justify-between text-xs">
+          <span class="font-semibold text-[#6e7977] dark:text-[#94a3b8]">Stock lote:</span>
+          <div class="font-mono tabular-nums font-bold text-[#1c1c13] dark:text-white flex items-center gap-2">
             <span>{{ formatQuantity(selectedBatchRemaining) }} {{ product.measurementUnit || 'un' }}</span>
-            <ArrowRight :size="14" class="text-slate-400" />
-            <span :class="projectedAfterBatch < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">
+            <ArrowRight :size="14" class="text-[#6e7977]" />
+            <span :class="projectedAfterBatch < 0 ? 'text-[#ba1a1a] dark:text-red-400' : 'text-[#0f766e] dark:text-[#14b8a6]'">
               {{ formatQuantity(projectedAfterBatch) }} {{ product.measurementUnit || 'un' }}
             </span>
           </div>
         </div>
 
-        <!-- Error N3 explícito del servidor (no se cierra modal ni se oculta error) -->
+        <!-- Error N3 explícito del servidor -->
         <div
           v-if="exitSubmitError"
           data-testid="batch-exit-error-banner"
-          class="rounded-xl p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300"
+          class="rounded-xl p-3 bg-[#ffdad6]/60 dark:bg-red-950/40 border border-[#ba1a1a]/30 text-xs text-[#ba1a1a] dark:text-red-300"
         >
           {{ exitSubmitError }}
         </div>
       </div>
 
       <template #footer>
-        <div class="p-4 pt-0 flex gap-3">
+        <div class="p-4 flex gap-3 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#29303a]">
           <BaseButton
             type="button"
             variant="secondary"
-            class="flex-1"
+            class="flex-1 !rounded-xl"
             :disabled="isSubmittingExit"
             @click="showExitModal = false"
           >
@@ -289,7 +354,7 @@
           <BaseButton
             type="button"
             variant="danger"
-            class="flex-1"
+            class="flex-1 !rounded-xl !bg-[#ba1a1a] hover:!bg-[#93000a]"
             :disabled="!canConfirmExit || isSubmittingExit"
             :loading="isSubmittingExit"
             @click="confirmLogisticExit"
@@ -305,7 +370,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { Pencil, Check, X, Layers, PackageMinus, ArrowRight } from 'lucide-vue-next';
+import { Pencil, Check, Layers, PackageMinus, ArrowRight } from 'lucide-vue-next';
 import { useBatchStore, type InventoryBatch } from '../../stores/batches';
 import { useInventoryStore } from '../../stores/inventory';
 import { useAuthStore } from '../../stores/auth';
@@ -316,6 +381,7 @@ import { useNotifications } from '../../composables/useNotifications';
 import { useAsyncAction } from '../../composables/useAsyncAction';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
+import BaseDropdown, { type DropdownOption } from '../ui/BaseDropdown.vue';
 import BaseListSkeleton from '../ui/BaseListSkeleton.vue';
 import BatchShelfSelector from './BatchShelfSelector.vue';
 
@@ -338,6 +404,25 @@ const { execute: executeExit, isLoading: isSubmittingExit } = useAsyncAction();
 
 const canManageInventory = computed(() => authStore.canManageInventory || authStore.isAdmin);
 
+const batchFilter = ref<'all' | 'active' | 'exhausted'>('all');
+
+const statusFilters = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Activos' },
+  { value: 'exhausted', label: 'Agotados' },
+] as const;
+
+const exitTypeOptions: DropdownOption[] = [
+  { value: 'merma', label: 'Merma / Daño' },
+  { value: 'consumo_negocio', label: 'Consumo del Negocio' },
+  { value: 'devolucion_proveedor', label: 'Devolución a Proveedor' },
+];
+
+const supplierOptions = computed<DropdownOption[]>(() => [
+  { value: '', label: 'Sin proveedor específico' },
+  ...suppliersStore.suppliers.map((s) => ({ value: s.id, label: s.name })),
+]);
+
 const totalStock = computed(() => {
   if (batchStore.batches.length > 0) {
     return batchStore.batches.reduce((sum, b) => sum + Number(b.quantity_remaining), 0);
@@ -345,7 +430,31 @@ const totalStock = computed(() => {
   return props.product.stock?.toNumber?.() ?? Number(props.product.stock || 0);
 });
 
+const activeBatchesCount = computed(() => batchStore.activeBatches.length);
 const hasActiveStock = computed(() => batchStore.activeBatches.length > 0);
+
+const activeBatchUnitCost = computed<number | null>(() => {
+  const firstActive = batchStore.activeBatches[0];
+  if (firstActive && Number.isFinite(Number(firstActive.cost_unit))) {
+    return Number(firstActive.cost_unit);
+  }
+  return props.product.cost ? Number(props.product.cost) : null;
+});
+
+const filteredBatches = computed(() => {
+  if (batchFilter.value === 'active') {
+    return batchStore.batches.filter((b) => Number(b.quantity_remaining) > 0);
+  }
+  if (batchFilter.value === 'exhausted') {
+    return batchStore.batches.filter((b) => Number(b.quantity_remaining) <= 0);
+  }
+  return batchStore.batches;
+});
+
+const getActiveOrder = (batchId: string): number => {
+  const idx = batchStore.activeBatches.findIndex((b) => b.id === batchId);
+  return idx >= 0 ? idx + 1 : 0;
+};
 
 const loadBatches = async () => {
   if (props.product?.id) {
@@ -362,6 +471,7 @@ watch(
   () => {
     editingBatchId.value = null;
     editInlineError.value = null;
+    batchFilter.value = 'all';
     loadBatches();
   }
 );
@@ -370,6 +480,16 @@ watch(
 const editingBatchId = ref<string | null>(null);
 const editForm = ref({ cost_unit: 0, sale_price: 0 });
 const editInlineError = ref<string | null>(null);
+
+const isEditPriceBelowCost = computed(() => {
+  return (
+    Number.isFinite(editForm.value.cost_unit) &&
+    Number.isFinite(editForm.value.sale_price) &&
+    editForm.value.sale_price > 0 &&
+    editForm.value.cost_unit > 0 &&
+    editForm.value.sale_price < editForm.value.cost_unit
+  );
+});
 
 const startEdit = (batch: InventoryBatch) => {
   editInlineError.value = null;
@@ -540,8 +660,6 @@ const formatDate = (dateString: string): string => {
     day: '2-digit',
     month: 'short',
     year: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
   });
 };
 </script>

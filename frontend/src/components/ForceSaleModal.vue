@@ -102,24 +102,26 @@ const handleCancel = () => {
 <style scoped>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.7);
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 1rem;
   z-index: 1000;
 }
 
 .modal-card {
-  background: white;
-  border-radius: 12px;
-  max-width: 500px;
-  width: 90%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  background: #ffffff;
+  border: 1px solid #e6e3d3;
+  border-radius: 24px;
+  max-width: 380px;
+  width: 100%;
+  margin: 0 auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
   animation: slideIn 0.2s ease-out;
+  overflow: hidden;
 }
 
 @keyframes slideIn {
@@ -230,15 +232,15 @@ const handleCancel = () => {
 
 .justification-section textarea:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: #0f766e;
 }
 
 .justification-section textarea.invalid {
-  border-color: #dc2626;
+  border-color: #ba1a1a;
 }
 
 .error-text {
-  color: #dc2626;
+  color: #ba1a1a;
   font-size: 0.85rem;
   margin-top: 0.25rem;
 }
@@ -246,41 +248,71 @@ const handleCancel = () => {
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  border-top: 1px solid #e5e7eb;
+  gap: 0.625rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid #e6e3d3;
 }
 
 .btn-cancel,
 .btn-force {
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  font-weight: 500;
+  padding: 0.625rem 1.125rem;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: all 0.2s;
   border: none;
 }
 
 .btn-cancel {
-  background: #f3f4f6;
-  color: #374151;
+  background: #f2eede;
+  color: #1c1c13;
+  border: 1px solid #e6e3d3;
 }
 
 .btn-cancel:hover {
-  background: #e5e7eb;
+  background: #e6e3d3;
 }
 
 .btn-force {
-  background: #dc2626;
+  background: #ba1a1a;
   color: white;
 }
 
 .btn-force:hover:not(:disabled) {
-  background: #b91c1c;
+  background: #93000a;
 }
 
 .btn-force:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+:global(.dark) .modal-card {
+  background: #1e232a;
+  border-color: #333c48;
+  color: #e2e8f0;
+}
+
+:global(.dark) .modal-header,
+:global(.dark) .modal-footer {
+  border-color: #333c48;
+}
+
+:global(.dark) .affected-items li,
+:global(.dark) .justification-section textarea {
+  background: #12161a;
+  border-color: #333c48;
+  color: #e2e8f0;
+}
+
+:global(.dark) .justification-section label {
+  color: #e2e8f0;
+}
+
+:global(.dark) .btn-cancel {
+  background: #29303a;
+  border-color: #333c48;
+  color: #e2e8f0;
 }
 </style>

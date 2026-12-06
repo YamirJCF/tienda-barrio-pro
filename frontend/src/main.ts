@@ -15,6 +15,7 @@ import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
 import { logger } from './utils/logger';
 import { useAuthStore } from './stores/auth';
+import { usePreferencesStore } from './stores/preferences';
 
 // =============================================
 // Bootstrap: Async IIFE wraps the app initialization
@@ -39,6 +40,7 @@ import { useAuthStore } from './stores/auth';
 
     const app = createApp(App);
     app.use(pinia);
+    usePreferencesStore(pinia).initializeDarkMode();
 
     // CRITICAL: If interceptor captured auth tokens (signup/magiclink),
     // initialize the Pinia store NOW — BEFORE router mounts and guards fire.

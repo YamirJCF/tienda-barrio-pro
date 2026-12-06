@@ -112,10 +112,10 @@ const handleConfirm = () => {
         aria-labelledby="audit-modal-title"
       >
         <!-- Backdrop -->
-        <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" />
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
 
         <!-- Panel -->
-        <div class="relative z-10 w-full max-w-md bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+        <div class="relative z-10 w-full max-w-md mx-auto bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto">
 
           <!-- Header -->
           <div class="flex items-center gap-3">

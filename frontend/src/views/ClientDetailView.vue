@@ -795,6 +795,7 @@ const handleClientEdited = async () => {
     <!-- Delete Confirmation Modal -->
     <BaseModal
       v-model="showDeleteConfirm"
+      variant="dialog"
       title="¿Eliminar cliente?"
     >
       <div class="p-6 text-center">
@@ -841,6 +842,7 @@ const handleClientEdited = async () => {
     <!-- Debt Blocking Alert Modal -->
     <BaseModal
       v-model="showDebtAlert"
+      variant="dialog"
       title="Tiene Saldo Pendiente"
     >
       <div class="p-6 text-center">

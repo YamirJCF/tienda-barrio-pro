@@ -92,7 +92,7 @@ describe('InventoryView.vue & Ficha Unificada de 3 Pestañas (WO-OLA2-C3-001)', 
     },
   };
 
-  it('retira los 3 mini-botones de tarjetas y un clic abre Ficha Unificada con pestañas Datos | Lotes | Historial', async () => {
+  it('muestra los 3 atajos directos en tarjetas (Historial, Lotes, Eliminar) y abre la Ficha Unificada en la pestaña correspondiente', async () => {
     const wrapper = mount(InventoryView, {
       global: { stubs: globalStubs },
     });
@@ -100,10 +100,10 @@ describe('InventoryView.vue & Ficha Unificada de 3 Pestañas (WO-OLA2-C3-001)', 
 
     const card = wrapper.find('[data-testid="inventory-card-prod-1"]');
     expect(card.exists()).toBe(true);
-    // Ya no existen los 3 mini botones huérfanos en tarjetas
-    expect(card.find('button').exists()).toBe(false);
-    expect(card.find('button[title="Ver historial"]').exists()).toBe(false);
-    expect(card.find('button[title="Ver Lotes (FIFO)"]').exists()).toBe(false);
+    // 3 atajos directos al Modal Unificado (Historial, Lotes, Eliminar)
+    expect(card.find('[data-testid="card-btn-kardex-prod-1"]').exists()).toBe(true);
+    expect(card.find('[data-testid="card-btn-batches-prod-1"]').exists()).toBe(true);
+    expect(card.find('[data-testid="card-btn-delete-prod-1"]').exists()).toBe(true);
     // Formato de precio sin doble $
     expect(card.text()).toContain('$ 12.500');
     expect(card.text()).not.toContain('$$');
@@ -114,6 +114,45 @@ describe('InventoryView.vue & Ficha Unificada de 3 Pestañas (WO-OLA2-C3-001)', 
     expect(wrapper.find('[data-testid="ficha-tab-data"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="ficha-tab-batches"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="ficha-tab-kardex"]').exists()).toBe(true);
+    // Eliminar NO se duplica dentro de la pestaña Datos (vive en el atajo de la tarjeta)
+    expect(wrapper.find('[data-testid="ficha-delete-product-btn"]').exists()).toBe(false);
+  });
+
+  it('el botón eliminar de la tarjeta abre el diálogo centrado directamente sin abrir la Ficha de Datos detrás', async () => {
+    const wrapper = mount(InventoryView, {
+      global: { stubs: globalStubs },
+    });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="card-btn-delete-prod-1"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="delete-product-dialog"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ficha-tab-data"]').exists()).toBe(false);
+  });
+
+  it('Smart Sticky Header colapsa buscador y filtros al bajar y los reaparece al instante al subir', async () => {
+    const wrapper = mount(InventoryView, {
+      global: { stubs: globalStubs },
+    });
+    await flushPromises();
+
+    const collapsible = wrapper.find('[data-testid="inventory-smart-sticky-collapsible"]');
+    const scroller = wrapper.find('[data-testid="inventory-scroller"]');
+
+    expect(collapsible.attributes('data-collapsed')).toBe('false');
+
+    // Simular scroll hacia abajo (> 28px)
+    Object.defineProperty(scroller.element, 'scrollTop', { value: 90, configurable: true });
+    await scroller.trigger('scroll');
+    await flushPromises();
+    expect(collapsible.attributes('data-collapsed')).toBe('true');
+
+    // Simular leve scroll hacia arriba (sin volver a la cima)
+    Object.defineProperty(scroller.element, 'scrollTop', { value: 78, configurable: true });
+    await scroller.trigger('scroll');
+    await flushPromises();
+    expect(collapsible.attributes('data-collapsed')).toBe('false');
   });
 
   it('soporta deep-link ?product=prod-1&tab=batches y permite registrar Merma ($0) enviando batchId', async () => {
