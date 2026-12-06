@@ -104,21 +104,115 @@ async function resolveE2EContext() {
   if (cachedE2EContext?.storeId && cachedE2EContext?.adminUserId) {
     return cachedE2EContext;
   }
-  const { supabaseUrl, serviceRoleKey } = E2E_CONFIG;
+  const { supabaseUrl, serviceRoleKey, adminEmail } = E2E_CONFIG;
   assertLocalSupabaseUrl(supabaseUrl);
 
+  const usersList = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    '/auth/v1/admin/users?page=1&per_page=100',
+    { method: 'GET' }
+  );
+  const existingUser = (usersList?.users || []).find(
+    (u) => u.email?.toLowerCase() === adminEmail.toLowerCase()
+  );
+  if (!existingUser?.id) {
+    throw new Error(`No se encontró usuario Admin (${adminEmail}) en GoTrue local. Ejecuta seedE2ELocal() primero.`);
+  }
   const profiles = await apiRequest(
     supabaseUrl,
     serviceRoleKey,
-    '/rest/v1/admin_profiles?select=id,store_id,stores!inner(name)&stores.name=eq.Tienda%20E2E%20Local&limit=1',
+    `/rest/v1/admin_profiles?id=eq.${existingUser.id}&select=store_id&limit=1`,
     { method: 'GET' }
   );
-  const row = Array.isArray(profiles) ? profiles[0] : null;
-  if (!row?.store_id || !row?.id) {
-    throw new Error('No se encontró admin_profile/store_id para Tienda E2E Local. Ejecuta seedE2ELocal() primero.');
+  const storeId = profiles?.[0]?.store_id;
+  if (!storeId) {
+    throw new Error(`No se encontró admin_profile/store_id para ${existingUser.id}. Ejecuta seedE2ELocal() primero.`);
   }
-  cachedE2EContext = { storeId: row.store_id, adminUserId: row.id };
+  cachedE2EContext = { storeId, adminUserId: existingUser.id };
   return cachedE2EContext;
+}
+
+/**
+ * Limpieza topológica estricta de tablas transaccionales respetando FKs (hojas -> sales -> batches/padres -> suppliers).
+ */
+async function cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId, productIds) {
+  const [sessions, existingClients] = await Promise.all([
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`, {
+      method: 'GET',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}&select=id`, {
+      method: 'GET',
+    }),
+  ]);
+
+  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
+  const clientIds =
+    Array.isArray(existingClients) && existingClients.length > 0
+      ? existingClients.map((c) => c.id).join(',')
+      : null;
+
+  // Wave 1: tablas hoja que referencian sales/cash_sessions/clients (sin tocar inventory_movements aún por inventory_batches_source_movement_id_fkey)
+  const wave1Deletes = [
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/daily_passes?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_payments?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+  ];
+  if (sessionIds) {
+    wave1Deletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_movements?session_id=in.(${sessionIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
+  if (clientIds) {
+    wave1Deletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/client_ledger?client_id=in.(${clientIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
+  await Promise.all(wave1Deletes);
+
+  // Wave 2: eliminar sales (con cascada sobre sale_items y sale_item_batches) antes de inventory_batches
+  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/sales?store_id=eq.${storeId}`, { method: 'DELETE' });
+
+  // Wave 3: inventory_batches (antes de inventory_movements por source_movement_id_fkey), supplier_invoices y clients
+  await Promise.all([
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_batches?product_id=in.(${productIds})`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_invoices?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}`, { method: 'DELETE' }),
+  ]);
+
+  // Wave 4: inventory_movements (tras inventory_batches) y suppliers (tras supplier_invoices)
+  const wave4Deletes = [
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?product_id=in.(${productIds})`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/suppliers?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+  ];
+  if (sessionIds) {
+    wave4Deletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
+  await Promise.all(wave4Deletes);
+
+  // Wave 5: cash_sessions (tras cash_movements e inventory_movements)
+  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}`, {
+    method: 'DELETE',
+  });
 }
 
 async function getAdminAccessToken() {
@@ -323,99 +417,7 @@ export async function seedE2ELocal() {
 
   // 4. Limpiar estado operativo previo de la tienda E2E (orden topológico estricto de FKs)
   const productIds = products.map((p) => p.id).join(',');
-  const sessions = await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`,
-    { method: 'GET' }
-  );
-  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
-
-  if (sessionIds) {
-    await apiRequest(
-      supabaseUrl,
-      serviceRoleKey,
-      `/rest/v1/cash_movements?session_id=in.(${sessionIds})`,
-      { method: 'DELETE' }
-    );
-  }
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/sales?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_batches?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_movements?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
-  if (sessionIds) {
-    await apiRequest(
-      supabaseUrl,
-      serviceRoleKey,
-      `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`,
-      { method: 'DELETE' }
-    );
-  }
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/supplier_payments?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/supplier_invoices?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/suppliers?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  const existingClients = await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/clients?store_id=eq.${storeId}&select=id`,
-    { method: 'GET' }
-  );
-  if (Array.isArray(existingClients) && existingClients.length > 0) {
-    const cIds = existingClients.map((c) => c.id).join(',');
-    await apiRequest(
-      supabaseUrl,
-      serviceRoleKey,
-      `/rest/v1/client_ledger?client_id=in.(${cIds})`,
-      { method: 'DELETE' }
-    );
-  }
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/clients?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/cash_sessions?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/daily_passes?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
+  await cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId, productIds);
 
   // 5. Upsert 2 productos con stock inicial y su lote FIFO consistente
   for (let i = 0; i < products.length; i += 1) {
@@ -496,72 +498,8 @@ export async function resetE2ETransactionalState() {
   const { storeId, adminUserId } = await resolveE2EContext();
   const productIds = products.map((p) => p.id).join(',');
 
-  // 1. Obtener IDs de sesiones y clientes en paralelo
-  const [sessions, existingClients] = await Promise.all([
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`, {
-      method: 'GET',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}&select=id`, {
-      method: 'GET',
-    }),
-  ]);
-
-  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
-  const clientIds =
-    Array.isArray(existingClients) && existingClients.length > 0
-      ? existingClients.map((c) => c.id).join(',')
-      : null;
-
-  // 2. Eliminar tablas hoja en paralelo respetando FKs
-  const leafDeletes = [
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_batches?product_id=in.(${productIds})`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?product_id=in.(${productIds})`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_payments?store_id=eq.${storeId}`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/daily_passes?store_id=eq.${storeId}`, {
-      method: 'DELETE',
-    }),
-  ];
-  if (sessionIds) {
-    leafDeletes.push(
-      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_movements?session_id=in.(${sessionIds})`, {
-        method: 'DELETE',
-      }),
-      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`, {
-        method: 'DELETE',
-      })
-    );
-  }
-  if (clientIds) {
-    leafDeletes.push(
-      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/client_ledger?client_id=in.(${clientIds})`, {
-        method: 'DELETE',
-      })
-    );
-  }
-  await Promise.all(leafDeletes);
-
-  // 3. Eliminar tablas padre en paralelo
-  await Promise.all([
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/sales?store_id=eq.${storeId}`, { method: 'DELETE' }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_invoices?store_id=eq.${storeId}`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}`, { method: 'DELETE' }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}`, {
-      method: 'DELETE',
-    }),
-  ]);
-
-  // 4. Eliminar proveedores
-  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/suppliers?store_id=eq.${storeId}`, {
-    method: 'DELETE',
-  });
+  // 1-4. Limpieza topológica compartida
+  await cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId, productIds);
 
   // 5. Restaurar productos + lotes FIFO + permisos/estado activo de los 5 empleados en paralelo
   const restores = [];
