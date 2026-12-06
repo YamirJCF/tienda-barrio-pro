@@ -515,7 +515,7 @@ const goBack = () => {
           </div>
 
           <!-- Opening State: Simple Form -->
-          <div v-if="isOpening" class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-6 border border-slate-200 dark:border-slate-700 animate-slide-up">
+          <div v-if="isOpening" data-testid="cash-opening-panel" class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-6 border border-slate-200 dark:border-slate-700 animate-slide-up">
             <div class="flex justify-center mb-4">
               <div class="bg-emerald-100 dark:bg-emerald-900/30 w-14 h-14 rounded-2xl flex items-center justify-center">
                 <LockOpen :size="28" class="text-emerald-600 dark:text-emerald-400" />
@@ -530,6 +530,7 @@ const goBack = () => {
                   :allow-null="true"
                   placeholder="0"
                   data-test="cash-amount-input"
+                  data-testid="cash-opening-amount-input"
                   class="text-2xl font-bold text-center font-mono tabular-nums"
                   :autofocus="true"
                   :disabled="!canOpenCloseCash"
@@ -552,7 +553,7 @@ const goBack = () => {
           </div>
 
           <!-- Closing State: Efectivo en Cajón -->
-          <div v-else class="space-y-4 animate-slide-up">
+          <div v-else data-testid="cash-closing-panel" class="space-y-4 animate-slide-up">
             <!-- Banner Propiedad Estricta del Turno (POL-SEG-03) -->
             <div v-if="isShiftOwnedByOther" class="bg-rose-50 dark:bg-rose-900/30 border border-rose-400 dark:border-rose-600 rounded-2xl p-4">
               <div class="flex items-start gap-3">
@@ -620,6 +621,7 @@ const goBack = () => {
                   :allow-null="true"
                   placeholder="0"
                   data-test="cash-amount-input"
+                  data-testid="cash-closing-amount-input"
                   class="text-3xl font-black text-center font-mono tabular-nums text-blue-900 dark:text-blue-100"
                   :disabled="!canOpenCloseCash || isShiftOwnedByOther"
                   @update:modelValue="amountValidationError = null"
@@ -646,6 +648,7 @@ const goBack = () => {
             :loading="isSubmitting"
             :disabled="isSubmitting || !canOpenCloseCash || isShiftOwnedByOther || Boolean(syncError) || isAmountEmpty"
             :variant="isOpening ? 'success' : 'dark'"
+            :data-testid="isOpening ? 'cash-open-submit-btn' : 'cash-close-submit-btn'"
             class="w-full h-14 text-lg shadow-lg"
             :class="isOpening ? 'shadow-emerald-500/30' : 'shadow-slate-500/30'"
           >
@@ -680,6 +683,7 @@ const goBack = () => {
       :show-drag-handle="false"
       :show-close-button="false"
       data-test="blind-close-modal"
+      data-testid="cash-close-modal"
       @update:model-value="(val) => !val && finishClosing()"
     >
       <div v-if="closedSealSummary" class="p-6 space-y-4">
@@ -726,7 +730,7 @@ const goBack = () => {
           </div>
         </div>
 
-        <BaseButton @click="finishClosing" class="w-full">
+        <BaseButton data-testid="cash-close-confirm-btn" @click="finishClosing" class="w-full">
           Aceptar y Finalizar
         </BaseButton>
       </div>
