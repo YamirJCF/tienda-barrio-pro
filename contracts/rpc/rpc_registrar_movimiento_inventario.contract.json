@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_registrar_movimiento_inventario",
+  "priority": "P2",
+  "description_es": "Registra movimientos de inventario ('salida', 'devolucion', 'merma', 'ajuste', 'CORRECCION_SISTEMA') con validación estricta de tienda, permiso canManageInventory, FIFO y propagación de errores sin fallos silenciosos.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_product_id", "type": "uuid", "required": true, "description_es": "Producto de la tienda." },
+      { "name": "p_movement_type", "type": "text", "required": true, "description_es": "Tipo permitido ('salida', 'devolucion', 'merma', 'ajuste', 'CORRECCION_SISTEMA')." },
+      { "name": "p_quantity", "type": "numeric", "required": true, "description_es": "Cantidad distinta de cero." },
+      { "name": "p_reason", "type": "text", "required": false, "description_es": "Motivo opcional." },
+      { "name": "p_supplier_id", "type": "uuid", "required": false, "description_es": "Proveedor opcional." },
+      { "name": "p_payment_type", "type": "text", "required": false, "description_es": "Tipo de pago informativo." },
+      { "name": "p_invoice_reference", "type": "text", "required": false, "description_es": "Referencia opcional." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede registrar movimiento en su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado con canManageInventory=true y pase aprobado puede registrar movimiento." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado sin canManageInventory debe ser rechazado con PERMISSION_DENIED (RAISE EXCEPTION)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B sobre producto de Tienda A debe ser rechazado con STORE_ACCESS_DENIED (RAISE EXCEPTION)." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_QUANTITY", "code": "INVALID_QUANTITY", "description_es": "Rechaza p_quantity = 0 o NULL con excepción SQL." },
+    { "id": "ERR_INVALID_MOVEMENT_TYPE", "code": "INVALID_MOVEMENT_TYPE", "description_es": "Rechaza tipos fuera del catálogo permitido con excepción SQL." },
+    { "id": "ERR_PRODUCT_NOT_FOUND", "code": "PRODUCT_NOT_FOUND", "description_es": "Rechaza si p_product_id no existe con excepción SQL." }
+  ],
+  "invariants": [
+    { "id": "INV_STOCK_BATCH_CONSISTENCY", "description_es": "Mantiene products.current_stock = SUM(inventory_batches.quantity_remaining) e inserta en inventory_movements." },
+    { "id": "INV_NO_SILENT_FAILURE", "description_es": "Nunca retorna JSON {success:false} silenciando excepciones ni omite store_id en admin_profiles." }
+  ],
+  "tables": {
+    "touched": ["inventory_movements", "inventory_batches", "products"],
+    "untouched": ["cash_movements", "sales", "clients", "supplier_invoices"]
+  }
+}

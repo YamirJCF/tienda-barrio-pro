@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_aplicar_inventariado_fisico",
+  "priority": "P2",
+  "description_es": "Aplica de forma atómica un conteo físico de inventario en p_store_id bajo permiso canManageInventory, ajustando lotes FIFO (sobrantes crean/ajustan lote y faltantes consumen FIFO más antiguo->más nuevo) y manteniendo products.current_stock = SUM(inventory_batches.quantity_remaining).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "Tienda activa." },
+      { "name": "p_items", "type": "jsonb", "required": true, "description_es": "Arreglo JSON no vacío de conteos físicos." },
+      { "name": "p_notes", "type": "text", "required": false, "description_es": "Observación opcional del conteo." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y resumen de ajustes aplicados." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede aplicar conteo físico en su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado con canManageInventory=true y pase aprobado puede aplicar conteo físico." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado sin canManageInventory es rechazado con PERMISSION_DENIED." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B sobre p_store_id de Tienda A es rechazado con STORE_ACCESS_DENIED." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon es rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPTY_ITEMS", "code": "EMPTY_ITEMS", "description_es": "Rechaza si p_items es NULL, no es array JSON o está vacío." },
+    { "id": "ERR_NEGATIVE_STOCK", "code": "NEGATIVE_STOCK", "description_es": "Rechaza conteos físicos con cantidad negativa." },
+    { "id": "ERR_PRODUCT_NOT_FOUND", "code": "PRODUCT_NOT_FOUND", "description_es": "Rechaza producto inexistente o ajeno a p_store_id." }
+  ],
+  "invariants": [
+    { "id": "INV_FIFO_PHYSICAL_COUNT", "description_es": "Faltantes consumen lotes FIFO del más antiguo al más nuevo y sobrantes ajustan lotes sin descuadrar current_stock vs SUM(inventory_batches.quantity_remaining)." },
+    { "id": "INV_MOVEMENTS_AND_ROLLBACK", "description_es": "Registra movimientos en inventory_movements y hace rollback completo si cualquier ítem falla." }
+  ],
+  "tables": {
+    "touched": ["inventory_movements", "inventory_batches", "products"],
+    "untouched": ["cash_movements", "sales", "clients", "supplier_invoices"]
+  }
+}

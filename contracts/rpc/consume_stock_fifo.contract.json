@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "consume_stock_fifo",
+  "priority": "P2",
+  "description_es": "Función interna FIFO (solo service_role) que descuenta p_quantity_needed de los lotes activos de inventory_batches ordenados estrictamente del más antiguo al más nuevo (created_at ASC) con bloqueo FOR UPDATE, retornando cada tramo consumido con su batch_id, quantity_taken, cost_unit y sale_price.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_product_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador del producto a consumir."
+      },
+      {
+        "name": "p_quantity_needed",
+        "type": "numeric",
+        "required": true,
+        "description_es": "Cantidad positiva requerida para consumo FIFO."
+      }
+    ],
+    "returns": {
+      "type": "TABLE(batch_id uuid, quantity_taken numeric, cost_unit numeric, sale_price numeric)",
+      "description_es": "Filas por cada lote consumido en orden cronológico FIFO."
+    }
+  },
+  "permissions": [
+    {
+      "id": "PERM_SERVICE_ROLE_ALLOWED",
+      "role": "service_role",
+      "allowed": true,
+      "description_es": "Solo service_role / invocación interna SQL puede ejecutar consume_stock_fifo."
+    },
+    {
+      "id": "PERM_AUTHENTICATED_DENIED",
+      "role": "authenticated",
+      "allowed": false,
+      "description_es": "Rol authenticated no debe poder invocar consume_stock_fifo directamente (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Rol anon (y PUBLIC) debe ser rechazado con permiso denegado (SQLSTATE 42501)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_QUANTITY",
+      "code": "INVALID_QUANTITY",
+      "description_es": "Rechaza si p_quantity_needed es NULL o <= 0."
+    },
+    {
+      "id": "ERR_INSUFFICIENT_STOCK",
+      "code": "INSUFFICIENT_STOCK",
+      "description_es": "Rechaza si current_stock < p_quantity_needed ('Stock insuficiente (FIFO Check)')."
+    },
+    {
+      "id": "ERR_BATCH_INCONSISTENCY",
+      "code": "BATCH_INCONSISTENCY",
+      "description_es": "Rechaza si la suma de inventory_batches.quantity_remaining no alcanza a cubrir p_quantity_needed ('Inconsistencia de Inventario')."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_FIFO_OLDEST_FIRST",
+      "description_es": "Consume lotes estrictamente por created_at ASC (del más antiguo al más nuevo) devolviendo batch_id, quantity_taken, cost_unit y sale_price exactos de cada lote."
+    },
+    {
+      "id": "INV_BATCH_DECREMENT_EXACT",
+      "description_es": "La suma de quantity_taken equivale exactamente a p_quantity_needed y decrementa quantity_remaining en inventory_batches sin dejar saldos negativos."
+    }
+  ],
+  "tables": {
+    "touched": ["inventory_batches"],
+    "untouched": ["products", "inventory_movements", "sales", "cash_movements"]
+  }
+}
