@@ -1,0 +1,130 @@
+name: e2e-browser-guard
+
+on:
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  e2e-browser-guard:
+    name: e2e-browser-guard
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Guard — Cero credenciales ni comandos contra producción en CI
+        shell: bash
+        run: |
+          if [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] || [ -n "${SUPABASE_DB_PASSWORD:-}" ]; then
+            echo "❌ BLOQUEO: Se detectaron credenciales remotas de Supabase en el entorno de CI."
+            exit 1
+          fi
+          if [ -n "${SUPABASE_DB_URL:-}" ] && [[ "${SUPABASE_DB_URL}" != *"127.0.0.1"* ]] && [[ "${SUPABASE_DB_URL}" != *"localhost"* ]]; then
+            echo "❌ BLOQUEO: SUPABASE_DB_URL apunta fuera de localhost."
+            exit 1
+          fi
+          if grep -rnE "supabase.*--[r]emote" .github/workflows/e2e-browser-guard.yml >/dev/null 2>&1; then
+            echo "❌ BLOQUEO: Se detectó uso prohibido de --remote en el workflow E2E."
+            exit 1
+          fi
+          echo "✅ Entorno CI aislado (cero credenciales ni comandos contra producción)."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Resolve Playwright version
+        id: pw-ver
+        working-directory: frontend
+        shell: bash
+        run: |
+          PW_VERSION=$(node -p "require('./node_modules/@playwright/test/package.json').version")
+          echo "version=$PW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Playwright version: $PW_VERSION"
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ steps.pw-ver.outputs.version }}
+
+      - name: Install Playwright Chromium & system deps
+        working-directory: frontend
+        shell: bash
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+
+      - name: Setup Supabase CLI (version pinned)
+        uses: supabase/setup-cli@v1
+        with:
+          version: '3.5.0'
+
+      - name: Start Ephemeral Supabase Stack & Export Local Env
+        shell: bash
+        run: |
+          supabase start
+          STATUS_ENV=$(supabase status -o env)
+          API_URL=$(echo "$STATUS_ENV" | grep '^API_URL=' | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+          ANON_KEY=$(echo "$STATUS_ENV" | grep '^ANON_KEY=' | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+          SERVICE_ROLE_KEY=$(echo "$STATUS_ENV" | grep '^SERVICE_ROLE_KEY=' | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+
+          if [ -z "$API_URL" ] || [ -z "$ANON_KEY" ] || [ -z "$SERVICE_ROLE_KEY" ]; then
+            echo "❌ BLOQUEO: No se pudieron extraer API_URL/ANON_KEY/SERVICE_ROLE_KEY desde supabase status -o env."
+            exit 1
+          fi
+
+          if [[ "$API_URL" != http://127.0.0.1:* ]] && [[ "$API_URL" != http://localhost:* ]]; then
+            echo "❌ BLOQUEO UI-0: API_URL no apunta a 127.0.0.1 o localhost ($API_URL)."
+            exit 1
+          fi
+
+          {
+            echo "LOCAL_API_URL=$API_URL"
+            echo "LOCAL_ANON_KEY=$ANON_KEY"
+            echo "LOCAL_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+          echo "✅ Stack local Supabase iniciado en $API_URL"
+
+      - name: Build frontend production bundle (Muro UI-0 isolated)
+        working-directory: frontend
+        env:
+          VITE_SUPABASE_URL: ${{ env.LOCAL_API_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          VITE_SUPABASE_ENABLED: 'true'
+        run: npm run build
+
+      - name: Run Playwright E2E Pilot (Chromium 390x844)
+        working-directory: frontend
+        env:
+          SUPABASE_URL: ${{ env.LOCAL_API_URL }}
+          SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+          VITE_SUPABASE_URL: ${{ env.LOCAL_API_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.LOCAL_ANON_KEY }}
+          VITE_SUPABASE_ENABLED: 'true'
+        run: npx playwright test
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
