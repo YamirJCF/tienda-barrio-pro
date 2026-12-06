@@ -137,11 +137,14 @@ async function resolveE2EContext() {
  * Limpieza topológica estricta de tablas transaccionales respetando FKs (hojas -> sales -> batches/padres -> suppliers).
  */
 async function cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId, productIds) {
-  const [sessions, existingClients] = await Promise.all([
+  const [sessions, existingClients, existingBatches] = await Promise.all([
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`, {
       method: 'GET',
     }),
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}&select=id`, {
+      method: 'GET',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_batches?product_id=in.(${productIds})&select=id`, {
       method: 'GET',
     }),
   ]);
@@ -151,8 +154,12 @@ async function cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId,
     Array.isArray(existingClients) && existingClients.length > 0
       ? existingClients.map((c) => c.id).join(',')
       : null;
+  const batchIds =
+    Array.isArray(existingBatches) && existingBatches.length > 0
+      ? existingBatches.map((b) => b.id).join(',')
+      : null;
 
-  // Wave 1: tablas hoja que referencian sales/cash_sessions/clients (sin tocar inventory_movements aún por inventory_batches_source_movement_id_fkey)
+  // Wave 1: tablas hoja que referencian sales/cash_sessions/clients/inventory_batches
   const wave1Deletes = [
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/daily_passes?store_id=eq.${storeId}`, {
       method: 'DELETE',
@@ -175,28 +182,49 @@ async function cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId,
       })
     );
   }
+  if (batchIds) {
+    wave1Deletes.push(
+      apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movement_batches?batch_id=in.(${batchIds})`, {
+        method: 'DELETE',
+      })
+    );
+  }
   await Promise.all(wave1Deletes);
 
   // Wave 2: eliminar sales (con cascada sobre sale_items y sale_item_batches) antes de inventory_batches
   await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/sales?store_id=eq.${storeId}`, { method: 'DELETE' });
 
-  // Wave 3: inventory_batches (antes de inventory_movements por source_movement_id_fkey), supplier_invoices y clients
+  // Wave 3: inventory_batches (tras sale_item_batches e inventory_movement_batches) y clients (tras sales y client_ledger)
   await Promise.all([
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_batches?product_id=in.(${productIds})`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_invoices?store_id=eq.${storeId}`, {
       method: 'DELETE',
     }),
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/clients?store_id=eq.${storeId}`, { method: 'DELETE' }),
   ]);
 
-  // Wave 4: inventory_movements (tras inventory_batches) y suppliers (tras supplier_invoices)
+  // Wave 4: inventory_movements (primero contra-movimientos por reversed_movement_id_fkey NO ACTION, luego el resto)
+  const wave4ReversalDeletes = [
+    apiRequest(
+      supabaseUrl,
+      serviceRoleKey,
+      `/rest/v1/inventory_movements?product_id=in.(${productIds})&reversed_movement_id=not.is.null`,
+      { method: 'DELETE' }
+    ),
+  ];
+  if (sessionIds) {
+    wave4ReversalDeletes.push(
+      apiRequest(
+        supabaseUrl,
+        serviceRoleKey,
+        `/rest/v1/inventory_movements?session_id=in.(${sessionIds})&reversed_movement_id=not.is.null`,
+        { method: 'DELETE' }
+      )
+    );
+  }
+  await Promise.all(wave4ReversalDeletes);
+
   const wave4Deletes = [
     apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/inventory_movements?product_id=in.(${productIds})`, {
-      method: 'DELETE',
-    }),
-    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/suppliers?store_id=eq.${storeId}`, {
       method: 'DELETE',
     }),
   ];
@@ -209,8 +237,18 @@ async function cleanE2ETransactionalTables(supabaseUrl, serviceRoleKey, storeId,
   }
   await Promise.all(wave4Deletes);
 
-  // Wave 5: cash_sessions (tras cash_movements e inventory_movements)
-  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}`, {
+  // Wave 5: supplier_invoices (tras inventory_movements por reference_invoice_id_fkey) y cash_sessions
+  await Promise.all([
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/supplier_invoices?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+    apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/cash_sessions?store_id=eq.${storeId}`, {
+      method: 'DELETE',
+    }),
+  ]);
+
+  // Wave 6: suppliers (tras supplier_payments y supplier_invoices)
+  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/suppliers?store_id=eq.${storeId}`, {
     method: 'DELETE',
   });
 }
