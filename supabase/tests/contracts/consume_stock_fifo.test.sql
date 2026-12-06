@@ -67,22 +67,24 @@ SET LOCAL ROLE service_role;
 
 SELECT pg_temp.assert_invariant_zero(
     'INV_FIFO_OLDEST_FIRST',
-    $$SELECT CASE WHEN (
+    (SELECT CASE WHEN (
         SELECT count(*) = 2
            AND bool_or(batch_id = '11111111-1111-4111-8111-111111111301'::uuid AND quantity_taken = 2 AND cost_unit = 1000)
            AND bool_or(batch_id = '11111111-1111-4111-8111-111111111302'::uuid AND quantity_taken = 3 AND cost_unit = 2000)
         FROM public.consume_stock_fifo('11111111-1111-4111-8111-111111111240'::uuid, 5)
-    ) THEN 0 ELSE 1 END$$
+    ) THEN 0 ELSE 1 END),
+    'FIFO debe consumir el lote más antiguo (cost=1000) antes que el nuevo (cost=2000)'
 );
 
 SELECT pg_temp.assert_invariant_zero(
     'INV_BATCH_DECREMENT_EXACT',
-    $$SELECT count(*) FROM public.inventory_batches
+    (SELECT count(*) FROM public.inventory_batches
       WHERE product_id = '11111111-1111-4111-8111-111111111240'::uuid
         AND (
           (id = '11111111-1111-4111-8111-111111111301'::uuid AND quantity_remaining <> 0)
           OR (id = '11111111-1111-4111-8111-111111111302'::uuid AND quantity_remaining <> 3)
-        )$$
+        )),
+    'quantity_remaining de lotes debe coincidir exactamente tras consumo FIFO'
 );
 
 ROLLBACK;

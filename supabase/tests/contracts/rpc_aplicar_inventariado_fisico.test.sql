@@ -71,23 +71,21 @@ SELECT pg_temp.assert_rpc_error(
 -- 3. INVARIANTS
 SELECT pg_temp.assert_invariant_zero(
     'INV_FIFO_PHYSICAL_COUNT',
-    $$SELECT CASE WHEN (
-        SELECT p.current_stock = 17 AND p.current_stock = COALESCE(SUM(ib.quantity_remaining), 0)
-        FROM public.products p
-        LEFT JOIN public.inventory_batches ib ON ib.product_id = p.id
-        WHERE p.id = '11111111-1111-4111-8111-111111111140'::uuid
-        GROUP BY p.id, p.current_stock
-    ) THEN 0 ELSE 1 END$$
+    (SELECT CASE WHEN p.current_stock = 17 AND p.current_stock = COALESCE(SUM(ib.quantity_remaining), 0) THEN 0 ELSE 1 END
+     FROM public.products p
+     LEFT JOIN public.inventory_batches ib ON ib.product_id = p.id
+     WHERE p.id = '11111111-1111-4111-8111-111111111140'::uuid
+     GROUP BY p.id, p.current_stock),
+    'Stock final debe ser 17 y coincidir con SUM(inventory_batches.quantity_remaining)'
 );
 
 SELECT pg_temp.assert_invariant_zero(
     'INV_MOVEMENTS_AND_ROLLBACK',
-    $$SELECT CASE WHEN (
-        SELECT count(*) = 2
-        FROM public.inventory_movements
-        WHERE product_id = '11111111-1111-4111-8111-111111111140'::uuid
-          AND movement_type = 'ajuste'
-    ) THEN 0 ELSE 1 END$$
+    (SELECT CASE WHEN count(*) = 2 THEN 0 ELSE 1 END
+     FROM public.inventory_movements
+     WHERE product_id = '11111111-1111-4111-8111-111111111140'::uuid
+       AND movement_type = 'ajuste_conteo'),
+    'Deben existir exactamente 2 movimientos de ajuste'
 );
 
 ROLLBACK;
