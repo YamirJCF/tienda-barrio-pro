@@ -180,32 +180,47 @@ export async function seedE2ELocal() {
     body: JSON.stringify({ default_credit_limit: 100000 }),
   });
 
-  // 4. Limpiar estado operativo previo de la tienda E2E (orden estricto de FKs)
+  // 4. Limpiar estado operativo previo de la tienda E2E (orden topológico estricto de FKs)
   const productIds = products.map((p) => p.id).join(',');
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_movements?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
   const sessions = await apiRequest(
     supabaseUrl,
     serviceRoleKey,
     `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`,
     { method: 'GET' }
   );
-  if (Array.isArray(sessions) && sessions.length > 0) {
-    const ids = sessions.map((s) => s.id).join(',');
+  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
+
+  if (sessionIds) {
     await apiRequest(
       supabaseUrl,
       serviceRoleKey,
-      `/rest/v1/inventory_movements?session_id=in.(${ids})`,
+      `/rest/v1/cash_movements?session_id=in.(${sessionIds})`,
       { method: 'DELETE' }
     );
+  }
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/sales?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/inventory_batches?product_id=in.(${productIds})`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/inventory_movements?product_id=in.(${productIds})`,
+    { method: 'DELETE' }
+  );
+  if (sessionIds) {
     await apiRequest(
       supabaseUrl,
       serviceRoleKey,
-      `/rest/v1/cash_movements?session_id=in.(${ids})`,
+      `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`,
       { method: 'DELETE' }
     );
   }
@@ -251,24 +266,11 @@ export async function seedE2ELocal() {
   await apiRequest(
     supabaseUrl,
     serviceRoleKey,
-    `/rest/v1/sales?store_id=eq.${storeId}`,
-    { method: 'DELETE' }
-  );
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
     `/rest/v1/cash_sessions?store_id=eq.${storeId}`,
     { method: 'DELETE' }
   );
 
   // 5. Upsert 2 productos con stock inicial y su lote FIFO consistente
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_batches?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
-
   for (let i = 0; i < products.length; i += 1) {
     const product = products[i];
     await apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/products?on_conflict=id', {
