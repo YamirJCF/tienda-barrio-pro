@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_lotes_activos_tienda",
+  "priority": "P4",
+  "description_es": "Retorna los lotes FIFO activos con stock disponible de la tienda y si existe sesión de caja abierta.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, has_open_cash_session y batches." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar lotes activos de su tienda." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico sin canManageInventory debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_CASH_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado sin canManageInventory debe ser rechazado (42501)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar lotes activos de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_obtener_lotes_activos_tienda." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_EMPLOYEE_PERMISSION", "description_es": "Debe validar acceso a tienda y permiso canManageInventory." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna lotes de productos activos pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["inventory_batches", "products", "cash_sessions"]
+  }
+}

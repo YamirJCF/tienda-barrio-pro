@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "get_inventory_kardex",
+  "priority": "P4",
+  "description_es": "Retorna el historial paginado de movimientos de inventario (Kardex) de un producto con filtro por tipo, actor y rango de fechas.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_product_id", "type": "uuid", "required": true, "description_es": "ID del producto." },
+      { "name": "p_movement_type", "type": "text", "required": false, "description_es": "Filtro opcional de tipo de movimiento." },
+      { "name": "p_actor_filter", "type": "text", "required": false, "description_es": "Filtro opcional por actor." },
+      { "name": "p_start_date", "type": "timestamptz", "required": false, "description_es": "Fecha/hora inicial opcional." },
+      { "name": "p_end_date", "type": "timestamptz", "required": false, "description_es": "Fecha/hora final opcional." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de filas por página (1..200)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, data, count y actors." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar el Kardex de un producto de su tienda." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico sin canManageInventory debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_CASH_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado sin canManageInventory debe ser rechazado (42501)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar el Kardex de un producto de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_PRODUCT_ID_NULL", "code": "PRODUCT_NOT_FOUND", "description_es": "Rechaza p_product_id NULL con PRODUCT_NOT_FOUND (P0002)." },
+    { "id": "ERR_PRODUCT_NOT_FOUND", "code": "PRODUCT_NOT_FOUND", "description_es": "Rechaza p_product_id inexistente con PRODUCT_NOT_FOUND (P0002)." },
+    { "id": "ERR_INVALID_DATE_RANGE", "code": "INVALID_DATE_RANGE", "description_es": "Rechaza p_start_date > p_end_date con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre get_inventory_kardex." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_EMPLOYEE_PERMISSION", "description_es": "Debe validar acceso a tienda y permiso canManageInventory." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna movimientos del producto p_product_id perteneciente a la tienda autorizada." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["products", "inventory_movements", "employees", "suppliers"]
+  }
+}
