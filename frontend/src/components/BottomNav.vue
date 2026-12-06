@@ -42,7 +42,7 @@ const gridColsClass = computed(() => {
 
 <template>
   <nav
-    class="fixed bottom-0 left-0 w-full bg-white dark:bg-surface-dark border-t border-gray-200 dark:border-gray-800 z-40 pb-safe"
+    class="fixed bottom-0 left-0 w-full bg-white dark:bg-[#1e232a] border-t border-[#e6e3d3] dark:border-[#29303a] z-40 pb-safe"
   >
     <div
       class="grid h-16 max-w-lg mx-auto"
@@ -54,7 +54,7 @@ const gridColsClass = computed(() => {
         data-testid="bottom-nav-home"
         @click="router.push('/')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('dashboard') ? 'text-primary' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'"
+        :class="isActive('dashboard') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <Home :size="24" :stroke-width="isActive('dashboard') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Inicio</span>
@@ -64,7 +64,7 @@ const gridColsClass = computed(() => {
       <button
         @click="router.push('/pos')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('pos') ? 'text-primary' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'"
+        :class="isActive('pos') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <Calculator :size="24" :stroke-width="isActive('pos') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Vender</span>
@@ -75,7 +75,7 @@ const gridColsClass = computed(() => {
         v-if="showInventory"
         @click="router.push('/inventory')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('inventory') ? 'text-primary' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'"
+        :class="isActive('inventory') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <Package :size="24" :stroke-width="isActive('inventory') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Productos</span>
@@ -86,7 +86,7 @@ const gridColsClass = computed(() => {
         v-if="isAdmin"
         @click="router.push('/reports')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('reports') ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400'"
+        :class="isActive('reports') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <BarChart3 :size="24" :stroke-width="isActive('reports') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Reportes</span>
@@ -97,7 +97,7 @@ const gridColsClass = computed(() => {
         v-if="showClients"
         @click="router.push('/clients')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('clients') ? 'text-primary' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'"
+        :class="isActive('clients') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <Users :size="24" :stroke-width="isActive('clients') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Clientes</span>
@@ -108,7 +108,7 @@ const gridColsClass = computed(() => {
         v-if="isAdmin"
         @click="router.push('/admin')"
         class="flex flex-col items-center justify-center gap-1 transition-colors"
-        :class="isActive('admin') ? 'text-primary' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'"
+        :class="isActive('admin') ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0]'"
       >
         <LayoutDashboard :size="24" :stroke-width="isActive('admin') ? 2 : 1.5" />
         <span class="text-[10px] font-medium tracking-wide">Admin</span>

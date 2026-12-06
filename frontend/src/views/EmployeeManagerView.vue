@@ -378,7 +378,7 @@ const handleEmployeeSaved = (employee: Employee, action: 'create' | 'update') =>
             <button
               @click.stop="openPinModal(employee)"
               aria-label="Editar PIN"
-              class="flex size-10 items-center justify-center rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+              class="flex size-10 items-center justify-center rounded-xl bg-[#f2eede] dark:bg-[#29303a] text-[#6e7977] dark:text-[#94a3b8] hover:bg-[#e6e3d3] dark:hover:bg-[#333c48] transition-colors"
             >
               <KeyRound :size="20" :stroke-width="1.5" />
             </button>
@@ -406,7 +406,7 @@ const handleEmployeeSaved = (employee: Employee, action: 'create' | 'update') =>
       <button
         @click="openNewEmployee"
         :disabled="isAtEmployeeLimit"
-        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg hover:bg-blue-600 transition-all active:scale-90 disabled:opacity-50 disabled:bg-gray-400 disabled:cursor-not-allowed"
+        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg hover:bg-primary-dark transition-all active:scale-90 disabled:opacity-50 disabled:bg-gray-400 disabled:cursor-not-allowed"
         :title="isAtEmployeeLimit ? 'Límite de 5 empleados alcanzado' : 'Crear nuevo empleado'"
       >
          <component :is="isAtEmployeeLimit ? Ban : Plus" :size="32" :stroke-width="1.5" />
@@ -478,6 +478,7 @@ const handleEmployeeSaved = (employee: Employee, action: 'create' | 'update') =>
     <!-- Deactivate Confirmation Modal -->
      <BaseModal
       v-model="showDeactivateModal"
+      variant="dialog"
       title="Confirmar Desactivación"
     >
         <div class="p-6">

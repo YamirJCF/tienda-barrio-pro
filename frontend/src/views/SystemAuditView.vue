@@ -366,7 +366,7 @@ onMounted(() => {
               class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
               :class="{
                 'bg-gray-700 text-gray-400': test.status === 'pending',
-                'bg-blue-600 text-white': test.status === 'running',
+                'bg-primary text-white': test.status === 'running',
                 'bg-emerald-600 text-white': test.status === 'passed',
                 'bg-red-600 text-white': test.status === 'failed',
               }"

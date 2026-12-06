@@ -37,10 +37,10 @@ const emit = defineEmits<{
 const slots = useSlots();
 
 const inputClasses = computed(() => {
-    const base = 'block w-full border rounded-xl shadow-sm sm:text-sm transition-colors focus:outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:bg-gray-700 dark:text-white';
+    const base = 'block w-full border rounded-xl shadow-sm sm:text-sm transition-colors focus:outline-none bg-white text-[#1c1c13] placeholder-[#6e7977] disabled:bg-[#f2eede] disabled:text-[#6e7977] dark:disabled:bg-[#29303a] dark:disabled:text-[#94a3b8] dark:bg-[#1e232a] dark:text-[#e2e8f0] dark:placeholder-[#94a3b8]';
     const state = props.error
-        ? 'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500 dark:border-red-500'
-        : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600';
+        ? 'border-[#ba1a1a]/60 text-[#ba1a1a] placeholder-[#ba1a1a]/50 focus:border-[#ba1a1a] focus:ring-[#ba1a1a] dark:border-red-500 dark:text-red-300'
+        : 'border-[#e6e3d3] focus:border-[#0f766e] focus:ring-[#0f766e] dark:border-[#333c48] dark:focus:border-[#14b8a6] dark:focus:ring-[#14b8a6]';
 
     return [base, state, (props.icon || slots.prefix) ? 'pl-10' : 'pl-3'].join(' ');
 });
@@ -66,14 +66,14 @@ defineExpose({
 
 <template>
     <div class="space-y-1">
-        <label v-if="label" :for="id" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
-            {{ label }} <span v-if="required" class="text-red-500">*</span>
+        <label v-if="label" :for="id" class="block text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]">
+            {{ label }} <span v-if="required" class="text-[#ba1a1a] dark:text-red-400">*</span>
         </label>
 
         <div class="relative rounded-md shadow-sm">
             <div v-if="icon || $slots.prefix" class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <slot name="prefix">
-                    <component :is="icon" v-if="icon" class="text-gray-400" :size="20" />
+                    <component :is="icon" v-if="icon" class="text-[#6e7977] dark:text-[#94a3b8]" :size="20" />
                 </slot>
             </div>
 

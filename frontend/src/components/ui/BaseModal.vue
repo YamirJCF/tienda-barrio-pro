@@ -16,9 +16,14 @@ interface Props {
   showDragHandle?: boolean;
   showCloseButton?: boolean;
   contentClass?: string;
+  variant?: 'sheet' | 'dialog';
+  dialogSize?: 'sm' | 'md';
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  variant: 'sheet',
+  dialogSize: 'sm',
+});
 const emit = defineEmits<{
   'update:modelValue': [value: boolean];
 }>();
@@ -34,36 +39,41 @@ const close = () => {
       <div
         v-bind="$attrs"
         v-if="modelValue"
-        class="fixed inset-0 z-50 flex flex-col justify-end bg-gray-900/40"
+        class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]"
+        :class="variant === 'dialog' ? 'flex items-center justify-center p-4' : 'flex flex-col justify-end'"
         @click.self="close"
       >
         <!-- Modal Container -->
         <div
-          class="relative w-full bg-surface-light dark:bg-surface-dark rounded-t-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
-          :style="{ maxHeight: maxHeight || '85vh' }"
+          class="relative w-full mx-auto shadow-2xl flex flex-col overflow-hidden"
+          :class="variant === 'dialog'
+            ? `${dialogSize === 'md' ? 'max-w-md' : 'max-w-[340px]'} bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-3xl animate-fade-in`
+            : 'max-w-md bg-[#fdf9e9] dark:bg-[#12161a] border-t border-x border-[#e6e3d3] dark:border-[#333c48] rounded-t-3xl animate-slide-up'"
+          :style="variant === 'dialog' ? { maxHeight: maxHeight || '90dvh' } : { maxHeight: maxHeight || '85vh' }"
         >
           <!-- Drag Handle -->
           <div
-            v-if="showDragHandle !== false"
+            v-if="variant !== 'dialog' && showDragHandle !== false"
             class="flex justify-center pt-3 pb-2 cursor-pointer shrink-0"
             @click="close"
           >
-            <div class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+            <div class="h-1 w-10 rounded-full bg-[#dedacb] dark:bg-[#333c48]"></div>
           </div>
 
           <!-- Header (optional) -->
           <header
             v-if="title || showCloseButton || $slots.header"
             class="flex items-center justify-between px-4 pb-3 shrink-0"
+            :class="variant === 'dialog' || showDragHandle === false ? 'pt-4' : ''"
           >
             <slot name="header">
-              <h2 v-if="title" class="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 v-if="title" class="text-lg font-bold text-[#1c1c13] dark:text-[#e2e8f0]">
                 {{ title }}
               </h2>
             </slot>
             <button
               v-if="showCloseButton"
-              class="p-2 -mr-2 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              class="p-2 -mr-2 rounded-full text-[#6e7977] dark:text-[#94a3b8] hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors"
               @click="close"
             >
               <X :size="24" />

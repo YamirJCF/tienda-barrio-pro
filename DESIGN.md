@@ -2,23 +2,25 @@
 name: Tienda Barrio Pro
 description: Sistema de diseño "El Mostrador de Precisión" — claridad financiera táctil, tipografía estructural Work Sans + JetBrains Mono y cero ornamento artificial.
 colors:
-  primary: "#245feb"
-  primary-dark: "#1a46b0"
-  primary-light: "#5a8aff"
+  primary: "#0f766e"
+  primary-dark: "#005c55"
+  primary-light: "#14b8a6"
   brand-teal: "#0f766e"
   brand-teal-light: "#14b8a6"
   accent-emerald: "#10b981"
   accent-mint: "#0df2aa"
-  warning-amber: "#f59e0b"
-  danger-red: "#dc2626"
-  background-light: "#f6f6f8"
-  background-dark: "#111621"
+  warning-amber: "#9d4300"
+  danger-red: "#ba1a1a"
+  background-light: "#fdf9e9"
+  background-dark: "#12161a"
   surface-light: "#ffffff"
-  surface-dark: "#1e2736"
-  ink-strong: "#0c0e12"
-  ink-body: "#334155"
-  ink-muted: "#64748b"
-  border-subtle: "#e2e8f0"
+  surface-dark: "#1e232a"
+  surface-muted: "#f2eede"
+  surface-muted-dark: "#29303a"
+  ink-strong: "#1c1c13"
+  ink-body: "#3e4947"
+  ink-muted: "#6e7977"
+  border-subtle: "#e6e3d3"
 typography:
   display:
     fontFamily: "'Work Sans', system-ui, -apple-system, sans-serif"
@@ -186,6 +188,12 @@ El sistema utiliza una jerarquía **Flat-by-Default con Capas Tonales**: la prof
 ### Named Rules
 **The No-Nested-Card Rule.** Una tarjeta jamás vive dentro de otra tarjeta con borde y sombra. Para agrupar sub-elementos dentro de una tarjeta o modal, se usan divisores horizontales de `1px` (`divide-y`), espacio en blanco o un fondo tonal plano sin sombra ni borde adicional.
 
+**The Contained Modal Geometry Rule.** Ningún modal puede expandirse al ancho libre del monitor (`100vw` sin restricción). Existen únicamente dos geometrías permitidas en toda la aplicación:
+1. **Sheet (`BaseModal variant="sheet"` — Formularios, Fichas y Subflujos):** Acotado estrictamente a `w-full max-w-md mx-auto rounded-t-3xl` sobre backdrop `bg-black/45 backdrop-blur-[2px]`, lienzo `#fdf9e9` (`dark:#12161a`), borde `1px` `#e6e3d3` (`dark:#333c48`) y tirador superior `40×4px`.
+2. **Dialog (`BaseModal variant="dialog"` — Confirmaciones, Eliminaciones y Alertas Puntuales):** Centrado vertical y horizontalmente (`items-center justify-center p-4`), ancho `max-w-[340px]` (`dialogSize="sm"`) o `max-w-md` (`dialogSize="md"` si porta Read Model), `rounded-3xl`, superficie `#ffffff` (`dark:#1e232a`). Queda prohibido montar un diálogo de confirmación abriendo detrás una ficha de edición que el usuario no solicitó.
+
+**The Stitch 1:1 Fidelity Rule.** Toda pantalla o modal validado en Stitch (`projects/2378715863058578270`) es un contrato exacto, no una referencia aproximada: misma variante (`sheet` vs `dialog`), `+0 / -0` controles (cero botones duplicados dentro de un modal si ya viven en la tarjeta), misma alineación de acciones en el footer y cero `<select>` nativos donde Stitch define dropdowns estilizados.
+
 ## Shapes
 
 - **Lenguaje de Esquinas:** Curvatura progresiva y funcional. Controles compactos y botones usan `8px` (`rounded-lg`), campos de texto y contenedores de ícono usan `12px` (`rounded-xl`), tarjetas de resumen usan `16px` (`rounded-2xl`), y modales inferiores (*bottom sheets*) usan `24px` (`rounded-t-3xl`).
@@ -216,6 +224,10 @@ El sistema utiliza una jerarquía **Flat-by-Default con Capas Tonales**: la prof
 ### Navigation (`BottomNav.vue`)
 - **Style:** Barra fija inferior (`h-16`) con borde superior de `1px` (`#e5e7eb` / `#1f2937`) y soporte para `safe-area-inset-bottom`.
 - **States:** Ítem activo en `#245feb` (o `#10b981` para Reportes) con `stroke-width: 2`; inactivos en `#94a3b8` con `stroke-width: 1.5`. Etiquetas concisas de una sola palabra (`10px`, `font-medium`).
+
+### Modals & Dialogs (`BaseModal.vue`)
+- **Sheet (`variant="sheet"`):** `w-full max-w-md mx-auto rounded-t-3xl`, `max-height: 85vh–90dvh`, fondo `#fdf9e9` (`#12161a` en oscuro), tirador `#dedacb` (`#333c48` en oscuro), botones de pie compactos alineados a la derecha (`justify-end gap-2.5`).
+- **Dialog (`variant="dialog"`):** `w-full max-w-[340px] mx-auto rounded-3xl` centrado en pantalla (`dialogSize="md"` `max-w-md` solo con Read Model), fondo `#ffffff` (`#1e232a` en oscuro), borde `1px` `#e6e3d3` (`#333c48` en oscuro).
 
 ### Feedback & Waiting States (`BaseListSkeleton.vue`, `BaseEmptyState.vue`, `PinKeypad.vue`)
 - **Skeletons:** Toda vista que consulte a Supabase muestra un esqueleto que imita la geometría exacta de las filas o tarjetas reales mientras la promesa está `pending`.

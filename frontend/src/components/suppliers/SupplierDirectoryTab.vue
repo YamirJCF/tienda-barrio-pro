@@ -220,9 +220,9 @@
     <!-- Delete Confirmation Modal (N5, cero confirm() nativo) -->
     <BaseModal
       v-model="showDeleteModal"
+      variant="dialog"
       title="Eliminar Proveedor"
       :showCloseButton="true"
-      maxHeight="60vh"
     >
       <div class="p-4 space-y-3">
         <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2.5">

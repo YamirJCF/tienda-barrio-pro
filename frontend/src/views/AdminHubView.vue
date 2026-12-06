@@ -129,7 +129,7 @@ const showProfileSidebar = ref(false);
             </div>
             <button
               @click="navigateTo('/cash-control')"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 px-4 text-sm font-bold text-white shadow-md shadow-primary/20 transition-transform active:scale-[0.98] hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+              class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 px-4 text-sm font-bold text-white shadow-md shadow-primary/20 transition-transform active:scale-[0.98] hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-background-dark"
             >
               <Receipt :size="18" :stroke-width="1.5" />
               Ver Control de Caja
@@ -399,29 +399,6 @@ const showProfileSidebar = ref(false);
                 </p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
                   Precios, lotes y compras
-                </p>
-              </div>
-            </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
-
-          <!-- Inventariado Físico -->
-          <button
-            @click="navigateTo('/inventory-count')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group"
-          >
-            <div class="flex items-center gap-4">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400"
-              >
-                <ClipboardCheck :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Inventariado Físico
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Conteo de estantería
                 </p>
               </div>
             </div>

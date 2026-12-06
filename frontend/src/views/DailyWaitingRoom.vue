@@ -145,7 +145,7 @@ const formatTime = (seconds: number) => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center min-h-screen p-6 bg-gray-50 dark:bg-gray-900">
+  <div class="flex flex-col items-center justify-center min-h-screen p-6 bg-background-light dark:bg-background-dark">
     <div class="w-full max-w-md flex flex-col items-center text-center gap-8">
       
       <!-- Icon Animation -->

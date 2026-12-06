@@ -301,6 +301,8 @@ watch(voidReason, () => {
     <!-- Modal Confirmación Anulación -->
     <BaseModal
       v-model="showVoidModal"
+      variant="dialog"
+      dialog-size="md"
       title="Anular Venta"
       maxHeight="500px"
     >

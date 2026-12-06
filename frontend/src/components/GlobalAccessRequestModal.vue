@@ -88,11 +88,11 @@ const handleMinimize = () => {
         aria-labelledby="access-modal-title"
       >
         <!-- Dark overlay — click does NOT close (admin must choose an action) -->
-        <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+        <div class="absolute inset-0 bg-black/65 backdrop-blur-[2px]" />
 
         <!-- Modal Card -->
         <div
-          class="relative w-full max-w-sm bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden border-t-4 border-amber-500 animate-scale-in"
+          class="relative w-full max-w-[340px] mx-auto bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-3xl shadow-2xl overflow-hidden animate-scale-in"
         >
           <!-- Pulsing top accent bar -->
           <div class="absolute top-0 left-0 right-0 h-1 bg-amber-400 animate-pulse" />
@@ -193,7 +193,7 @@ const handleMinimize = () => {
 
 /* Card scale-in (same keyframe as CriticalAlertModal) */
 .animate-scale-in {
-  animation: scaleIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: scaleIn 0.25s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 @keyframes scaleIn {

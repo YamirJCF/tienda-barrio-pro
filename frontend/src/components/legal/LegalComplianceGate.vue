@@ -184,7 +184,7 @@ const handleLogoutDueToRejection = async () => {
       class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 p-4"
     >
       <div
-        class="w-full max-w-lg max-h-[90vh] flex flex-col bg-surface-light dark:bg-surface-dark rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden text-slate-900 dark:text-white"
+        class="w-full max-w-md mx-auto max-h-[90dvh] flex flex-col bg-surface-light dark:bg-surface-dark rounded-3xl border border-[#e6e3d3] dark:border-[#333c48] shadow-2xl overflow-hidden text-[#1c1c13] dark:text-[#e2e8f0]"
       >
         <header class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-start gap-3">
           <div class="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 shrink-0">

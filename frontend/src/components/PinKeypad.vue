@@ -263,15 +263,13 @@ defineExpose({ clear });
 }
 
 /* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .keypad-btn {
-    background: var(--color-surface-dark, #1f2937);
-    border-color: var(--color-border-dark, #374151);
-    color: var(--color-text-dark, #f9fafb);
-  }
+:global(.dark) .keypad-btn {
+  background: #1e232a;
+  border-color: #333c48;
+  color: #e2e8f0;
+}
 
-  .keypad-btn:hover:not(:disabled) {
-    background: var(--color-primary-dark, #4338ca);
-  }
+:global(.dark) .keypad-btn:hover:not(:disabled) {
+  background: #0f766e;
 }
 </style>

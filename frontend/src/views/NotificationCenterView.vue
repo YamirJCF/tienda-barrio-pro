@@ -170,7 +170,7 @@ const getRelativeTime = (createdAt: string) => {
 
 <template>
   <div
-    class="bg-gray-50 dark:bg-background-dark text-slate-900 dark:text-white min-h-screen flex flex-col"
+    class="bg-background-light dark:bg-background-dark text-[#1c1c13] dark:text-[#e2e8f0] min-h-screen flex flex-col"
   >
     <!-- Header -->
     <header

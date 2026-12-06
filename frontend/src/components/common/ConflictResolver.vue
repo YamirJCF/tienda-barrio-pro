@@ -1,22 +1,22 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4">
+    <div class="bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col max-h-[90dvh]">
       <!-- Header -->
-      <div class="bg-red-50 p-4 border-b border-red-100 flex justify-between items-center">
+      <div class="bg-[#ffdad6]/50 dark:bg-red-950/30 p-4 border-b border-[#e6e3d3] dark:border-[#333c48] flex justify-between items-center">
         <div class="flex items-center gap-3">
-          <div class="p-2 bg-red-100 rounded-lg text-red-600">
+          <div class="p-2 bg-[#ffdad6] dark:bg-red-950/50 rounded-xl text-[#ba1a1a] dark:text-red-400">
             <AlertCircle :size="20" />
           </div>
           <div>
-            <h3 class="text-lg font-bold text-red-900">Conflictos de Sincronización</h3>
-            <p class="text-xs text-red-700">Estas operaciones fallaron y requieren tu atención</p>
+            <h3 class="text-base font-bold text-[#1c1c13] dark:text-[#e2e8f0]">Conflictos de Sincronización</h3>
+            <p class="text-xs text-[#6e7977] dark:text-[#94a3b8]">Estas operaciones requieren atención</p>
           </div>
         </div>
         <button
           type="button"
           aria-label="Cerrar"
           @click="close"
-          class="p-2 hover:bg-red-100 rounded-full text-red-700 transition-colors"
+          class="p-2 hover:bg-[#f2eede] dark:hover:bg-[#29303a] rounded-full text-[#6e7977] dark:text-[#94a3b8] transition-colors"
         >
           <X :size="20" />
         </button>
@@ -27,75 +27,74 @@
         v-if="actionError"
         role="alert"
         data-testid="conflict-action-error"
-        class="mx-4 mt-4 rounded-lg border border-red-300 bg-red-50 p-3 flex items-center justify-between gap-3 text-sm text-red-800"
+        class="mx-4 mt-4 rounded-xl border border-[#ba1a1a]/30 bg-[#ffdad6]/60 dark:bg-red-950/40 p-3 flex items-center justify-between gap-3 text-sm text-[#ba1a1a] dark:text-red-300"
       >
         <div class="flex items-center gap-2 font-medium">
-          <AlertTriangle :size="16" class="shrink-0 text-red-600" />
+          <AlertTriangle :size="16" class="shrink-0" />
           <span>{{ actionError }}</span>
         </div>
         <button
           type="button"
           aria-label="Cerrar error"
           @click="actionError = null"
-          class="p-1 rounded hover:bg-red-100 text-red-700 shrink-0"
+          class="p-1 rounded hover:bg-[#ffdad6] dark:hover:bg-red-900/40 shrink-0"
         >
           <X :size="16" />
         </button>
       </div>
 
       <!-- List -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-        <div v-if="loading" class="text-center py-8 text-gray-400 flex flex-col items-center">
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#fdf9e9] dark:bg-[#12161a]">
+        <div v-if="loading" class="text-center py-8 text-[#6e7977] dark:text-[#94a3b8] flex flex-col items-center">
           <RefreshCw :size="28" class="animate-spin" />
           <p class="mt-2 text-sm">Cargando conflictos...</p>
         </div>
 
         <div v-else-if="items.length === 0" class="text-center py-12 flex flex-col items-center">
-          <div class="p-4 bg-green-100 rounded-full mb-3 text-green-600">
+          <div class="p-4 bg-[#e6f4f2] dark:bg-[#0f766e]/20 rounded-2xl mb-3 text-[#0f766e] dark:text-[#14b8a6]">
             <CheckCircle2 :size="32" />
           </div>
-          <h4 class="text-gray-900 font-medium">Todo en orden</h4>
-          <p class="text-gray-500 text-sm mt-1">No hay conflictos pendientes de resolución.</p>
+          <h4 class="text-[#1c1c13] dark:text-[#e2e8f0] font-bold">Todo en orden</h4>
+          <p class="text-[#6e7977] dark:text-[#94a3b8] text-sm mt-1">No hay conflictos pendientes.</p>
         </div>
 
         <div
           v-else
           v-for="item in items"
           :key="item.id"
-          class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow"
+          class="bg-white dark:bg-[#1e232a] rounded-xl border border-[#e6e3d3] dark:border-[#333c48] shadow-sm p-4 transition-shadow"
         >
           <!-- Item Header -->
           <div class="flex justify-between items-start mb-3">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-1 rounded text-xs font-bold bg-gray-100 text-gray-600">
+              <span class="px-2 py-1 rounded-lg text-xs font-bold bg-[#f2eede] dark:bg-[#29303a] text-[#1c1c13] dark:text-[#e2e8f0]">
                 {{ formatType(item.type) }}
               </span>
-              <span class="text-xs text-gray-400">
+              <span class="text-xs text-[#6e7977] dark:text-[#94a3b8]">
                 {{ formatDate(item.timestamp) }}
               </span>
             </div>
-            <!-- ID for debug -->
-            <span class="text-[10px] text-gray-300 font-mono">{{ item.id.slice(0, 8) }}...</span>
+            <span class="text-[10px] text-[#6e7977] dark:text-[#94a3b8] font-mono">{{ item.id.slice(0, 8) }}...</span>
           </div>
 
           <!-- Error Content -->
-          <div class="bg-red-50 border border-red-100 rounded p-3 mb-4">
-            <p class="text-sm text-red-800 font-medium flex items-start gap-2">
+          <div class="bg-[#ffdad6]/50 dark:bg-red-950/30 border border-[#ba1a1a]/25 rounded-xl p-3 mb-4">
+            <p class="text-sm text-[#ba1a1a] dark:text-red-300 font-medium flex items-start gap-2">
               <AlertTriangle :size="16" class="mt-0.5 shrink-0" />
               <span>{{ item.error || 'Error desconocido' }}</span>
             </p>
           </div>
 
           <!-- Actions -->
-          <div class="flex gap-2 justify-end pt-2 border-t border-gray-50">
+          <div class="flex gap-2 justify-end pt-2 border-t border-[#f2eede] dark:border-[#29303a]">
             <button
               type="button"
               @click="deleteItem(item.id)"
-              class="px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 transition-all duration-200"
+              class="px-3 py-1.5 text-sm rounded-xl flex items-center gap-1 transition-all duration-200"
               :class="
                 confirmDeleteId === item.id
-                  ? 'bg-red-600 text-white hover:bg-red-700 font-bold'
-                  : 'text-red-600 hover:bg-red-50'
+                  ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a] font-bold'
+                  : 'text-[#ba1a1a] dark:text-red-400 hover:bg-[#ffdad6]/40 dark:hover:bg-red-950/30'
               "
             >
               <Check v-if="confirmDeleteId === item.id" :size="16" />
@@ -105,7 +104,7 @@
             <button
               type="button"
               @click="retryItem(item.id)"
-              class="px-4 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-1 transition-colors"
+              class="px-4 py-1.5 text-sm bg-primary text-white hover:bg-primary-dark rounded-xl shadow-sm flex items-center gap-1 transition-colors"
             >
               <RefreshCw :size="16" />
               Reintentar
@@ -115,7 +114,7 @@
               v-if="isStockError(item) && isAdmin"
               type="button"
               @click="handleForceSale(item)"
-              class="px-4 py-1.5 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-lg shadow-sm flex items-center gap-1 transition-colors"
+              class="px-4 py-1.5 text-sm bg-[#9d4300] text-white hover:bg-[#7c3500] rounded-xl shadow-sm flex items-center gap-1 transition-colors"
             >
               <ShieldAlert :size="16" />
               Forzar Venta
@@ -125,14 +124,8 @@
       </div>
 
       <!-- Footer -->
-      <div v-if="items.length > 0" class="p-4 bg-white border-t border-gray-100 text-xs text-gray-500 flex justify-between items-center">
+      <div v-if="items.length > 0" class="p-3.5 bg-white dark:bg-[#1e232a] border-t border-[#e6e3d3] dark:border-[#333c48] text-xs text-[#6e7977] dark:text-[#94a3b8] flex justify-between items-center">
         <span>{{ items.length }} conflicto(s) pendiente(s)</span>
-        <div class="flex gap-2">
-          <span class="flex items-center gap-1">
-            <Info :size="14" />
-            Reintentar mueve el item a la cola de sincronización
-          </span>
-        </div>
       </div>
     </div>
 

@@ -8,22 +8,22 @@ export default {
     theme: {
         extend: {
             colors: {
-                // Primary colors (from designs)
-                'primary': '#245feb',
-                'primary-dark': '#1a46b0',
-                'primary-light': '#5a8aff',
+                // Primary colors (Mostrador Cálido)
+                'primary': '#0f766e',
+                'primary-dark': '#005c55',
+                'primary-light': '#14b8a6',
 
                 // Accent colors
                 'accent-green': '#0df2aa',
                 'accent-emerald': '#10b981',
 
                 // Background colors
-                'background-light': '#f6f6f8',
-                'background-dark': '#111621',
+                'background-light': '#fdf9e9',
+                'background-dark': '#12161a',
 
                 // Surface colors
                 'surface-light': '#ffffff',
-                'surface-dark': '#1e2736',
+                'surface-dark': '#1e232a',
             },
             fontFamily: {
                 'display': ['Work Sans', 'sans-serif'],

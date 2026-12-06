@@ -27,13 +27,13 @@ const baseClasses = 'inline-flex items-center justify-center font-medium transit
 
 const variantClasses = computed(() => {
     const variants = {
-        primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 border-transparent',
-        secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-500 border-transparent dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600',
-        danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 border-transparent',
+        primary: 'bg-primary text-white hover:bg-primary-dark focus:ring-primary-light border-transparent dark:bg-[#14b8a6] dark:text-[#0f172a] dark:hover:bg-[#0f766e] dark:hover:text-white',
+        secondary: 'bg-[#f2eede] text-[#1c1c13] hover:bg-[#e6e3d3] focus:ring-primary-light border-transparent dark:bg-[#29303a] dark:text-[#e2e8f0] dark:hover:bg-[#333c48]',
+        danger: 'bg-[#ba1a1a] text-white hover:bg-[#991b1b] focus:ring-red-500 border-transparent',
         success: 'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500 border-transparent',
-        dark: 'bg-slate-800 text-white hover:bg-slate-900 focus:ring-slate-500 border-transparent shadow-lg',
-        ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 focus:ring-gray-500 dark:text-gray-300 dark:hover:bg-gray-800',
-        outline: 'bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-blue-500 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800',
+        dark: 'bg-[#1c1c13] text-white hover:bg-black focus:ring-[#6e7977] border-transparent shadow-lg dark:bg-[#29303a] dark:hover:bg-[#333c48]',
+        ghost: 'bg-transparent text-[#1c1c13] hover:bg-[#f2eede] focus:ring-primary-light dark:text-[#e2e8f0] dark:hover:bg-[#29303a]',
+        outline: 'bg-transparent border border-[#e6e3d3] text-[#1c1c13] hover:bg-[#f2eede]/70 focus:ring-primary-light dark:border-[#333c48] dark:text-[#e2e8f0] dark:hover:bg-[#29303a]',
     };
     return variants[props.variant];
 });

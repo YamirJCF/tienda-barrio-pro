@@ -246,11 +246,12 @@ describe('Inventory Store', () => {
 
       const updated = await store.updateProduct(
         created!.id,
-        { name: 'Arroz Diana Especial', price: new Decimal(4000) },
+        { name: 'Arroz Diana Especial', brand: 'Diana Premium', price: new Decimal(4000) },
         { expectedOldPrice: 3500, expectedName: 'Arroz Diana' }
       );
 
       expect(updated?.name).toBe('Arroz Diana Especial');
+      expect(updated?.brand).toBe('Diana Premium');
       expect(updated?.price.toNumber()).toBe(4000);
       expect(updated?.stock.toNumber()).toBe(50); // Stock intacto
     });

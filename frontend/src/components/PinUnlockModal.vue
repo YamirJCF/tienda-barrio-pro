@@ -128,10 +128,12 @@ defineExpose({
 }
 
 .modal-container {
-  background: white;
-  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e6e3d3;
+  border-radius: 24px;
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
+  margin: 0 auto;
   position: relative;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
   overflow: hidden;
@@ -152,7 +154,7 @@ defineExpose({
   justify-content: center;
   align-items: center;
   padding: 1.25rem 1.5rem;
-  background: #4f46e5;
+  background: #0f766e;
   color: white;
 }
 
@@ -198,12 +200,10 @@ defineExpose({
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .modal-container {
-    background: #1f2937;
-  }
-  .step-label {
-    color: #d1d5db;
-  }
+:global(.dark) .modal-container {
+  background: #1e232a;
+}
+:global(.dark) .step-label {
+  color: #e2e8f0;
 }
 </style>

@@ -596,13 +596,13 @@ const goBack = () => {
                 </span>
               </div>
               <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 grid grid-cols-2 gap-2 text-xs">
-                <div class="rounded-xl bg-white/70 dark:bg-slate-900/40 px-3 py-2">
+                <div class="rounded-xl bg-white/70 dark:bg-[#12161a]/60 px-3 py-2">
                   <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Nequi</p>
                   <p class="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                     {{ formatWithSign(adminExpectedSummary.nequi) }}
                   </p>
                 </div>
-                <div class="rounded-xl bg-white/70 dark:bg-slate-900/40 px-3 py-2">
+                <div class="rounded-xl bg-white/70 dark:bg-[#12161a]/60 px-3 py-2">
                   <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Llave Bre-B</p>
                   <p class="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                     {{ formatWithSign(adminExpectedSummary.llave_bre) }}
@@ -676,6 +676,7 @@ const goBack = () => {
     <!-- Post-Cierre Blind Confirmation Modal en BaseModal (POL-SEG-01: Cero exposición de esperado/diferencia) -->
     <BaseModal
       :model-value="Boolean(closedSealSummary)"
+      variant="dialog"
       :show-drag-handle="false"
       :show-close-button="false"
       data-test="blind-close-modal"

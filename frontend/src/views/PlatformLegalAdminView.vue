@@ -148,14 +148,14 @@ const handlePublish = async () => {
               type="email"
               required
               placeholder="Correo Dueño de Plataforma"
-              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm"
             />
             <input
               v-model="loginPassword"
               type="password"
               required
               placeholder="Contraseña"
-              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm"
             />
           </div>
           <p v-if="authError" class="text-xs text-red-600 dark:text-red-400 font-medium">{{ authError }}</p>
@@ -182,7 +182,7 @@ const handlePublish = async () => {
               Documento
               <select
                 v-model="documentType"
-                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-normal"
+                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm font-normal"
               >
                 <option value="terms_of_service">Términos y Condiciones</option>
                 <option value="privacy_policy">Política de Datos</option>
@@ -196,7 +196,7 @@ const handlePublish = async () => {
                 type="text"
                 required
                 placeholder="Ej. 2.0"
-                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono font-normal"
+                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm font-mono font-normal"
               />
             </label>
 
@@ -204,7 +204,7 @@ const handlePublish = async () => {
               Nivel de Cambio
               <select
                 v-model="changeLevel"
-                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-normal"
+                class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm font-normal"
               >
                 <option value="major">Mayor (Exige aceptación)</option>
                 <option value="minor">Menor (Solo informativo)</option>
@@ -219,7 +219,7 @@ const handlePublish = async () => {
               type="text"
               required
               placeholder="Ej. Actualización de finalidades de respaldo contable"
-              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-normal"
+              class="h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm font-normal"
             />
           </label>
 
@@ -230,7 +230,7 @@ const handlePublish = async () => {
               rows="6"
               required
               placeholder="Texto legal completo..."
-              class="p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-normal"
+              class="p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#12161a] text-sm font-normal"
             ></textarea>
           </label>
 

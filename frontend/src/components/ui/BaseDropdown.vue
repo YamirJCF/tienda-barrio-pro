@@ -13,13 +13,13 @@
       aria-haspopup="listbox"
       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed select-none"
       :class="isActiveSelection
-        ? 'bg-primary/10 text-primary border-primary/30 dark:bg-primary/20 dark:text-blue-400 dark:border-primary/40 font-bold shadow-sm'
-        : 'bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-gray-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'"
+        ? 'bg-[#e6f4f2] text-[#0f766e] border-[#0f766e]/30 dark:bg-[#0f766e]/25 dark:text-[#14b8a6] dark:border-[#14b8a6]/40 font-bold shadow-sm'
+        : 'bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-[#e2e8f0] border-[#e6e3d3] dark:border-[#333c48] hover:border-[#0f766e]/50 dark:hover:border-[#14b8a6]/50'"
     >
       <span class="truncate max-w-[150px]">{{ currentLabel }}</span>
       <ChevronDown 
         :size="14" 
-        class="transition-transform duration-200 shrink-0 text-slate-400"
+        class="transition-transform duration-200 shrink-0 text-[#6e7977] dark:text-[#94a3b8]"
         :class="{ 'rotate-180': isOpen }" 
       />
     </button>
@@ -35,19 +35,19 @@
     >
       <div
         v-if="isOpen"
-        class="absolute top-full mt-1.5 z-50 min-w-[200px] max-w-[280px] w-max bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden focus:outline-none"
+        class="absolute top-full mt-1.5 z-50 min-w-[200px] max-w-[280px] w-max bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-2xl shadow-xl overflow-hidden focus:outline-none"
         :class="alignRight ? 'right-0' : 'left-0'"
         role="listbox"
       >
         <!-- Mini buscador interno si hay más de searchThreshold opciones -->
-        <div v-if="shouldShowSearch" class="p-2 border-b border-gray-100 dark:border-slate-700/60">
+        <div v-if="shouldShowSearch" class="p-2 border-b border-[#e6e3d3] dark:border-[#333c48]">
           <div class="relative flex items-center">
-            <Search :size="13" class="absolute left-2.5 text-slate-400" />
+            <Search :size="13" class="absolute left-2.5 text-[#6e7977] dark:text-[#94a3b8]" />
             <input
               v-model="searchQuery"
               type="text"
               placeholder="Buscar..."
-              class="w-full text-xs pl-7 pr-2.5 py-1.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary"
+              class="w-full text-xs pl-7 pr-2.5 py-1.5 bg-[#f2eede] dark:bg-[#29303a] border border-[#e6e3d3] dark:border-[#333c48] rounded-lg text-[#1c1c13] dark:text-[#e2e8f0] placeholder-[#6e7977] dark:placeholder-[#94a3b8] focus:outline-none focus:ring-1 focus:ring-[#0f766e] dark:focus:ring-[#14b8a6]"
             />
           </div>
         </div>
@@ -60,16 +60,16 @@
             @click="selectOption(opt.value)"
             role="option"
             :aria-selected="opt.value === modelValue"
-            class="px-3.5 py-2 text-xs flex items-center justify-between cursor-pointer transition-colors active:bg-gray-200 dark:active:bg-slate-700"
+            class="px-3.5 py-2 text-xs flex items-center justify-between cursor-pointer transition-colors active:bg-[#f2eede] dark:active:bg-[#29303a]"
             :class="opt.value === modelValue
-              ? 'bg-primary/10 text-primary font-bold dark:bg-primary/20 dark:text-blue-400'
-              : 'text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700/60'"
+              ? 'bg-[#e6f4f2] text-[#0f766e] font-bold dark:bg-[#0f766e]/25 dark:text-[#14b8a6]'
+              : 'text-[#1c1c13] dark:text-[#e2e8f0] hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70'"
           >
             <span class="truncate">{{ opt.label }}</span>
-            <Check v-if="opt.value === modelValue" :size="13" class="stroke-[2.5] text-primary dark:text-blue-400 shrink-0 ml-2" />
+            <Check v-if="opt.value === modelValue" :size="13" class="stroke-[2.5] text-[#0f766e] dark:text-[#14b8a6] shrink-0 ml-2" />
           </div>
 
-          <div v-if="filteredOptions.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center italic">
+          <div v-if="filteredOptions.length === 0" class="px-3.5 py-3 text-xs text-[#6e7977] dark:text-[#94a3b8] text-center italic">
             Sin coincidencias
           </div>
         </div>

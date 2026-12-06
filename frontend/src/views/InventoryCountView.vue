@@ -1,18 +1,18 @@
 <template>
-  <div class="h-screen flex flex-col overflow-hidden bg-background-light dark:bg-background-dark text-slate-900 dark:text-white">
-    <!-- Header -->
-    <header class="z-30 bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
+  <div class="h-screen flex flex-col overflow-hidden bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#e2e8f0]">
+    <!-- Header Smart Sticky (Mostrador Cálido + Modo Oscuro) -->
+    <header class="z-30 bg-[#fdf9e9]/95 dark:bg-[#12161a]/95 backdrop-blur border-b border-[#e6e3d3] dark:border-[#29303a] px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
       <div class="flex items-center gap-3 min-w-0">
         <button
           type="button"
           @click="router.push('/inventory')"
           aria-label="Volver al inventario"
-          class="p-2 -ml-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          class="size-10 -ml-1.5 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#e2e8f0] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] transition-colors cursor-pointer"
         >
-          <ArrowLeft :size="22" :stroke-width="1.5" />
+          <ArrowLeft :size="22" :stroke-width="1.75" />
         </button>
         <div class="min-w-0">
-          <h1 class="text-lg font-bold leading-tight truncate">Inventariado Físico</h1>
+          <h1 class="text-lg font-bold leading-tight truncate text-[#1c1c13] dark:text-white">Inventariado Físico</h1>
         </div>
       </div>
 
@@ -21,10 +21,10 @@
         type="button"
         @click="clearDraft"
         data-testid="clear-draft-btn"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#6e7977] dark:text-[#94a3b8] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] shrink-0 cursor-pointer"
       >
         <Trash2 :size="14" />
-        <span>Limpiar borrador</span>
+        <span>Limpiar</span>
       </button>
     </header>
 
@@ -198,11 +198,11 @@
           </section>
 
           <!-- Buscador + Filtros de Categoría y Progreso -->
-          <section class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3">
+          <section class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-2xl p-3.5 space-y-3 shadow-sm">
             <div class="relative">
               <BaseInput v-model="searchQuery" placeholder="Buscar por nombre o PLU...">
                 <template #prefix>
-                  <Search :size="16" class="text-slate-400" />
+                  <Search :size="16" class="text-[#6e7977]" />
                 </template>
               </BaseInput>
             </div>
@@ -214,7 +214,7 @@
                 prefix-label="Categoría"
               />
 
-              <div class="inline-flex p-1 bg-background-light dark:bg-background-dark rounded-full border border-slate-200 dark:border-slate-800">
+              <div class="inline-flex p-1 bg-[#f2eede] dark:bg-[#12161a] rounded-full border border-[#e6e3d3] dark:border-[#333c48]">
                 <button
                   v-for="tab in progressFilters"
                   :key="tab.value"
@@ -222,8 +222,8 @@
                   @click="progressFilter = tab.value"
                   class="px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer"
                   :class="progressFilter === tab.value
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+                    ? 'bg-[#0f766e] text-white shadow-sm'
+                    : 'text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-white'"
                 >
                   {{ tab.label }}
                 </button>
@@ -235,7 +235,7 @@
           <BaseEmptyState
             v-if="visibleProducts.length === 0"
             title="Sin productos para este filtro"
-            description="Cambia el criterio de búsqueda o el filtro de progreso para continuar contando."
+            description="Cambia la búsqueda o el filtro para continuar."
             :icon="ClipboardCheck"
           />
 
@@ -245,25 +245,25 @@
               v-for="product in visibleProducts"
               :key="product.id"
               :data-testid="`count-card-${product.id}`"
-              class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3"
+              class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-2xl p-4 space-y-3 shadow-sm"
             >
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ product.name }}</h3>
-                  <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
+                  <h3 class="font-bold text-sm text-[#1c1c13] dark:text-white truncate">{{ product.name }}</h3>
+                  <div class="flex items-center gap-2 text-xs text-[#6e7977] dark:text-[#94a3b8] mt-0.5 flex-wrap">
                     <span v-if="product.plu" class="font-mono tabular-nums">PLU {{ product.plu }}</span>
-                    <span class="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                    <span class="font-mono tabular-nums font-semibold text-[#0f766e] dark:text-[#14b8a6]">
                       {{ formatWithSign(product.price) }}
                     </span>
-                    <span v-if="product.category" class="px-1.5 py-0.5 rounded bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-[10px] uppercase font-bold">
+                    <span v-if="product.category" class="px-1.5 py-0.5 rounded bg-[#f2eede] dark:bg-[#29303a] border border-[#e6e3d3] dark:border-[#333c48] text-[10px] uppercase font-bold">
                       {{ product.category }}
                     </span>
                   </div>
                 </div>
 
                 <div class="text-right shrink-0">
-                  <p class="text-[10px] font-bold uppercase text-slate-400">Stock sistema</p>
-                  <p class="font-mono tabular-nums font-bold text-sm text-slate-900 dark:text-white">
+                  <p class="text-[10px] font-bold uppercase text-[#6e7977] dark:text-[#94a3b8]">Stock sistema</p>
+                  <p class="font-mono tabular-nums font-bold text-sm text-[#1c1c13] dark:text-white">
                     {{ formatQty(getSystemStock(product)) }} {{ product.measurementUnit || 'un' }}
                   </p>
                 </div>
@@ -275,28 +275,29 @@
                   type="button"
                   :data-testid="`btn-equal-${product.id}`"
                   @click="markEqual(product)"
-                  class="h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5"
+                  class="h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5 active:scale-95"
                   :class="isCountedEqual(product)
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                    : 'bg-background-light dark:bg-background-dark text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500'"
+                    ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+                    : 'bg-[#fdf9e9] dark:bg-[#12161a] text-[#3e4947] dark:text-[#e2e8f0] border-[#e6e3d3] dark:border-[#333c48] hover:border-[#0f766e]'"
                 >
                   <Check :size="14" />
                   <span>Igual</span>
                 </button>
 
                 <div class="flex-1 min-w-[140px]">
-                  <label class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                  <label class="text-[10px] font-bold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8] block mb-1">
                     En estante ({{ product.measurementUnit || 'un' }})
                   </label>
                   <input
                     :data-testid="`input-counted-${product.id}`"
                     type="number"
+                    inputmode="decimal"
                     min="0"
                     step="any"
                     :value="getDraftCountValue(product.id)"
                     @input="onCountInput(product.id, ($event.target as HTMLInputElement).value)"
                     placeholder="Sin contar"
-                    class="w-full h-10 px-3 rounded-xl text-right font-mono tabular-nums text-sm bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary"
+                    class="w-full h-10 px-3 rounded-xl text-right font-mono tabular-nums text-sm bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-white outline-none focus:border-[#0f766e]"
                   />
                 </div>
 
@@ -305,8 +306,8 @@
                   <span
                     class="inline-flex items-center px-2.5 py-2 rounded-xl text-xs font-mono tabular-nums font-bold"
                     :class="(getProductDelta(product) ?? 0) < 0
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'"
+                      ? 'bg-[#ffdad6] text-[#ba1a1a] dark:bg-red-950/50 dark:text-red-300'
+                      : 'bg-[#e6f4f2] text-[#0f766e] dark:bg-[#0f766e]/25 dark:text-[#14b8a6]'"
                   >
                     {{
                       (getProductDelta(product) ?? 0) < 0
@@ -318,7 +319,7 @@
               </div>
 
               <!-- Error N1 inline si < 0 -->
-              <p v-if="isNegativeCount(product.id)" class="text-xs text-red-600 dark:text-red-400">
+              <p v-if="isNegativeCount(product.id)" class="text-xs text-[#ba1a1a] dark:text-red-400">
                 La cantidad en estante no puede ser negativa.
               </p>
 
@@ -334,7 +335,7 @@
               <!-- Nota N1 cuando stock=0 y hay sobrante -->
               <p
                 v-if="hasNonZeroDiff(product) && (getProductDelta(product) ?? 0) > 0 && getSystemStock(product) === 0"
-                class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/50"
+                class="text-xs text-[#9d4300] dark:text-amber-300 bg-[#ffedd5] dark:bg-amber-950/30 px-3 py-2 rounded-xl border border-[#fed7aa] dark:border-amber-800/50"
               >
                 Creará un lote nuevo a {{ formatWithSign(product.price) }}.
               </p>
@@ -347,12 +348,12 @@
     <!-- Footer Fijo -->
     <footer
       v-if="canOperateCount && !confirmedReceipt"
-      class="bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 p-3.5 pb-5 z-40 shrink-0"
+      class="bg-[#fdf9e9]/95 dark:bg-[#12161a]/95 backdrop-blur border-t border-[#e6e3d3] dark:border-[#29303a] p-3.5 pb-5 z-40 shrink-0"
     >
       <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
-          <strong>{{ countedCount }}</strong> / {{ activeCatalogProducts.length }} contados ·
-          <span :class="diffCount > 0 ? 'text-amber-600 dark:text-amber-400 font-bold' : ''">
+        <div class="text-xs font-mono tabular-nums text-[#6e7977] dark:text-[#94a3b8]">
+          <strong class="text-[#1c1c13] dark:text-white">{{ countedCount }}</strong> / {{ activeCatalogProducts.length }} contados ·
+          <span :class="diffCount > 0 ? 'text-[#9d4300] dark:text-amber-400 font-bold' : ''">
             {{ diffCount }} con diferencia
           </span>
         </div>
@@ -363,6 +364,7 @@
           :disabled="countedCount === 0 || hasAnyNegativeCount"
           @click="openConfirmModal"
           data-testid="review-count-btn"
+          class="!rounded-xl !bg-[#0f766e] hover:!bg-[#005c55] !text-white"
         >
           Revisar y Aplicar ({{ countedCount }})
         </BaseButton>
@@ -370,54 +372,54 @@
     </footer>
 
     <!-- Modal Confirmación (BaseModal) -->
-    <BaseModal v-model="showConfirmModal" title="Confirmar Inventariado">
+    <BaseModal v-model="showConfirmModal" title="Confirmar Inventariado" :show-close-button="true" content-class="overflow-y-auto bg-[#fdf9e9] dark:bg-[#12161a]">
       <div class="p-4 space-y-4">
         <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="p-3 rounded-xl bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800">
-            <p class="text-[10px] font-bold uppercase text-slate-400">Contados</p>
-            <p class="font-mono tabular-nums font-bold text-base">{{ countedCount }}</p>
+          <div class="p-3 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48]">
+            <p class="text-[10px] font-bold uppercase text-[#6e7977]">Contados</p>
+            <p class="font-mono tabular-nums font-bold text-base text-[#1c1c13] dark:text-white">{{ countedCount }}</p>
           </div>
-          <div class="p-3 rounded-xl bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800">
-            <p class="text-[10px] font-bold uppercase text-slate-400">Sin cambio</p>
-            <p class="font-mono tabular-nums font-bold text-base text-slate-600 dark:text-slate-300">
+          <div class="p-3 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48]">
+            <p class="text-[10px] font-bold uppercase text-[#6e7977]">Sin cambio</p>
+            <p class="font-mono tabular-nums font-bold text-base text-[#6e7977] dark:text-[#94a3b8]">
               {{ equalCount }}
             </p>
           </div>
-          <div class="p-3 rounded-xl bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800">
-            <p class="text-[10px] font-bold uppercase text-slate-400">Con ajuste</p>
-            <p class="font-mono tabular-nums font-bold text-base text-amber-600 dark:text-amber-400">
+          <div class="p-3 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48]">
+            <p class="text-[10px] font-bold uppercase text-[#6e7977]">Con ajuste</p>
+            <p class="font-mono tabular-nums font-bold text-base text-[#9d4300] dark:text-amber-400">
               {{ diffCount }}
             </p>
           </div>
         </div>
 
         <div class="space-y-1">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#3e4947] dark:text-[#cbd5e1] block">
             Nota (Opcional)
           </label>
           <textarea
             v-model="countNotes"
             rows="2"
             placeholder="Ej. Conteo semanal..."
-            class="w-full p-2.5 rounded-xl text-sm bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-primary resize-none"
+            class="w-full p-2.5 rounded-xl text-sm bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-white outline-none focus:border-[#0f766e] resize-none"
           />
         </div>
 
         <div
           v-if="submitError"
           data-testid="count-submit-error"
-          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300"
+          class="p-3 rounded-xl bg-[#ffdad6]/60 dark:bg-red-950/40 border border-[#ba1a1a]/30 text-xs text-[#ba1a1a] dark:text-red-300"
         >
           {{ submitError }}
         </div>
       </div>
 
       <template #footer>
-        <div class="p-4 pt-0 flex gap-3">
+        <div class="p-4 flex gap-3 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#29303a]">
           <BaseButton
             type="button"
             variant="secondary"
-            class="flex-1"
+            class="flex-1 !rounded-xl"
             :disabled="isSubmitting"
             @click="showConfirmModal = false"
           >
@@ -426,7 +428,7 @@
           <BaseButton
             type="button"
             variant="primary"
-            class="flex-1"
+            class="flex-1 !rounded-xl !bg-[#0f766e] hover:!bg-[#005c55]"
             :loading="isSubmitting"
             :disabled="isSubmitting"
             @click="submitPhysicalCount"

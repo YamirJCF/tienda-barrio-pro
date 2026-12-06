@@ -162,10 +162,12 @@ watch(
 }
 
 .modal-container {
-  background: white;
-  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e6e3d3;
+  border-radius: 24px;
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
+  margin: 0 auto;
   position: relative;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
@@ -258,25 +260,23 @@ watch(
 }
 
 /* Dark Mode */
-@media (prefers-color-scheme: dark) {
-  .modal-container {
-    background: #1f2937;
-  }
+:global(.dark) .modal-container {
+  background: #1e232a;
+}
 
-  .modal-header {
-    border-bottom-color: #374151;
-  }
+:global(.dark) .modal-header {
+  border-bottom-color: #333c48;
+}
 
-  .modal-header h2 {
-    color: #f9fafb;
-  }
+:global(.dark) .modal-header h2 {
+  color: #e2e8f0;
+}
 
-  .close-btn {
-    color: #9ca3af;
-  }
+:global(.dark) .close-btn {
+  color: #94a3b8;
+}
 
-  .step-label {
-    color: #d1d5db;
-  }
+:global(.dark) .step-label {
+  color: #e2e8f0;
 }
 </style>
