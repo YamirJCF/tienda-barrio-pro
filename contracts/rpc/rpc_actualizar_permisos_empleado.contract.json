@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_actualizar_permisos_empleado",
+  "priority": "P2",
+  "description_es": "Actualiza el objeto JSONB de permisos de un empleado bajo esquema cerrado de 4 llaves, restringido al Administrador de la tienda.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_employee_id", "type": "uuid", "required": true, "description_es": "ID del empleado a actualizar." },
+      { "name": "p_permissions", "type": "jsonb", "required": true, "description_es": "Objeto JSONB con llaves válidas de permiso." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data con employee_id, permissions y updated_at." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede actualizar permisos de empleados de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede editar permisos ni auto-escalarse." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede editar permisos ni auto-escalarse." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede editar permisos de empleados de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPLOYEE_NOT_FOUND", "code": "EMPLOYEE_NOT_FOUND", "description_es": "Rechaza p_employee_id inexistente con excepción SQL P0002." },
+    { "id": "ERR_NULL_OR_NON_OBJECT_PERMISSIONS", "code": "INVALID_PERMISSIONS_SCHEMA", "description_es": "Rechaza p_permissions NULL o no-objeto con excepción SQL 22023." },
+    { "id": "ERR_EXTRA_PERMISSION_KEYS", "code": "INVALID_PERMISSIONS_SCHEMA", "description_es": "Rechaza llaves fuera de canManageInventory, canFiar, canOpenCloseCash, canManageRefunds (22023)." }
+  ],
+  "invariants": [
+    { "id": "INV_STRICT_PERMISSIONS_PERSISTED", "description_es": "Persiste exactamente las 4 llaves booleanas normalizadas y registra EMPLOYEE_PERMISSIONS_UPDATED en audit_logs." }
+  ],
+  "tables": {
+    "touched": ["employees", "audit_logs"],
+    "untouched": ["daily_passes", "admin_profiles", "stores", "sales"]
+  }
+}

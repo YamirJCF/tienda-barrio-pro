@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "actualizar_pin_empleado",
+  "priority": "P2",
+  "description_es": "Rota el PIN de un empleado existente almacenando un nuevo hash bcrypt en pin_hash, restringido exclusivamente al Administrador de la tienda.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_employee_id", "type": "uuid", "required": true, "description_es": "ID del empleado cuyo PIN se rota." },
+      { "name": "p_new_pin", "type": "text", "required": true, "description_es": "Nuevo PIN numérico estricto de 4 dígitos." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede rotar el PIN de un empleado de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede rotar PINs (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede rotar PINs (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede rotar PIN de empleado de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPLOYEE_NOT_FOUND", "code": "EMPLOYEE_NOT_FOUND", "description_es": "Rechaza p_employee_id inexistente con excepción SQL P0002." },
+    { "id": "ERR_INVALID_PIN_NULL", "code": "INVALID_PIN_FORMAT", "description_es": "Rechaza p_new_pin NULL con excepción SQL 22023 (sin 23502)." },
+    { "id": "ERR_INVALID_PIN_FORMAT", "code": "INVALID_PIN_FORMAT", "description_es": "Rechaza p_new_pin vacío o distinto de 4 dígitos con excepción SQL 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_PIN_ROTATED_BCRYPT", "description_es": "Actualiza pin_hash con nuevo hash bcrypt ($2a$/$2b$) válido para p_new_pin e inválido para el PIN previo." },
+    { "id": "INV_AUDIT_PIN_RESET", "description_es": "Inserta 1 evento PIN_RESET en audit_logs sin persistir el PIN en texto plano." }
+  ],
+  "tables": {
+    "touched": ["employees", "audit_logs"],
+    "untouched": ["daily_passes", "admin_profiles", "stores", "sales"]
+  }
+}

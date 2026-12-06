@@ -145,6 +145,36 @@
       "sha256": "0e6ac43e95b028393eb228f0934af146c5d93bb37d00ce5f9096602f2e5f506f",
       "approvedAt": "2026-12-06",
       "approvedBy": "Usuario"
+    },
+    "crear_empleado": {
+      "path": "contracts/rpc/crear_empleado.contract.json",
+      "sha256": "ede7285b611b552d452a95a6d0e0bb8619c3d3e699e58d90eb567d49f2f8b6ed",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "actualizar_pin_empleado": {
+      "path": "contracts/rpc/actualizar_pin_empleado.contract.json",
+      "sha256": "35a79a16e11f89028a53ebb01d685587ebea899a4d0af28f24fdbf755ec2bc83",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "toggle_empleado_activo": {
+      "path": "contracts/rpc/toggle_empleado_activo.contract.json",
+      "sha256": "3570bdfd32ab6aa6a3cafe55760829158785e96a89b0a0501df3916a446f1492",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_actualizar_permisos_empleado": {
+      "path": "contracts/rpc/rpc_actualizar_permisos_empleado.contract.json",
+      "sha256": "350ef281f479de5ab78c71c9c64450b45ab80ce6e1a51c3ba872fa5723cbee27",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_empleados": {
+      "path": "contracts/rpc/rpc_obtener_empleados.contract.json",
+      "sha256": "83742dbcf6495ea03b8490b713b55edb0d4e0bab0ece2aa4b4c14aebef53b049",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
