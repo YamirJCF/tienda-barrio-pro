@@ -313,6 +313,36 @@
       "sha256": "38a86c6fb434ba7bc9b123470fc5454e82b7e290b62ff5f2b71ea7c5484f4ff7",
       "approvedAt": "2026-12-06T04:40:10.919Z",
       "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_history_caja": {
+      "path": "contracts/rpc/get_history_caja.contract.json",
+      "sha256": "97bcb679f56910129f898ef688d21ba758f8eff287ea7bd78fe40263759e2071",
+      "approvedAt": "2026-12-06T04:57:57.939Z",
+      "approvedBy": "YamirJCF (P4-Lote 2)"
+    },
+    "get_history_compras": {
+      "path": "contracts/rpc/get_history_compras.contract.json",
+      "sha256": "4fb24fe71652678a5a2f3524d554b5828f58cc221f2515cb1f015e47e82e8e21",
+      "approvedAt": "2026-12-06T04:57:57.939Z",
+      "approvedBy": "YamirJCF (P4-Lote 2)"
+    },
+    "get_history_creditos": {
+      "path": "contracts/rpc/get_history_creditos.contract.json",
+      "sha256": "5b0909fdd0fc09650eec4dd2683853dc2b98fc5f7b55364fe54e839ce157cf91",
+      "approvedAt": "2026-12-06T04:57:57.939Z",
+      "approvedBy": "YamirJCF (P4-Lote 2)"
+    },
+    "get_history_ventas": {
+      "path": "contracts/rpc/get_history_ventas.contract.json",
+      "sha256": "17117cf8f6c89b96b21c68520fcc683a4829d6e701c541afdb1dcb47dcc7a368",
+      "approvedAt": "2026-12-06T04:57:57.939Z",
+      "approvedBy": "YamirJCF (P4-Lote 2)"
+    },
+    "get_sale_detail": {
+      "path": "contracts/rpc/get_sale_detail.contract.json",
+      "sha256": "de5220a91a61d1e2fe848e57411f894e9e95f6f25cca4fb07568955ce8f4f369",
+      "approvedAt": "2026-12-06T04:57:57.939Z",
+      "approvedBy": "YamirJCF (P4-Lote 2)"
     }
   }
 }
