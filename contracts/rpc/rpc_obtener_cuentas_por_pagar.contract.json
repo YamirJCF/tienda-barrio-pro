@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_cuentas_por_pagar",
+  "priority": "P4",
+  "description_es": "Retorna las facturas de cuentas por pagar (CxP) paginadas y su resumen de deuda para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_status", "type": "text", "required": false, "description_es": "Filtro opcional de estado (todos, pendiente, vencida, pagada)." },
+      { "name": "p_supplier_id", "type": "uuid", "required": false, "description_es": "Filtro opcional por proveedor." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de filas por página (1..200)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, data, count y summary." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar cuentas por pagar de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar CxP de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_obtener_cuentas_por_pagar." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna facturas de proveedores pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["supplier_invoices", "suppliers"]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_estado_cuenta_cliente",
+  "priority": "P4",
+  "description_es": "Retorna el estado de cuenta y movimientos paginados de un cliente de fiado perteneciente a la tienda activa.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_client_id", "type": "uuid", "required": true, "description_es": "ID del cliente." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de movimientos por página (1..500)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, data (client, movements, generated_at) y count." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar el estado de cuenta de un cliente de su tienda." },
+    { "id": "PERM_EMPLOYEE_NO_CANFIAR_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado sin permiso canFiar debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_CASH_NO_CANFIAR_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado de caja sin permiso canFiar debe ser rechazado (42501)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar el estado de cuenta de un cliente de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_CLIENT_ID_NULL", "code": "CLIENT_NOT_FOUND", "description_es": "Rechaza p_client_id NULL con CLIENT_NOT_FOUND (P0002)." },
+    { "id": "ERR_CLIENT_NOT_FOUND", "code": "CLIENT_NOT_FOUND", "description_es": "Rechaza p_client_id inexistente con CLIENT_NOT_FOUND (P0002)." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_obtener_estado_cuenta_cliente." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_EMPLOYEE_PERMISSION", "description_es": "Debe validar acceso a tienda y permiso canFiar." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna movimientos del cliente en la tienda activa." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["clients", "client_ledger", "sales"]
+  }
+}

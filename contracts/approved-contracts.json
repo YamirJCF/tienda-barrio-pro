@@ -379,6 +379,36 @@
       "sha256": "f37ce78be18546925bc2ec45eb5ce3fb208146e40afe815c19683a5e9e7d9373",
       "approvedAt": "2026-12-06",
       "approvedBy": "Usuario"
+    },
+    "rpc_obtener_estado_cuenta_cliente": {
+      "path": "contracts/rpc/rpc_obtener_estado_cuenta_cliente.contract.json",
+      "sha256": "b0ac75b7fbbd50371cc070442c0e89c232913886e5783b922ad51d672a532ce5",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_admin_get_clients": {
+      "path": "contracts/rpc/rpc_admin_get_clients.contract.json",
+      "sha256": "f39fb9712fd37c3d213488da0a64594b82491297907f34e52557de8acbfa8c4c",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_cuentas_por_pagar": {
+      "path": "contracts/rpc/rpc_obtener_cuentas_por_pagar.contract.json",
+      "sha256": "742dc849cab5745d9ba5e2b421e3d392766968ef7352fecf5c32963068939ac7",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_proveedores_con_cxp": {
+      "path": "contracts/rpc/rpc_obtener_proveedores_con_cxp.contract.json",
+      "sha256": "8e13d0b6a7790096fd9bba5ec73318280c064d4ea6e8fd22a6d2ac225d1c10d8",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "get_smart_supply_report": {
+      "path": "contracts/rpc/get_smart_supply_report.contract.json",
+      "sha256": "f6b12c1eaf3cdb0f9744cb36187a86ebe0f06311eea7e76c6a930299f49a93d8",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
     }
   }
 }

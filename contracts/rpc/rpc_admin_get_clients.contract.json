@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_admin_get_clients",
+  "priority": "P4",
+  "description_es": "Retorna el listado paginado de clientes de fiado con totales globales de cartera para usuarios con permiso canFiar.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_filter_debt", "type": "text", "required": false, "description_es": "Filtro de deuda (todos, con_deuda, sin_deuda, al_dia)." },
+      { "name": "p_search_query", "type": "text", "required": false, "description_es": "Búsqueda por nombre, cédula o teléfono." },
+      { "name": "p_order_by", "type": "text", "required": false, "description_es": "Ordenamiento (name_asc, name_desc, balance_asc, balance_desc)." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de filas por página (1..200)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, data, count, total_portfolio_debt y debtors_count." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar clientes de su tienda." },
+    { "id": "PERM_EMPLOYEE_NO_CANFIAR_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado sin permiso canFiar debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_CASH_NO_CANFIAR_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado de caja sin permiso canFiar debe ser rechazado (42501)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar clientes de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_admin_get_clients." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_EMPLOYEE_PERMISSION", "description_es": "Debe delegar autorización en assert_store_access y assert_employee_permission(canFiar)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna y agrega clientes pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["clients"]
+  }
+}
