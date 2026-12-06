@@ -399,15 +399,15 @@ stateDiagram-v2
 
 ### 5.1 Especificación: `rpc_crear_factura_proveedor`
 
-Función transaccional (`SECURITY DEFINER`) encargada del registro consciente y manual de obligaciones comerciales con proveedores.
+Función transaccional (`SECURITY DEFINER`, `SET search_path = public, pg_temp`, sin acceso para `anon`; exige `assert_store_access` y `assert_store_admin`) encargada del registro consciente y manual de obligaciones comerciales con proveedores.
 
 #### Parámetros de Entrada:
 - `p_store_id` (UUID, Not Null): Identificador de la tienda activa.
-- `p_supplier_name` (TEXT, Not Null): Nombre del proveedor comercial (texto libre sujeto a normalización automática).
-- `p_total_amount` (NUMERIC, Not Null): Monto total de la factura (estrictamente `> 0`).
-- `p_due_date` (DATE, Nullable): Fecha de vencimiento opcional. Si se omite, se asigna `CURRENT_DATE + 30 días` como fallback de base de datos (Deuda Técnica D-1).
-- `p_invoice_number` (TEXT, Nullable): Número o referencia física del comprobante.
-- `p_reference_inventory_id` (UUID, Nullable): Identificador referencial opcional de una entrada de inventario (`inventory_movements.id`).
+- `p_supplier_id` (UUID, Nullable, `DEFAULT NULL`): Identificador del proveedor existente en la tienda (prioritario sobre `p_supplier_name`).
+- `p_supplier_name` (TEXT, Nullable, `DEFAULT NULL`): Nombre del proveedor comercial cuando `p_supplier_id` es `NULL` (mínimo 2 caracteres; se normaliza con `initcap` y se reutiliza si ya existe).
+- `p_total_amount` (NUMERIC, Nullable, `DEFAULT NULL`): Monto total de la factura (obligatorio en ejecución, estrictamente `> 0`; si falla lanza `INVALID_AMOUNT` con SQLSTATE `22023`).
+- `p_due_date` (DATE, Nullable, `DEFAULT NULL`): Fecha de vencimiento opcional; permanece `NULL` si se omite, y si es `< today` en `America/Bogota` deriva `status = 'vencida'`.
+- `p_invoice_number` (TEXT, Nullable, `DEFAULT NULL`): Número o referencia física del comprobante.
 
 ---
 
@@ -415,122 +415,41 @@ Función transaccional (`SECURITY DEFINER`) encargada del registro consciente y 
 
 ```json
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RpcCrearFacturaProveedorRequest",
-  "type": "object",
-  "required": ["p_store_id", "p_supplier_name", "p_total_amount"],
-  "properties": {
-    "p_store_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Identificador de la tienda para validación de tenant."
-    },
-    "p_supplier_name": {
-      "type": "string",
-      "minLength": 2,
-      "description": "Nombre del proveedor comercial. Se normaliza automáticamente (trim + formato título)."
-    },
-    "p_total_amount": {
-      "type": "number",
-      "exclusiveMinimum": 0,
-      "description": "Monto total de la obligación en moneda legal entera COP."
-    },
-    "p_due_date": {
-      "type": ["string", "null"],
-      "format": "date",
-      "description": "Fecha límite de pago opcional (YYYY-MM-DD)."
-    },
-    "p_invoice_number": {
-      "type": ["string", "null"],
-      "description": "Número de factura o comprobante físico de compra."
-    },
-    "p_reference_inventory_id": {
-      "type": ["string", "null"],
-      "format": "uuid",
-      "description": "UUID opcional de un movimiento de entrada de inventario existente para trazabilidad documental."
-    }
-  },
-  "additionalProperties": false
+  "p_store_id": "uuid",
+  "p_supplier_id": "uuid | null",
+  "p_supplier_name": "string | null",
+  "p_total_amount": 45000,
+  "p_due_date": "2026-12-15 | null",
+  "p_invoice_number": "FAC-100 | null"
 }
 ```
 
 ---
 
-#### 5.1.2 Success JSON Schema (`rpc_crear_factura_proveedor`)
+#### 5.1.2 Respuesta Exitosa y Errores (`rpc_crear_factura_proveedor`)
 
 ```json
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RpcCrearFacturaProveedorSuccessResponse",
-  "type": "object",
-  "required": ["success", "data"],
-  "properties": {
-    "success": {
-      "type": "boolean",
-      "const": true
-    },
-    "data": {
-      "type": "object",
-      "required": [
-        "id",
-        "store_id",
-        "supplier_id",
-        "supplier_name",
-        "total_amount",
-        "amount_paid",
-        "remaining_balance",
-        "due_date",
-        "status",
-        "created_at"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "store_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "supplier_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "supplier_name": {
-          "type": "string"
-        },
-        "total_amount": {
-          "type": "number"
-        },
-        "amount_paid": {
-          "type": "number",
-          "const": 0
-        },
-        "remaining_balance": {
-          "type": "number"
-        },
-        "due_date": {
-          "type": ["string", "null"],
-          "format": "date"
-        },
-        "invoice_number": {
-          "type": ["string", "null"]
-        },
-        "status": {
-          "type": "string",
-          "const": "PENDIENTE"
-        },
-        "created_at": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "additionalProperties": false
+  "success": true,
+  "data": {
+    "invoice": {
+      "id": "uuid",
+      "store_id": "uuid",
+      "supplier_id": "uuid",
+      "supplier": { "id": "uuid", "name": "Proveedor" },
+      "invoice_number": "FAC-100",
+      "total_amount": 45000,
+      "amount_paid": 0,
+      "pending_balance": 45000,
+      "due_date": "2026-12-15",
+      "status": "pendiente",
+      "created_at": "2026-12-05T00:00:00Z"
     }
-  },
-  "additionalProperties": false
+  }
 }
 ```
+
+- **Errores:** `INVALID_AMOUNT` (`22023`), `SUPPLIER_NOT_FOUND` (`P0002`), `INVALID_SUPPLIER_NAME` (`22023`), `STORE_ACCESS_DENIED`/`ADMIN_ONLY` (`42501`).
 
 ---
 
