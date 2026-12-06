@@ -173,7 +173,14 @@ export async function seedE2ELocal() {
     throw new Error(`No se encontró admin_profile/store_id para ${adminUserId}`);
   }
 
-  // 4. Limpiar estado operativo previo de la tienda E2E (inventario_movements, caja y ventas)
+  // 3b. Garantizar default_credit_limit operativo para la tienda E2E
+  await apiRequest(supabaseUrl, serviceRoleKey, `/rest/v1/stores?id=eq.${storeId}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ default_credit_limit: 100000 }),
+  });
+
+  // 4. Limpiar estado operativo previo de la tienda E2E (orden estricto de FKs)
   const productIds = products.map((p) => p.id).join(',');
   await apiRequest(
     supabaseUrl,
@@ -202,6 +209,45 @@ export async function seedE2ELocal() {
       { method: 'DELETE' }
     );
   }
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/supplier_payments?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/supplier_invoices?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/suppliers?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  const existingClients = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/clients?store_id=eq.${storeId}&select=id`,
+    { method: 'GET' }
+  );
+  if (Array.isArray(existingClients) && existingClients.length > 0) {
+    const cIds = existingClients.map((c) => c.id).join(',');
+    await apiRequest(
+      supabaseUrl,
+      serviceRoleKey,
+      `/rest/v1/client_ledger?client_id=in.(${cIds})`,
+      { method: 'DELETE' }
+    );
+  }
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/clients?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
   await apiRequest(
     supabaseUrl,
     serviceRoleKey,
