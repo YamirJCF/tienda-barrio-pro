@@ -1114,6 +1114,14 @@ export const productRepository: ProductRepository = {
 
         if (error) {
             logger.error('[ProductRepo] RPC Error in updateCatalog', error);
+            const rawMessage = error.message || 'Error al actualizar producto en catálogo';
+            const prefixMatch = rawMessage.match(/^([A-Z0-9_]+):/);
+            if (prefixMatch) {
+                const businessError: any = new Error(rawMessage);
+                businessError.code = prefixMatch[1];
+                businessError.sqlState = error.code;
+                throw businessError;
+            }
             throw error;
         }
 

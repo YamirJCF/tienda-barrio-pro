@@ -127,6 +127,24 @@
       "sha256": "65347db852691080b1862423b294d5156ebad6c136118f08d9ff4c082603d0ea",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_actualizar_precio_lote": {
+      "path": "contracts/rpc/rpc_actualizar_precio_lote.contract.json",
+      "sha256": "fe29513d47d089350301ccc6f7203cd284a1619e1ff9588e6bb72dcc7df9cdce",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_actualizar_producto_catalogo": {
+      "path": "contracts/rpc/rpc_actualizar_producto_catalogo.contract.json",
+      "sha256": "86e70c6b1755ed065a8b0050ab3ae9a370cf62908a92e21ebba5322c244bbf91",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_soft_delete_product": {
+      "path": "contracts/rpc/rpc_soft_delete_product.contract.json",
+      "sha256": "0e6ac43e95b028393eb228f0934af146c5d93bb37d00ce5f9096602f2e5f506f",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
     }
   }
 }
