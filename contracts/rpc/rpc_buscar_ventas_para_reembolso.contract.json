@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_buscar_ventas_para_reembolso",
+  "priority": "P4",
+  "description_es": "Busca ventas no anuladas elegibles para reembolso con su detalle de ítems y lotes FIFO consumidos.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_query", "type": "text", "required": false, "description_es": "Filtro opcional por número de ticket, nombre o PLU." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite máximo de ventas (1..50)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success y data (arreglo de ventas candidatas con items y fifo_batches)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede buscar ventas para reembolso." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico sin canManageRefunds debe ser rechazado (42501)." },
+    { "id": "PERM_EMPLOYEE_CASH_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado sin canManageRefunds debe ser rechazado (42501)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede buscar ventas de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_buscar_ventas_para_reembolso." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_EMPLOYEE_PERMISSION", "description_es": "Debe validar acceso a tienda y permiso canManageRefunds." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna ventas pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["sales", "sale_items", "sale_item_batches", "inventory_batches", "products"]
+  }
+}

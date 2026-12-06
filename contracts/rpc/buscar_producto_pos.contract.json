@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "buscar_producto_pos",
+  "priority": "P4",
+  "description_es": "Busca productos activos de la tienda para el POS por PLU exacto o coincidencia parcial de nombre, con paginación.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_term", "type": "text", "required": true, "description_es": "Término de búsqueda (PLU o nombre)." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de resultados por página (1..50)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación (>= 0)." },
+      { "name": "p_include_zero_stock", "type": "boolean", "required": false, "description_es": "Incluir productos con stock 0 en búsqueda por nombre." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con data, count y match_type." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede buscar productos en POS." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Empleado básico de Tienda A puede buscar productos en POS." },
+    { "id": "PERM_EMPLOYEE_CASH_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado de caja de Tienda A puede buscar productos en POS." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede buscar productos de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_TERM_TOO_SHORT", "code": "TERM_TOO_SHORT", "description_es": "Rechaza búsqueda no numérica de 1 carácter con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_PAGINATION", "code": "INVALID_PAGINATION", "description_es": "Rechaza p_limit <= 0 o p_offset < 0 con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre buscar_producto_pos." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ACCESS", "description_es": "Debe delegar autorización base en assert_store_access(p_store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna productos activos pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["products"]
+  }
+}
