@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_gastos_turno",
+  "priority": "P4",
+  "description_es": "Retorna el detalle y total de gastos OPEX registrados en una sesión de caja específica para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_session_id", "type": "uuid", "required": true, "description_es": "ID de la sesión de caja." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success, session_id, session_status, total_opex_expenses, count y data." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar los gastos OPEX de un turno de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar gastos de un turno de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_SESSION_ID_NULL", "code": "NO_OPEN_SESSION", "description_es": "Rechaza p_session_id NULL con NO_OPEN_SESSION (P0002)." },
+    { "id": "ERR_SESSION_NOT_FOUND", "code": "NO_OPEN_SESSION", "description_es": "Rechaza p_session_id inexistente con NO_OPEN_SESSION (P0002)." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_obtener_gastos_turno." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(v_session.store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna movimientos de tipo gasto de p_session_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["cash_sessions", "cash_movements"]
+  }
+}

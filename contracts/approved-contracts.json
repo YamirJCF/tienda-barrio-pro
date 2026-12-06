@@ -343,6 +343,42 @@
       "sha256": "de5220a91a61d1e2fe848e57411f894e9e95f6f25cca4fb07568955ce8f4f369",
       "approvedAt": "2026-12-06T04:57:57.939Z",
       "approvedBy": "YamirJCF (P4-Lote 2)"
+    },
+    "get_active_cash_session": {
+      "path": "contracts/rpc/get_active_cash_session.contract.json",
+      "sha256": "4ef261e8247b9d581dc8876ac9e8802c52eeafbce535536d2a7c350c132d190d",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_get_comprehensive_shift_report": {
+      "path": "contracts/rpc/rpc_get_comprehensive_shift_report.contract.json",
+      "sha256": "74104acdc30886f94ded674c8fd6ee2ee358afe58da4998930e67d8dbdfd4fcf",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_gastos_turno": {
+      "path": "contracts/rpc/rpc_obtener_gastos_turno.contract.json",
+      "sha256": "4a3f71380058b40a157255e1c2903bf1e948b4c7b339a7f0a646614e653b8ff0",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_historial_caja_multicanal": {
+      "path": "contracts/rpc/rpc_obtener_historial_caja_multicanal.contract.json",
+      "sha256": "675409a1574dfb13de616decb098ecfeed52ad2f626bd0aa43ba09db1400c683",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_mis_movimientos_turno": {
+      "path": "contracts/rpc/rpc_obtener_mis_movimientos_turno.contract.json",
+      "sha256": "cfd9b24c68a58c4137f3f8ff000c67395a50d129cbee2747194189434488a9e1",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
+    },
+    "rpc_obtener_turnos_forzados_pendientes": {
+      "path": "contracts/rpc/rpc_obtener_turnos_forzados_pendientes.contract.json",
+      "sha256": "f37ce78be18546925bc2ec45eb5ce3fb208146e40afe815c19683a5e9e7d9373",
+      "approvedAt": "2026-12-06",
+      "approvedBy": "Usuario"
     }
   }
 }

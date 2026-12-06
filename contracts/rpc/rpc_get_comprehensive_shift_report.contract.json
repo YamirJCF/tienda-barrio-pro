@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_get_comprehensive_shift_report",
+  "priority": "P4",
+  "description_es": "Retorna el expediente forense completo de un turno de caja (resumen financiero, movimientos, ventas anuladas y alertas) para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_session_id", "type": "uuid", "required": true, "description_es": "ID de la sesión de caja." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con success y data (session, financial_summary, movements, operational_noise)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar el reporte forense de un turno de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar un turno perteneciente a Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_SESSION_ID_NULL", "code": "SESSION_NOT_FOUND", "description_es": "Rechaza p_session_id NULL con SESSION_NOT_FOUND (P0001)." },
+    { "id": "ERR_SESSION_NOT_FOUND", "code": "SESSION_NOT_FOUND", "description_es": "Rechaza p_session_id inexistente con SESSION_NOT_FOUND (P0001)." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre rpc_get_comprehensive_shift_report." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(v_session.store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo agrega movimientos, ventas y alertas pertenecientes a v_session.store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["cash_sessions", "cash_movements", "sales", "audit_logs", "employees"]
+  }
+}

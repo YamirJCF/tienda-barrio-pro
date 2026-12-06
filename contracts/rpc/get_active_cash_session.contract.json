@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "get_active_cash_session",
+  "priority": "P4",
+  "description_es": "Retorna el estado de la sesión de caja activa de la tienda (o turno forzado pendiente) con resumen esperado exclusivo para Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "Objeto JSONB con isOpen, metadatos del turno y adminExpectedSummary solo para Admin." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar la sesión activa de su tienda." },
+    { "id": "PERM_EMPLOYEE_CASH_ALLOWED", "role": "employee_a_inventory", "allowed": true, "description_es": "Empleado con acceso a Tienda A puede consultar el estado operativo del turno sin adminExpectedSummary." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Empleado básico de Tienda A puede consultar el estado operativo del turno sin adminExpectedSummary." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar la sesión activa de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre get_active_cash_session." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ACCESS", "description_es": "Debe delegar autorización base en assert_store_access(p_store_id)." },
+    { "id": "INV_EMPLOYEE_NO_ADMIN_SUMMARY", "description_es": "No debe exponer adminExpectedSummary cuando el actor no es administrador de la tienda." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna sesiones de caja pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["cash_sessions", "cash_movements"]
+  }
+}
