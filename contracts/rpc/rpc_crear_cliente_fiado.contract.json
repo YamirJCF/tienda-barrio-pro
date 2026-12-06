@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_crear_cliente_fiado",
+  "priority": "P1",
+  "description_es": "Registra un nuevo cliente de fiado (exclusivo Administrador) o reactiva silenciosamente un cliente archivado contablemente con la misma cédula, heredando default_credit_limit de la tienda cuando p_credit_limit es NULL y asentando confirmación legal en client_registration_confirmations.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda propietaria del cliente."
+      },
+      {
+        "name": "p_name",
+        "type": "text",
+        "required": true,
+        "description_es": "Nombre completo del cliente (mínimo 3 caracteres tras TRIM)."
+      },
+      {
+        "name": "p_id_number",
+        "type": "text",
+        "required": true,
+        "description_es": "Cédula o documento único dentro de la tienda (no vacío tras TRIM)."
+      },
+      {
+        "name": "p_phone",
+        "type": "text",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Teléfono opcional del cliente."
+      },
+      {
+        "name": "p_credit_limit",
+        "type": "numeric",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Cupo de crédito (>= 0). Si es NULL, hereda stores.default_credit_limit."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true y data (client, confirmation_id, confirmed_at), omitiendo banderas internas is_deleted/deleted_at."
+    }
+  },
+  "tables": {
+    "touched": [
+      "clients",
+      "client_registration_confirmations",
+      "client_lifecycle_audit"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "cash_movements",
+      "sales",
+      "inventory_movements",
+      "products"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede crear o reactivar clientes de fiado en su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con permiso denegado (SQLSTATE 42501 / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja también debe ser rechazado (SQLSTATE 42501 / ADMIN_ONLY); crear clientes es exclusivo de Administrador."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando crear un cliente en Tienda A es rechazado (SQLSTATE 42501 / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_CLIENT_NAME",
+      "code": "INVALID_CLIENT_NAME",
+      "description_es": "Rechaza con INVALID_CLIENT_NAME (22023) si p_name es NULL o tiene menos de 3 caracteres tras TRIM."
+    },
+    {
+      "id": "ERR_INVALID_ID_NUMBER",
+      "code": "INVALID_ID_NUMBER",
+      "description_es": "Rechaza con INVALID_ID_NUMBER (22023) si p_id_number es NULL o vacío tras TRIM."
+    },
+    {
+      "id": "ERR_INVALID_CREDIT_LIMIT",
+      "code": "INVALID_CREDIT_LIMIT",
+      "description_es": "Rechaza con INVALID_CREDIT_LIMIT (22023) si p_credit_limit es menor que 0."
+    },
+    {
+      "id": "ERR_DUPLICATE_CLIENT_ID_NUMBER",
+      "code": "DUPLICATE_CLIENT_ID_NUMBER",
+      "description_es": "Rechaza con DUPLICATE_CLIENT_ID_NUMBER (23505) si ya existe un cliente activo con el mismo id_number en la tienda."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CREATE_WITH_DEFAULT_CREDIT_LIMIT",
+      "description_es": "Si p_credit_limit es NULL, hereda stores.default_credit_limit, crea el cliente con balance=0 e is_deleted=false."
+    },
+    {
+      "id": "INV_CONFIRMATION_CREATED",
+      "description_es": "Genera un registro en client_registration_confirmations coincidente con confirmation_id y client.id."
+    },
+    {
+      "id": "INV_SILENT_REACTIVATION_FROM_ARCHIVE",
+      "description_es": "Al enviar la cédula de un cliente archivado (is_deleted=true), lo reactiva limpiando deleted_at, crea nueva confirmación (1:N) y registra evento REACTIVATED en client_lifecycle_audit."
+    },
+    {
+      "id": "INV_CASH_AND_SALES_UNTOUCHED",
+      "description_es": "Crear o reactivar un cliente de fiado no altera cash_movements ni sales."
+    }
+  ]
+}
