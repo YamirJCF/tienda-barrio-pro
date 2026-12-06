@@ -79,6 +79,12 @@
       "sha256": "d4b300d62c054bcb4deff45f0a9f2cacc755b25ee0d8eefa9599b44a554b522e",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_crear_factura_proveedor": {
+      "path": "contracts/rpc/rpc_crear_factura_proveedor.contract.json",
+      "sha256": "5c51d59ae92c4e305fec9d6a69696e2663bc0c4da2adeb03344c3ee6927b3716",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
