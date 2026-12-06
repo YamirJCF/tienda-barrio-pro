@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_eliminar_cliente",
+  "priority": "P3",
+  "description_es": "Elimina o archiva contablemente un cliente sin deuda pendiente en la tienda activa, exclusivo para el Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_client_id", "type": "uuid", "required": true, "description_es": "ID del cliente a eliminar o archivar." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data (client_id, deleted, deleted_at)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede eliminar clientes sin deuda de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede eliminar clientes de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_CLIENT_NOT_FOUND", "code": "CLIENT_NOT_FOUND", "description_es": "Rechaza p_client_id inexistente o ya eliminado con SQLSTATE P0002." },
+    { "id": "ERR_CLIENT_HAS_DEBT", "code": "CLIENT_HAS_DEBT", "description_es": "Rechaza eliminación si balance > 0 con SQLSTATE P0001." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_eliminar_cliente." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(v_store_id) (Regla 4)." },
+    { "id": "INV_CLIENT_DELETED_OR_ARCHIVED", "description_es": "Elimina o marca is_deleted=true y registra evento en client_lifecycle_audit." }
+  ],
+  "tables": {
+    "touched": ["clients", "client_lifecycle_audit"],
+    "untouched": ["client_ledger", "sales", "stores"]
+  }
+}

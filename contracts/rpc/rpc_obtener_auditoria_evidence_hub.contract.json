@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_auditoria_evidence_hub",
+  "priority": "P3",
+  "description_es": "Consulta unificada y paginada de eventos de auditoría (Evidence Hub) exclusiva para el Administrador de la tienda.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_domain", "type": "text", "required": false, "description_es": "Dominio de auditoría (todos, caja, ventas, inventario, seguridad, precios, creditos)." },
+      { "name": "p_event_type", "type": "text", "required": false, "description_es": "Filtro opcional de tipo de evento." },
+      { "name": "p_severity", "type": "text", "required": false, "description_es": "Filtro opcional de severidad." },
+      { "name": "p_start_date", "type": "timestamptz", "required": false, "description_es": "Fecha inicial del rango." },
+      { "name": "p_end_date", "type": "timestamptz", "required": false, "description_es": "Fecha final del rango." },
+      { "name": "p_limit", "type": "integer", "required": false, "description_es": "Límite de registros (1..100)." },
+      { "name": "p_offset", "type": "integer", "required": false, "description_es": "Desplazamiento de paginación." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con data (array) y count (entero)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar el Evidence Hub de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede consultar Evidence Hub (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar auditoría de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_DOMAIN", "code": "INVALID_DOMAIN", "description_es": "Rechaza p_domain fuera de los dominios válidos con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_DATE_RANGE", "code": "INVALID_DATE_RANGE", "description_es": "Rechaza p_start_date > p_end_date con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_obtener_auditoria_evidence_hub." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id) (Regla 4)." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["audit_seguridad", "audit_caja", "audit_ventas", "audit_inventario", "audit_logs", "stores"]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_get_system_config",
+  "priority": "P3",
+  "description_es": "Retorna catálogos globales del sistema (payment_methods activos, transaction_types y server_timestamp) al arranque de la aplicación antes y después del login.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [],
+    "returns": { "type": "jsonb", "description_es": "JSON con payment_methods, transaction_types y server_timestamp." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño autenticado puede consultar configuración global del sistema." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Colaborador autenticado puede consultar configuración global del sistema." },
+    { "id": "PERM_ANON_ALLOWED", "role": "anon", "allowed": true, "description_es": "Rol anon permitido explícitamente porque App.vue ejecuta configStore.init() al arranque antes del login (sin PUBLIC)." }
+  ],
+  "errors": [
+    { "id": "ERR_SYSTEM_CONFIG_UNAVAILABLE", "code": "SYSTEM_CONFIG_UNAVAILABLE", "description_es": "Si no existen métodos de pago activos o tipos de transacción configurados, debe fallar explícitamente con P0001 (sin retorno nulo silencioso)." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_get_system_config." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe estar fijado e incluir pg_temp." },
+    { "id": "INV_RETURNS_SYSTEM_CATALOGS", "description_es": "Retorna las llaves payment_methods, transaction_types y server_timestamp." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["payment_methods", "transaction_types", "stores", "clients"]
+  }
+}

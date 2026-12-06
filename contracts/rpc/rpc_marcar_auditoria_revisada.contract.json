@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_marcar_auditoria_revisada",
+  "priority": "P3",
+  "description_es": "Marca un registro de audit_logs como revisado por el Administrador de la tienda activa.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_audit_id", "type": "uuid", "required": true, "description_es": "ID del registro en audit_logs." },
+      { "name": "p_notes", "type": "text", "required": false, "description_es": "Notas opcionales de revisión." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data (audit_id, reviewed_at, reviewed_by, reviewed_by_name)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede marcar como revisado un evento de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede visar registros de auditoría de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_AUDIT_NOT_FOUND", "code": "AUDIT_NOT_FOUND", "description_es": "Rechaza p_audit_id inexistente o de otra tienda con SQLSTATE P0001." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_marcar_auditoria_revisada." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(v_store_id) (Regla 4)." },
+    { "id": "INV_AUDIT_MARKED_REVIEWED", "description_es": "Persiste reviewed_at, reviewed_by, review_notes y metadata.status='reviewed'." }
+  ],
+  "tables": {
+    "touched": ["audit_logs"],
+    "untouched": ["audit_seguridad", "stores", "employees"]
+  }
+}

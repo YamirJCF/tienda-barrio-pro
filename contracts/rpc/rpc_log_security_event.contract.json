@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_log_security_event",
+  "priority": "P3",
+  "description_es": "Registra eventos de seguridad y auditoría operativa para la tienda activa en audit_seguridad y audit_logs.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_event_type", "type": "text", "required": true, "description_es": "Tipo de evento de seguridad dentro de la lista blanca permitida." },
+      { "name": "p_store_id", "type": "uuid", "required": false, "description_es": "ID de la tienda (obligatorio en tiempo de ejecución)." },
+      { "name": "p_metadata", "type": "jsonb", "required": false, "description_es": "Metadatos adicionales del evento." }
+    ],
+    "returns": { "type": "void", "description_es": "No retorna cuerpo; persiste registros de auditoría." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede registrar eventos de seguridad en su tienda." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Colaborador autenticado de Tienda A puede registrar eventos de seguridad en su tienda." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede registrar eventos en Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_REQUIRED", "code": "STORE_ID_REQUIRED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 22023." },
+    { "id": "ERR_INVALID_EVENT_TYPE", "code": "INVALID_SECURITY_EVENT_TYPE", "description_es": "Rechaza p_event_type vacío o fuera de lista blanca con SQLSTATE 22023." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_log_security_event." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_EVENT_PERSISTED_IN_AUDIT_TABLES", "description_es": "El evento válido queda persistido en audit_seguridad y audit_logs para la tienda." }
+  ],
+  "tables": {
+    "touched": ["audit_seguridad", "audit_logs", "notifications"],
+    "untouched": ["stores", "employees", "clients"]
+  }
+}
