@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_registrar_contra_movimiento",
+  "priority": "P1",
+  "description_es": "Registra un contra-movimiento compensatorio inmutable (ajuste_conteo enlazado por reversed_movement_id) para revertir movimientos logísticos de inventario sin mutar el historial original ni permitir doble reversión.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_original_movement_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador del movimiento de inventario original a compensar."
+      },
+      {
+        "name": "p_reason",
+        "type": "text",
+        "required": true,
+        "description_es": "Motivo obligatorio del contra-movimiento (mínimo 5 caracteres tras TRIM)."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true y data (counter_movement_id, original_movement_id, product_id, quantity, new_stock, actor_name, actor_role)."
+    }
+  },
+  "tables": {
+    "touched": [
+      "inventory_movements",
+      "products",
+      "notifications"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "cash_movements",
+      "sales",
+      "sale_items",
+      "clients",
+      "supplier_invoices"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede registrar contra-movimientos sobre movimientos de su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico sin canManageInventory debe ser rechazado con permiso denegado (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja pero sin canManageInventory debe ser rechazado (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando revertir un movimiento de Tienda A es rechazado con STORE_ACCESS_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_MOVEMENT_ID",
+      "code": "INVALID_MOVEMENT_ID",
+      "description_es": "Rechaza con INVALID_MOVEMENT_ID (22023) si p_original_movement_id es NULL."
+    },
+    {
+      "id": "ERR_EMPTY_REASON",
+      "code": "EMPTY_REASON",
+      "description_es": "Rechaza con EMPTY_REASON (22023) si p_reason es NULL o tiene menos de 5 caracteres tras TRIM."
+    },
+    {
+      "id": "ERR_MOVEMENT_NOT_FOUND",
+      "code": "MOVEMENT_NOT_FOUND",
+      "description_es": "Rechaza con MOVEMENT_NOT_FOUND (P0002) si p_original_movement_id no existe."
+    },
+    {
+      "id": "ERR_UNREVERSIBLE_MOVEMENT_TYPE",
+      "code": "UNREVERSIBLE_MOVEMENT_TYPE",
+      "description_es": "Rechaza con UNREVERSIBLE_MOVEMENT_TYPE (P0001) si el movimiento original es de tipo venta o consumo_personal."
+    },
+    {
+      "id": "ERR_UNREVERSIBLE_REFUND_MERMA",
+      "code": "UNREVERSIBLE_REFUND_MERMA",
+      "description_es": "Rechaza con UNREVERSIBLE_REFUND_MERMA (P0001) si es una merma generada por reembolso ([REEMBOLSO-MERMA])."
+    },
+    {
+      "id": "ERR_DOUBLE_REVERSAL_BLOCKED",
+      "code": "DOUBLE_REVERSAL_BLOCKED",
+      "description_es": "Rechaza con DOUBLE_REVERSAL_BLOCKED (P0001) si el movimiento ya tiene un contra-movimiento asociado."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_REVERSE_ENTRADA_NEGATES_STOCK",
+      "description_es": "Al revertir una entrada de +5 unidades, inserta ajuste_conteo con quantity=-5, reversed_movement_id apuntando al original y descuenta 5 de products.current_stock."
+    },
+    {
+      "id": "INV_REVERSE_MERMA_RESTORES_STOCK",
+      "description_es": "Al revertir una merma de 3 unidades, inserta ajuste_conteo con quantity=+3, reversed_movement_id apuntando al original y suma 3 a products.current_stock."
+    },
+    {
+      "id": "INV_ADMIN_NOTIFICATION_LOGGED",
+      "description_es": "Genera exactamente 1 notificación en notifications (type='inventory', audience='admin', metadata->>'event_type'='INVENTORY_COUNTER_MOVEMENT') por cada contra-movimiento."
+    }
+  ]
+}

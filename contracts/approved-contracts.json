@@ -73,6 +73,12 @@
       "sha256": "c9797f762377ee7977894ed30993c26fec5a3780dfa6a7600ddfc913cb256962",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_registrar_contra_movimiento": {
+      "path": "contracts/rpc/rpc_registrar_contra_movimiento.contract.json",
+      "sha256": "d4b300d62c054bcb4deff45f0a9f2cacc755b25ee0d8eefa9599b44a554b522e",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
