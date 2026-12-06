@@ -85,6 +85,12 @@
       "sha256": "5c51d59ae92c4e305fec9d6a69696e2663bc0c4da2adeb03344c3ee6927b3716",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_crear_cliente_fiado": {
+      "path": "contracts/rpc/rpc_crear_cliente_fiado.contract.json",
+      "sha256": "0414d38e38c366470eec7b6cd73a3b8af183c86ba3c3e3f39794fdc7fff89776",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }
