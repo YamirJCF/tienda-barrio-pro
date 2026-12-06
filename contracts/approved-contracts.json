@@ -175,6 +175,42 @@
       "sha256": "83742dbcf6495ea03b8490b713b55edb0d4e0bab0ece2aa4b4c14aebef53b049",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "request_employee_access": {
+      "path": "contracts/rpc/request_employee_access.contract.json",
+      "sha256": "812897b3f1e0ca85fb82636a8ab5d3268980e26d85496dbe47c20f53e61daaf2",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_gestionar_dispositivo": {
+      "path": "contracts/rpc/rpc_gestionar_dispositivo.contract.json",
+      "sha256": "8c84f3a93ae44043c751b958e662c5504df2a91c11971c1d3115a8b0a9facc49",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "solicitar_pase_diario": {
+      "path": "contracts/rpc/solicitar_pase_diario.contract.json",
+      "sha256": "859a960b2a73963bb59a2ebfd708d190b36528071e9295d2e44da2a8508326ce",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "check_daily_pass_status": {
+      "path": "contracts/rpc/check_daily_pass_status.contract.json",
+      "sha256": "5afaf2f617a0f9d1a846b649bbd6fd39cc5f62808b10c5c84df0bc0a3caa731e",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "check_my_pass_status": {
+      "path": "contracts/rpc/check_my_pass_status.contract.json",
+      "sha256": "8e60e5b14988c8bb21129b63c45ff90671e88e1a39bab6dcbf4e913e9b61994c",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_verificar_estado_sesion": {
+      "path": "contracts/rpc/rpc_verificar_estado_sesion.contract.json",
+      "sha256": "465ca57b2052df1be6d6923509e5ea5c1ae7a0a67cd9e429bdb54af6ed7584ca",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }

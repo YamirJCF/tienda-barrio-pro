@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "check_daily_pass_status",
+  "priority": "P2",
+  "description_es": "Consulta el estado del pase diario vigente (hoy o nocturno <24h) perteneciente exclusivamente al auth.uid() de la sesión actual.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_employee_id", "type": "uuid", "required": true, "description_es": "ID del empleado consultado." },
+      { "name": "p_device_fingerprint", "type": "text", "required": false, "description_es": "Huella del dispositivo." }
+    ],
+    "returns": { "type": "json", "description_es": "JSON con status (none/pending/approved/rejected), pass_id y retry_count." }
+  },
+  "permissions": [
+    { "id": "PERM_AUTHENTICATED_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Colaborador autenticado consulta su propio pase." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_AUTH_REQUIRED", "code": "AUTH_REQUIRED", "description_es": "Sin auth.uid() lanza excepción 42501." }
+  ],
+  "invariants": [
+    { "id": "INV_ISOLATES_OTHER_AUTH_UID", "description_es": "No expone pases cuya columna auth_user_id pertenezca a otra sesión (retorna status=none)." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["daily_passes", "employees", "admin_profiles", "stores"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "request_employee_access",
+  "priority": "P2",
+  "description_es": "Autentica a un empleado operativo vía alias y PIN bcrypt para emitir o reanudar su pase diario en flujo Zero-Auth.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_username", "type": "text", "required": true, "description_es": "Alias único del empleado activo." },
+      { "name": "p_pin", "type": "text", "required": true, "description_es": "PIN numérico de 4 dígitos (no nulo)." },
+      { "name": "p_device_fingerprint", "type": "text", "required": true, "description_es": "Huella del dispositivo solicitante." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success, status (pending/approved), pass_id o code de rechazo (USER_NOT_FOUND, INVALID_CREDENTIALS, MAX_RETRIES, ALREADY_PROCESSED)." }
+  },
+  "permissions": [
+    { "id": "PERM_AUTHENTICATED_ALLOWED", "role": "authenticated", "allowed": true, "description_es": "Sesión autenticada (incluyendo anónima Zero-Auth) puede solicitar acceso con alias y PIN válidos." },
+    { "id": "PERM_ANON_ALLOWED", "role": "anon", "allowed": true, "description_es": "Rol anon permitido explícitamente en flujo Zero-Auth (sin PUBLIC)." }
+  ],
+  "errors": [
+    { "id": "ERR_INVALID_CREDENTIALS_NULL_PIN", "code": "INVALID_CREDENTIALS", "description_es": "p_pin NULL, vacío o incorrecto retorna success=false y code=INVALID_CREDENTIALS sin conceder acceso." },
+    { "id": "ERR_INACTIVE_OR_MISSING_USER", "code": "USER_NOT_FOUND", "description_es": "Usuario inexistente o is_active=false retorna success=false y code=USER_NOT_FOUND." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre request_employee_access." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_NULL_PIN_REJECTED", "description_es": "p_pin NULL o en blanco siempre retorna INVALID_CREDENTIALS." },
+    { "id": "INV_CREATES_PENDING_PASS_AND_NOTIFICATION", "description_es": "Con credenciales válidas crea exactamente 1 daily_pass pending para hoy y 1 notificación admin." }
+  ],
+  "tables": {
+    "touched": ["daily_passes", "notifications"],
+    "untouched": ["employees", "admin_profiles", "stores", "sales", "cash_sessions"]
+  }
+}

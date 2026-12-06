@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_verificar_estado_sesion",
+  "priority": "P2",
+  "description_es": "Verifica en servidor la vigencia de la sesión actual (admin, empleado directo o empleado vía pase diario) ante el guard continuo de sesión.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [],
+    "returns": { "type": "json", "description_es": "JSON con success, status (active/requires_login/requires_daily_pass/revoked_or_disabled) y metadata de identidad." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño autenticado recibe status=active con su store_id y role." },
+    { "id": "PERM_EMPLOYEE_PASS_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Empleado con pase aprobado vigente recibe status=active." },
+    { "id": "PERM_ANON_RETURNS_REQUIRES_LOGIN", "role": "anon", "allowed": true, "description_es": "Sin auth.uid() retorna requires_login (NO_AUTH_TOKEN) con PUBLIC revocado." }
+  ],
+  "errors": [
+    { "id": "ERR_REVOKED_OR_DISABLED", "code": "PASS_REVOKED_OR_REJECTED", "description_es": "Empleado desactivado o pase revocado retorna success=false y status=revoked_or_disabled." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC no debe tener privilegio EXECUTE sobre rpc_verificar_estado_sesion." },
+    { "id": "INV_EXPIRED_PASS_REQUIRES_RENEWAL", "description_es": "Pase aprobado de otro día sin turno nocturno abierto retorna status=requires_daily_pass." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["daily_passes", "employees", "admin_profiles", "stores", "cash_sessions"]
+  }
+}
