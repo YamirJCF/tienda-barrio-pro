@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "toggle_empleado_activo",
+  "priority": "P2",
+  "description_es": "Activa o desactiva un empleado operativo. Al desactivar revoca pases diarios activos (pending/approved) y al reactivar respeta el límite de 5 empleados activos.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_employee_id", "type": "uuid", "required": true, "description_es": "ID del empleado a activar o desactivar." },
+      { "name": "p_new_status", "type": "boolean", "required": true, "description_es": "Nuevo estado is_active (true/false)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y data.new_status." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede activar o desactivar empleados de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede activar/desactivar empleados." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede activar/desactivar empleados." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede modificar estado de empleado de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPLOYEE_NOT_FOUND", "code": "EMPLOYEE_NOT_FOUND", "description_es": "Rechaza p_employee_id inexistente con excepción SQL P0002." },
+    { "id": "ERR_NULL_STATUS", "code": "INVALID_STATUS", "description_es": "Rechaza p_new_status NULL con excepción SQL 22023." },
+    { "id": "ERR_LIMIT_REACHED", "code": "LIMIT_REACHED", "description_es": "Rechaza reactivación cuando la tienda ya alcanzó 5 empleados activos (P0001)." }
+  ],
+  "invariants": [
+    { "id": "INV_REVOKE_DAILY_PASSES_ON_DEACTIVATE", "description_es": "Al pasar p_new_status=false, todos los daily_passes en estado approved o pending de hoy/ayer pasan a rejected." },
+    { "id": "INV_AUDIT_STATUS_CHANGED", "description_es": "Registra 1 evento EMPLOYEE_STATUS_CHANGED en audit_logs." }
+  ],
+  "tables": {
+    "touched": ["employees", "daily_passes", "audit_logs"],
+    "untouched": ["admin_profiles", "stores", "sales", "products"]
+  }
+}

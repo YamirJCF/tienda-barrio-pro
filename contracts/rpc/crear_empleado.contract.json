@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "crear_empleado",
+  "priority": "P2",
+  "description_es": "Crea un nuevo empleado operativo en la tienda con PIN hasheado mediante bcrypt, permisos cerrados de 4 llaves y límite máximo de 5 empleados activos simultáneos.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "Tienda destino donde se crea el empleado." },
+      { "name": "p_name", "type": "text", "required": true, "description_es": "Nombre completo del empleado (no vacío)." },
+      { "name": "p_username", "type": "text", "required": true, "description_es": "Alias único global del empleado (no vacío)." },
+      { "name": "p_pin", "type": "text", "required": true, "description_es": "PIN numérico estricto de 4 dígitos." },
+      { "name": "p_permissions", "type": "jsonb", "required": false, "description_es": "Objeto JSONB con las 4 llaves permitidas." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true, employee_id y permissions normalizados." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede crear empleados en su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede crear empleados (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede crear empleados (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede crear empleados en Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPTY_NAME", "code": "INVALID_NAME", "description_es": "Rechaza p_name NULL o vacío con excepción SQL 22023." },
+    { "id": "ERR_EMPTY_USERNAME", "code": "INVALID_USERNAME", "description_es": "Rechaza p_username NULL o vacío con excepción SQL 22023." },
+    { "id": "ERR_DUPLICATE_USERNAME", "code": "USERNAME_ALREADY_EXISTS", "description_es": "Rechaza alias duplicado (case-insensitive) con excepción SQL 23505." },
+    { "id": "ERR_INVALID_PIN_FORMAT", "code": "INVALID_PIN_FORMAT", "description_es": "Rechaza PIN nulo, vacío o distinto de 4 dígitos con excepción SQL 22023." },
+    { "id": "ERR_INVALID_PERMISSIONS_SCHEMA", "code": "INVALID_PERMISSIONS_SCHEMA", "description_es": "Rechaza p_permissions no-objeto o con llaves fuera del esquema cerrado con excepción SQL 22023." },
+    { "id": "ERR_EMPLOYEE_LIMIT_REACHED", "code": "EMPLOYEE_LIMIT_REACHED", "description_es": "Rechaza creación cuando la tienda ya tiene 5 empleados operativos activos (P0001)." }
+  ],
+  "invariants": [
+    { "id": "INV_PIN_HASHED_BCRYPT", "description_es": "pin_hash se almacena en bcrypt ($2a$/$2b$) verificable con crypt(), nunca en texto plano." },
+    { "id": "INV_AUDIT_EMPLOYEE_CREATED", "description_es": "Inserta 1 evento EMPLOYEE_CREATED en audit_logs sin exponer el PIN." }
+  ],
+  "tables": {
+    "touched": ["employees", "audit_logs"],
+    "untouched": ["daily_passes", "admin_profiles", "stores", "products", "sales"]
+  }
+}

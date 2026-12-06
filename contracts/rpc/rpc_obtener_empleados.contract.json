@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_obtener_empleados",
+  "priority": "P2",
+  "description_es": "Lista empleados de la tienda filtrados por estado y búsqueda de texto, enmascarando el PIN como cadena vacía y restringido al Administrador.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda a consultar." },
+      { "name": "p_status_filter", "type": "text", "required": false, "description_es": "Filtro de estado: all, active o inactive." },
+      { "name": "p_search", "type": "text", "required": false, "description_es": "Texto de búsqueda por name o username." }
+    ],
+    "returns": { "type": "TABLE", "description_es": "Filas de empleados con pin enmascarado ('') y permissions normalizados." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede listar los empleados de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede listar empleados (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede listar empleados (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede listar empleados de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_UNAUTHORIZED_STORE", "code": "ADMIN_ONLY_ACTION", "description_es": "Rechaza consulta cuando el actor no es administrador de p_store_id (42501)." }
+  ],
+  "invariants": [
+    { "id": "INV_PIN_NEVER_EXPOSED", "description_es": "La columna pin siempre retorna '' (cadena vacía), nunca el hash bcrypt ni texto plano." },
+    { "id": "INV_FILTER_STATUS_AND_SEARCH", "description_es": "p_status_filter (all/active/inactive) y p_search filtran estrictamente dentro de p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["employees", "daily_passes", "audit_logs", "admin_profiles", "stores"]
+  }
+}
