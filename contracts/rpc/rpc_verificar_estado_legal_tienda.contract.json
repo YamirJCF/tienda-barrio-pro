@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_verificar_estado_legal_tienda",
+  "priority": "P3",
+  "description_es": "Verifica el cumplimiento legal de la tienda comparando store_legal_acceptances contra versiones vigentes (major/minor).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda a verificar." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con compliance_status (up_to_date / requires_major_acceptance / minor_notice_available) y listas pendientes." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede verificar el estado legal de su tienda." },
+    { "id": "PERM_EMPLOYEE_BASIC_ALLOWED", "role": "employee_a_basic", "allowed": true, "description_es": "Empleado de Tienda A puede verificar el estado legal de su tienda." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede verificar el estado legal de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_NULL_STORE_DENIED", "code": "STORE_ACCESS_DENIED", "description_es": "p_store_id NULL debe ser rechazado por aislamiento de tienda." }
+  ],
+  "invariants": [
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_PENDING_VS_ACCEPTED_TRANSITION", "description_es": "Al aceptar versiones vigentes, compliance_status transiciona a up_to_date." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["legal_document_versions", "store_legal_acceptances", "cash_sessions", "stores"]
+  }
+}

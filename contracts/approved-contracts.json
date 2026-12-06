@@ -211,6 +211,30 @@
       "sha256": "465ca57b2052df1be6d6923509e5ea5c1ae7a0a67cd9e429bdb54af6ed7584ca",
       "approvedAt": "2026-12-05",
       "approvedBy": "Usuario"
+    },
+    "rpc_obtener_documentos_legales_vigentes": {
+      "path": "contracts/rpc/rpc_obtener_documentos_legales_vigentes.contract.json",
+      "sha256": "bfaa483e8ae0339ef9610e4ea5d20dd3e422d753c159d12837d98b2c09ea5501",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_verificar_estado_legal_tienda": {
+      "path": "contracts/rpc/rpc_verificar_estado_legal_tienda.contract.json",
+      "sha256": "0e1a36d11a3ff280db57c898881f6ef8c3f1f446cc01cf62f07f0d0fdfa7c14e",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_aceptar_version_legal_tienda": {
+      "path": "contracts/rpc/rpc_aceptar_version_legal_tienda.contract.json",
+      "sha256": "530d88ee57a5e25102f92ae3f926654269c333f0348d847329f5c4b599b94031",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
+    },
+    "rpc_publicar_version_legal": {
+      "path": "contracts/rpc/rpc_publicar_version_legal.contract.json",
+      "sha256": "fdd24d1a41ea2b39639511f6c49bdc0b6f954c4f7cadb7a18380c234430c71ee",
+      "approvedAt": "2026-12-05",
+      "approvedBy": "Usuario"
     }
   }
 }

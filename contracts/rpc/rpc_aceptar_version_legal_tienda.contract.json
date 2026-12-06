@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_aceptar_version_legal_tienda",
+  "priority": "P3",
+  "description_es": "Registra de forma idempotente la aceptación legal de versiones vigentes por parte del Administrador de la tienda.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_version_ids", "type": "uuid[]", "required": true, "description_es": "Lista de IDs de versiones legales vigentes aceptadas." },
+      { "name": "p_origin_channel", "type": "text", "required": false, "description_es": "Canal de origen (default web_login_gate)." }
+    ],
+    "returns": { "type": "jsonb", "description_es": "JSON con success=true y acceptance_ids." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede aceptar versiones legales para su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado con inventario no puede aceptar versiones legales (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico no puede aceptar versiones legales (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede aceptar versiones legales para Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_EMPTY_VERSION_LIST", "code": "EMPTY_VERSION_LIST", "description_es": "Rechaza p_version_ids NULL o ARRAY[]::uuid[] con 22023." },
+    { "id": "ERR_SUPERSEDED_OR_MISSING_VERSION", "code": "LEGAL_VERSION_SUPERSEDED", "description_es": "Rechaza IDs inexistentes o inactivos con P0001." }
+  ],
+  "invariants": [
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id) (Regla 4)." },
+    { "id": "INV_ACCEPTANCE_RECORDED_IDEMPOTENT", "description_es": "Registra store_legal_acceptances sin duplicar filas ante reintentos o IDs repetidos." }
+  ],
+  "tables": {
+    "touched": ["store_legal_acceptances"],
+    "untouched": ["legal_document_versions", "stores", "employees"]
+  }
+}
