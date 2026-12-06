@@ -12,7 +12,8 @@ export default tseslint.config(
       'public',
       '.agent',
       '.gemini',
-      '**/_legacy_backup/**'
+      '**/_legacy_backup/**',
+      'e2e/**'
     ]
   },
   js.configs.recommended,
