@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "get_stagnant_products",
+  "priority": "P4",
+  "description_es": "Lista los productos activos con stock cuyo último movimiento de venta supera el umbral de días especificado (Admin-only).",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      { "name": "p_store_id", "type": "uuid", "required": true, "description_es": "ID de la tienda." },
+      { "name": "p_days_threshold", "type": "integer", "required": false, "description_es": "Umbral mínimo de días sin venta (default 30, > 0)." }
+    ],
+    "returns": { "type": "table", "description_es": "Filas (product_id, product_name, last_sale_date, days_stagnant, stock_value)." }
+  },
+  "permissions": [
+    { "id": "PERM_OWNER_ALLOWED", "role": "owner_a", "allowed": true, "description_es": "Dueño de Tienda A puede consultar productos estancados de su tienda." },
+    { "id": "PERM_EMPLOYEE_INVENTORY_DENIED", "role": "employee_a_inventory", "allowed": false, "description_es": "Empleado no admin debe ser rechazado (Admin-only)." },
+    { "id": "PERM_EMPLOYEE_BASIC_DENIED", "role": "employee_a_basic", "allowed": false, "description_es": "Empleado básico debe ser rechazado (Admin-only)." },
+    { "id": "PERM_CROSS_TENANT_DENIED", "role": "owner_b", "allowed": false, "description_es": "Owner B no puede consultar productos estancados de Tienda A." },
+    { "id": "PERM_ANON_DENIED", "role": "anon", "allowed": false, "description_es": "Rol anon debe ser rechazado (42501)." }
+  ],
+  "errors": [
+    { "id": "ERR_STORE_ID_NULL", "code": "STORE_ACCESS_DENIED", "description_es": "Rechaza p_store_id NULL con SQLSTATE 42501." },
+    { "id": "ERR_INVALID_DAYS_THRESHOLD", "code": "INVALID_DAYS_THRESHOLD", "description_es": "Rechaza p_days_threshold NULL o <= 0 con SQLSTATE 22023/P0001." }
+  ],
+  "invariants": [
+    { "id": "INV_NO_PUBLIC_EXECUTE", "description_es": "PUBLIC y anon no deben tener privilegio EXECUTE sobre get_stagnant_products." },
+    { "id": "INV_SEARCH_PATH_PG_TEMP", "description_es": "search_path debe incluir pg_temp." },
+    { "id": "INV_USES_ASSERT_STORE_ADMIN", "description_es": "Debe delegar autorización en assert_store_admin(p_store_id)." },
+    { "id": "INV_TENANT_ISOLATION", "description_es": "Solo retorna productos activos pertenecientes a p_store_id." }
+  ],
+  "tables": {
+    "touched": [],
+    "untouched": ["products", "sales", "sale_items"]
+  }
+}

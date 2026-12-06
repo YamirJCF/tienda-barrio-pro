@@ -277,6 +277,42 @@
       "sha256": "5d312d42f05f9657ec91ce80596fb68a7ee54ab609caed547ffb49825f14db84",
       "approvedAt": "2026-12-06T04:20:05.745Z",
       "approvedBy": "YamirJCF (P3-Lote 2)"
+    },
+    "rpc_get_comprehensive_financial_report": {
+      "path": "contracts/rpc/rpc_get_comprehensive_financial_report.contract.json",
+      "sha256": "d97aafe67383f9bf0eab3a6fb3b58abcfdec0f822d4bf77e401e39f0c4e28059",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_daily_summary": {
+      "path": "contracts/rpc/get_daily_summary.contract.json",
+      "sha256": "d1e90bb37dfcb938c25ade59c8fe9d176d5b0df75f59f2241077511380782f7d",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_client_ledger_summary": {
+      "path": "contracts/rpc/get_client_ledger_summary.contract.json",
+      "sha256": "6aa75d3fb4a77ec5412d3f6313fb18c510163268673c70fd7e1e0565e1396a73",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_inventory_health": {
+      "path": "contracts/rpc/get_inventory_health.contract.json",
+      "sha256": "c1c952ca2e846c84cc33f8a75ee2b6838dd8697d8436af25a37d4f3cd2ef8d68",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_stagnant_products": {
+      "path": "contracts/rpc/get_stagnant_products.contract.json",
+      "sha256": "22ccf31fa3c65f33c274ac20095ef0ceccbb8d583f53cf2477fe84d04a7be786",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
+    },
+    "get_top_products_by_units": {
+      "path": "contracts/rpc/get_top_products_by_units.contract.json",
+      "sha256": "38a86c6fb434ba7bc9b123470fc5454e82b7e290b62ff5f2b71ea7c5484f4ff7",
+      "approvedAt": "2026-12-06T04:40:10.919Z",
+      "approvedBy": "YamirJCF (P4-Lote 1)"
     }
   }
 }
