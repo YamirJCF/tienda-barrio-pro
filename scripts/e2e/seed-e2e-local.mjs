@@ -2,6 +2,10 @@ import process from 'node:process';
 
 export const E2E_CONFIG = {
   supabaseUrl: process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321',
+  anonKey:
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0',
   serviceRoleKey:
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
@@ -173,32 +177,50 @@ export async function seedE2ELocal() {
     throw new Error(`No se encontró admin_profile/store_id para ${adminUserId}`);
   }
 
-  // 4. Limpiar estado operativo previo de la tienda E2E (inventario_movements, caja y ventas)
+  // 3b. Garantizar default_credit_limit operativo vía RPC autorizado (en vez de PATCH directo a stores)
+  const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: E2E_CONFIG.anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+  });
+  if (!tokenRes.ok) {
+    throw new Error(`HTTP ${tokenRes.status} en login seed Admin: ${await tokenRes.text()}`);
+  }
+  const tokenData = await tokenRes.json();
+  const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/rpc_actualizar_cupo_credito_global`, {
+    method: 'POST',
+    headers: {
+      apikey: E2E_CONFIG.anonKey,
+      Authorization: `Bearer ${tokenData.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      p_store_id: storeId,
+      p_default_credit_limit: 100000,
+    }),
+  });
+  if (!rpcRes.ok) {
+    throw new Error(`HTTP ${rpcRes.status} en rpc_actualizar_cupo_credito_global: ${await rpcRes.text()}`);
+  }
+
+  // 4. Limpiar estado operativo previo de la tienda E2E (orden topológico estricto de FKs)
   const productIds = products.map((p) => p.id).join(',');
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_movements?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
   const sessions = await apiRequest(
     supabaseUrl,
     serviceRoleKey,
     `/rest/v1/cash_sessions?store_id=eq.${storeId}&select=id`,
     { method: 'GET' }
   );
-  if (Array.isArray(sessions) && sessions.length > 0) {
-    const ids = sessions.map((s) => s.id).join(',');
+  const sessionIds = Array.isArray(sessions) && sessions.length > 0 ? sessions.map((s) => s.id).join(',') : null;
+
+  if (sessionIds) {
     await apiRequest(
       supabaseUrl,
       serviceRoleKey,
-      `/rest/v1/inventory_movements?session_id=in.(${ids})`,
-      { method: 'DELETE' }
-    );
-    await apiRequest(
-      supabaseUrl,
-      serviceRoleKey,
-      `/rest/v1/cash_movements?session_id=in.(${ids})`,
+      `/rest/v1/cash_movements?session_id=in.(${sessionIds})`,
       { method: 'DELETE' }
     );
   }
@@ -211,18 +233,70 @@ export async function seedE2ELocal() {
   await apiRequest(
     supabaseUrl,
     serviceRoleKey,
+    `/rest/v1/inventory_batches?product_id=in.(${productIds})`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/inventory_movements?product_id=in.(${productIds})`,
+    { method: 'DELETE' }
+  );
+  if (sessionIds) {
+    await apiRequest(
+      supabaseUrl,
+      serviceRoleKey,
+      `/rest/v1/inventory_movements?session_id=in.(${sessionIds})`,
+      { method: 'DELETE' }
+    );
+  }
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/supplier_payments?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/supplier_invoices?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/suppliers?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  const existingClients = await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/clients?store_id=eq.${storeId}&select=id`,
+    { method: 'GET' }
+  );
+  if (Array.isArray(existingClients) && existingClients.length > 0) {
+    const cIds = existingClients.map((c) => c.id).join(',');
+    await apiRequest(
+      supabaseUrl,
+      serviceRoleKey,
+      `/rest/v1/client_ledger?client_id=in.(${cIds})`,
+      { method: 'DELETE' }
+    );
+  }
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
+    `/rest/v1/clients?store_id=eq.${storeId}`,
+    { method: 'DELETE' }
+  );
+  await apiRequest(
+    supabaseUrl,
+    serviceRoleKey,
     `/rest/v1/cash_sessions?store_id=eq.${storeId}`,
     { method: 'DELETE' }
   );
 
   // 5. Upsert 2 productos con stock inicial y su lote FIFO consistente
-  await apiRequest(
-    supabaseUrl,
-    serviceRoleKey,
-    `/rest/v1/inventory_batches?product_id=in.(${productIds})`,
-    { method: 'DELETE' }
-  );
-
   for (let i = 0; i < products.length; i += 1) {
     const product = products[i];
     await apiRequest(supabaseUrl, serviceRoleKey, '/rest/v1/products?on_conflict=id', {
