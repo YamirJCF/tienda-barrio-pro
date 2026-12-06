@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.0",
+  "rpcName": "rpc_crear_factura_proveedor",
+  "priority": "P1",
+  "description_es": "Registra una obligación comercial (factura por pagar) en supplier_invoices (exclusivo Administrador), validando monto > 0 y asociándola a un proveedor existente por p_supplier_id o creando/reutilizando el proveedor normalizado por nombre sin impactar caja ni inventario.",
+  "signature": {
+    "security": "DEFINER",
+    "params": [
+      {
+        "name": "p_store_id",
+        "type": "uuid",
+        "required": true,
+        "description_es": "Identificador de la tienda propietaria de la cuenta por pagar."
+      },
+      {
+        "name": "p_supplier_id",
+        "type": "uuid",
+        "required": false,
+        "default": "NULL",
+        "description_es": "UUID del proveedor existente en la tienda (prioritario sobre p_supplier_name)."
+      },
+      {
+        "name": "p_supplier_name",
+        "type": "text",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Nombre del proveedor cuando p_supplier_id es NULL (mínimo 2 caracteres; se normaliza con initcap y se reutiliza si ya existe)."
+      },
+      {
+        "name": "p_total_amount",
+        "type": "numeric",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Valor total de la factura (> 0). Obligatorio en ejecución."
+      },
+      {
+        "name": "p_due_date",
+        "type": "date",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Fecha límite de pago opcional; si es anterior a hoy en America/Bogota, el estado derivado es vencida."
+      },
+      {
+        "name": "p_invoice_number",
+        "type": "text",
+        "required": false,
+        "default": "NULL",
+        "description_es": "Número o referencia opcional de factura física."
+      }
+    ],
+    "returns": {
+      "type": "jsonb",
+      "description_es": "JSON con success=true y data.invoice (id, store_id, supplier_id, supplier, invoice_number, total_amount, amount_paid, pending_balance, due_date, status, created_at)."
+    }
+  },
+  "tables": {
+    "touched": [
+      "supplier_invoices",
+      "suppliers"
+    ],
+    "untouched": [
+      "cash_sessions",
+      "cash_movements",
+      "inventory_movements",
+      "products",
+      "sales",
+      "clients"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "PERM_OWNER_ALLOWED",
+      "role": "owner_a",
+      "allowed": true,
+      "description_es": "El dueño (owner) de la tienda puede crear facturas de proveedor en su tienda."
+    },
+    {
+      "id": "PERM_EMPLOYEE_BASIC_DENIED",
+      "role": "employee_a_basic",
+      "allowed": false,
+      "description_es": "Empleado básico debe ser rechazado con permiso denegado (SQLSTATE 42501 / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_EMPLOYEE_CASH_DENIED",
+      "role": "employee_a_cash",
+      "allowed": false,
+      "description_es": "Empleado con permiso de caja también debe ser rechazado (SQLSTATE 42501 / ADMIN_ONLY)."
+    },
+    {
+      "id": "PERM_CROSS_TENANT_DENIED",
+      "role": "owner_b",
+      "allowed": false,
+      "description_es": "Dueño de Tienda B intentando crear factura en Tienda A es rechazado con STORE_ACCESS_DENIED (SQLSTATE 42501)."
+    },
+    {
+      "id": "PERM_ANON_DENIED",
+      "role": "anon",
+      "allowed": false,
+      "description_es": "Usuario anónimo (rol anon) debe ser rechazado con permiso denegado (SQLSTATE 42501, sin GRANT EXECUTE)."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR_INVALID_AMOUNT",
+      "code": "INVALID_AMOUNT",
+      "description_es": "Rechaza con INVALID_AMOUNT (22023) si p_total_amount es NULL o menor/igual a 0."
+    },
+    {
+      "id": "ERR_SUPPLIER_NOT_FOUND",
+      "code": "SUPPLIER_NOT_FOUND",
+      "description_es": "Rechaza con SUPPLIER_NOT_FOUND (P0002) si p_supplier_id no existe o pertenece a otra tienda."
+    },
+    {
+      "id": "ERR_INVALID_SUPPLIER_NAME",
+      "code": "INVALID_SUPPLIER_NAME",
+      "description_es": "Rechaza con INVALID_SUPPLIER_NAME (22023) si p_supplier_id es NULL y p_supplier_name tiene menos de 2 caracteres."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV_CREATE_WITH_EXISTING_SUPPLIER",
+      "description_es": "Al crear factura con p_supplier_id existente y p_due_date futura o NULL, persiste amount_paid=0, pending_balance=total_amount y status='pendiente'."
+    },
+    {
+      "id": "INV_OVERDUE_STATUS_DERIVED",
+      "description_es": "Cuando p_due_date es anterior a la fecha actual en America/Bogota, retorna status='vencida'."
+    },
+    {
+      "id": "INV_AUTO_CREATE_AND_NORMALIZE_SUPPLIER",
+      "description_es": "Cuando p_supplier_id es NULL, normaliza p_supplier_name con espacios colapsados e initcap, crea el proveedor una sola vez y lo reutiliza en llamadas posteriores sin duplicarlo."
+    },
+    {
+      "id": "INV_CASH_AND_INVENTORY_UNTOUCHED",
+      "description_es": "Registrar una factura de proveedor no crea movimientos en cash_movements ni altera inventory_movements."
+    }
+  ]
+}
