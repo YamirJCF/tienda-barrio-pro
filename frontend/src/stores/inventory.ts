@@ -581,7 +581,7 @@ export const useInventoryStore = defineStore(
 
     const fetchProducts = async (storeId?: string) => {
       initialized.value = false;
-      await initialize(storeId);
+      await initialize(storeId, true);
     };
 
     const fetchProductsPage = async (

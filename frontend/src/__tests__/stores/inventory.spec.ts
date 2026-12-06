@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useInventoryStore } from '../../stores/inventory';
 import { useAuthStore } from '../../stores/auth';
+import { systemCacheManager } from '../../services/systemCacheManager';
 import { Decimal } from 'decimal.js';
 
 let mockIdCounter = 1;
@@ -25,6 +26,7 @@ vi.mock('../../data/repositories/productRepository', () => ({
     })),
     registerEntry: vi.fn(async () => true),
     registerExit: vi.fn(async () => true),
+    getAll: vi.fn(async () => []),
     updateCatalog: vi.fn(async (params) => ({
       success: true,
       data: {
@@ -310,6 +312,22 @@ describe('Inventory Store', () => {
           { expectedOldPrice: 3000, expectedName: 'Leche' }
         )
       ).rejects.toThrow('Operación bloqueada temporalmente por cooldown.');
+    });
+  });
+
+  describe('fetchProducts cache revalidation', () => {
+    it('debe forzar forceFresh: true en systemCacheManager.fetchSWR al revalidar inventario', async () => {
+      const store = useInventoryStore();
+      const swrSpy = vi.spyOn(systemCacheManager, 'fetchSWR');
+
+      await store.fetchProducts('11111111-1111-4111-8111-111111111111');
+
+      expect(swrSpy).toHaveBeenCalledWith(
+        'products:11111111-1111-4111-8111-111111111111',
+        expect.any(Function),
+        expect.objectContaining({ forceFresh: true })
+      );
+      swrSpy.mockRestore();
     });
   });
 });
