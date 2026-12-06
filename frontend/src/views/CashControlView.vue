@@ -173,6 +173,9 @@ const selectTab = (tab: CashTab) => {
   if (route && typeof router.replace === 'function') {
     router.replace({ query: { ...route.query, tab: resolved } });
   }
+  if (resolved === 'shift') {
+    void syncWorkspace();
+  }
 };
 
 const syncWorkspace = async () => {
@@ -664,6 +667,7 @@ const goBack = () => {
         v-else-if="activeTab === 'expenses' && authStore.isAdmin"
         :session-id="cashRegisterStore.currentSession?.id ?? null"
         :is-open="cashRegisterStore.isOpen"
+        @expense-registered="syncWorkspace"
       />
     </main>
 

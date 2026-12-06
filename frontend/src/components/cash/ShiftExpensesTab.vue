@@ -19,6 +19,10 @@ const props = defineProps<{
   isOpen: boolean;
 }>();
 
+const emit = defineEmits<{
+  (e: 'expense-registered'): void;
+}>();
+
 const authStore = useAuthStore();
 const cashRegisterStore = useCashRegisterStore();
 const { formatCurrency } = useCurrencyFormat();
@@ -181,6 +185,7 @@ const handleSubmit = async () => {
 
         showAddModal.value = false;
         showSuccess('Gasto de caja registrado correctamente');
+        emit('expense-registered');
         return true;
       } catch (err: any) {
         submitError.value = translateExpenseError(err);
