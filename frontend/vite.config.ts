@@ -54,11 +54,26 @@ export default defineConfig(({ mode }) => {
               handler: 'NetworkOnly',
             },
             {
-              // Google Fonts
+              // Google Fonts (Stylesheets)
               urlPattern: /^https:\/\/.*googleapis\.com\/.*/,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'google-fonts-stylesheets',
+              },
+            },
+            {
+              // Google Fonts (Archivos .woff2)
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-webfonts',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 365 * 24 * 60 * 60, // 1 año
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
             {

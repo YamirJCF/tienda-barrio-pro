@@ -53,11 +53,30 @@ export const useConfigStore = defineStore('config', () => {
         return paymentMethods.value.find(pm => pm.code === code);
     };
 
+    let pendingOnlineRefresh = false;
+
     /**
      * Fetch configuration from Backend (RPC)
      * Falls back to local storage provided by pinia-plugin-persistedstate if offline
      */
     async function fetchSystemConfig() {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            loading.value = false;
+            if (typeof window !== 'undefined' && !pendingOnlineRefresh) {
+                pendingOnlineRefresh = true;
+                window.addEventListener(
+                    'online',
+                    () => {
+                        pendingOnlineRefresh = false;
+                        fetchSystemConfig();
+                    },
+                    { once: true }
+                );
+            }
+            logger.warn('[ConfigStore] Offline: usando configuración cacheada hasta reconexión.');
+            return;
+        }
+
         loading.value = true;
         error.value = null;
 

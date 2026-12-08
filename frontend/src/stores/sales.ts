@@ -164,46 +164,61 @@ export const useSalesStore = defineStore(
       }
       loadedStoreId.value = storeId;
 
-      // 1. Fetch Last Ticket Number (Online/Offline resilient)
-      const lastTicket = await saleRepository.getLastTicketNumber(storeId);
-      if (lastTicket > 0) {
-        nextTicketNumber.value = lastTicket + 1;
-      }
+      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
-      // 2. Fetch Today's Sales (Hydrate UI)
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        // Fetch sales for today (UTC date string, handled by repo)
-        // Ideally should match local time date string if repo supports it
-        // For now, assume repo mapper handles it or we filter client side
-        const remoteSales = await saleRepository.getByDateRange(today, today, storeId);
+      if (!isOffline) {
+        // 1. Fetch Last Ticket Number (Online resilient)
+        try {
+          const lastTicket = await saleRepository.getLastTicketNumber(storeId);
+          if (lastTicket > 0) {
+            nextTicketNumber.value = lastTicket + 1;
+          }
+        } catch (e) {
+          console.warn('[SalesStore] Failed to load last ticket number:', e);
+        }
 
-        // Reemplazo autoritativo desde Supabase (Regla 1: Backend Authority)
-        sales.value = [...remoteSales];
+        // 2. Fetch Today's Sales (Hydrate UI)
+        try {
+          const today = new Date().toISOString().split('T')[0];
+          const remoteSales = await saleRepository.getByDateRange(today, today, storeId);
 
-        // Re-sort
-        sales.value.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+          // Reemplazo autoritativo desde Supabase (Regla 1: Backend Authority)
+          sales.value = [...remoteSales];
 
-      } catch (e) {
-        console.warn('Failed to load today sales', e);
+          // Re-sort
+          sales.value.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+        } catch (e) {
+          console.warn('Failed to load today sales', e);
+        }
       }
 
       // 3. Load Pending Sales
       try {
         const pendingPayloads = await getPendingSales();
-        // ... (existing pending logic) ... 
         if (pendingPayloads.length > 0) {
           const mappedPending = pendingPayloads.map((p, index) => {
             const tempId = `audit-pending-${p.timestamp}`;
+            const rawItems = Array.isArray(p.items) ? p.items : [];
             return {
               id: tempId,
               ticketNumber: nextTicketNumber.value + index, // Estimate ticket for pending
               timestamp: new Date(p.timestamp).toISOString(),
               date: new Date(p.timestamp).toISOString().split('T')[0],
-              items: p.items.map((i: any) => ({ ...i, price: new Decimal(i.price), subtotal: new Decimal(i.subtotal) })),
-              total: new Decimal(p.total),
-              effectiveTotal: new Decimal(p.total),
-              paymentMethod: p.paymentMethod,
+              items: rawItems.map((i: any) => {
+                const unitPrice = i.unit_price ?? i.price ?? 0;
+                const qty = Number(i.quantity ?? 0);
+                const sub = i.subtotal ?? Number(unitPrice) * qty;
+                return {
+                  ...i,
+                  productId: i.product_id || i.productId,
+                  productName: i.product_name || i.productName || '',
+                  price: new Decimal(unitPrice),
+                  subtotal: new Decimal(sub),
+                };
+              }),
+              total: new Decimal(p.total ?? 0),
+              effectiveTotal: new Decimal(p.total ?? 0),
+              paymentMethod: p.payment_method || p.paymentMethod || 'efectivo',
               payments: p.payments ? p.payments.map((pay: any) => ({ ...pay, amount: new Decimal(pay.amount) })) : [],
               syncStatus: 'pending',
               client: undefined
