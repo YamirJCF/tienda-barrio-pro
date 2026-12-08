@@ -170,8 +170,9 @@ Queda terminantemente prohibido almacenar arrays, colecciones o registros masivo
 ### 4.2 RN-CACHE-02: Caché Optimista vs Autoridad del Backend
 El estado en memoria o almacenamiento local es estrictamente cosmético. Toda mutación se valida y procesa en PostgreSQL.
 
-### 4.3 RN-CACHE-03: Supervivencia de Datos Críticos ante Logout
+### 4.3 RN-CACHE-03: Supervivencia de Datos Críticos ante Logout y Contrato F5 Offline
 El flujo de logout destruye tokens y credenciales pero **PRESERVA intactas e inmutables** las colas de IndexedDB `tienda-sync-db` (`sync_queue`, `dead_letter_queue` y `corrupted_items`).
+- **Contrato ante F5 Offline:** Dado que `sync_queue` almacena únicamente intención operativa de venta (IDs, cantidades, `unit_price` de venta, `local_id`, `origin_session_id`), sin credenciales ni costos (`cost_price`), su lectura y drenado no deben depender de llaves volátiles en RAM (`sessionCryptoKey`), manteniendo particionamiento estricto por `store_id` (`POL-AUTH-01` / `POL-SEC-01`). Si la sesión o pase diario expiró al reconectar, la cola entra en estado `PausadaPorAuth` (`SDD_012 §3.7`) sin enviar ítems a DLQ.
 
 ### 4.4 RN-CACHE-04: Resiliencia ante Corrupción Local y Prevención del WSOD
 Toda lectura de almacenamiento se encapsula en manejadores seguros (`safeParseJson`). Ante claves corruptas se purga la clave y se re-descarga silenciosamente desde Supabase.
@@ -199,7 +200,7 @@ Toda lectura de almacenamiento se encapsula en manejadores seguros (`safeParseJs
 ### 4.6 RN-CACHE-06: Conectividad y Reconexión como Evento de Invalidación
 1. El composable `useOnlineStatus` y el listener del canal Realtime detectan la pérdida de conectividad.
 2. Ante una desconexión superior a 5 segundos, todas las claves de Nivel 2 y Nivel 3 en memoria se marcan con `isStale = true`.
-3. Al detectarse el evento `reconnect` o el restablecimiento de WebSocket, el gestor dispara un `invalidateAll()` silencioso. Las vistas activas revalidan en segundo plano sin interrumpir la interacción del usuario.
+3. Al detectarse el evento `reconnect` o el restablecimiento de red: si existen transacciones pendientes en `sync_queue`, el sistema **DEBE drenar primero la cola de sincronización** y ejecutar `SystemCacheManager.invalidateAll()` (y el refresco de `salesStore`, `inventoryStore` y `cashRegisterStore`) **después** de completar el drenado, evitando revalidar saldos previos a la sincronización.
 
 ### 4.7 RN-CACHE-07: Política de Arranque en Frío (Cold Start)
 Los datos recuperados desde persistencia local (`pinia-plugin-persistedstate` o `IndexedDB`) tras un refresco de página (`F5`) se inicializan con `lastFetchedAt = 0`. Esto permite pintarlos de inmediato en la UI mientras el motor dispara la revalidación asíncrona de fondo en el primer ciclo de renderizado.
@@ -306,7 +307,7 @@ En PostgreSQL, una excepción con `RAISE EXCEPTION` revierte toda la transacció
 | **Carga de Catálogo (SWR)** | Retorna dato en RAM inmediatamente (0ms) si está fresco. Si está stale, muestra datos en caché e icono sutil de refresco de fondo. | Bloqueo cero. El usuario navega sin esperas. | Deduplicación singleton en vuelo; llamadas simultáneas comparten la misma promesa. |
 | **Edición de Producto (Guardar)** | Spinner en botón "Guardar" y formulario deshabilitado. | Bloqueo estricto del modal. Previene doble clic (`isSubmitting = true`). | Si falla por concurrencia (`CONCURRENT_MUTATION_BLOCKED`), cierra el modal, muestra toast de bloqueo y recarga datos reales. |
 | **Venta en POS** | Spinner en "Cobrar". | Bloqueo estricto del botón de pago. | Idempotencia garantizada por `local_id`. |
-| **Reconexión de Red** | Ícono de sincronización parpadeante en header. | Cero bloqueo sobre la navegación. | Revalidación global en segundo plano (`invalidateAll()`). |
+| **Reconexión de Red** | Ícono de sincronización parpadeante en header. | Cero bloqueo sobre la navegación. | Drenado FIFO de `sync_queue` primero → `invalidateAll()` y refresco de stores después (`SDD_012 §3.7`). |
 
 ---
 

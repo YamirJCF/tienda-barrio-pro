@@ -26,12 +26,12 @@ El sistema offline no está diseñado para operar días enteros sin internet.
 - Se establece un límite máximo de transacciones encoladas (`P_MAX_OFFLINE_QUEUE_SIZE`). Una vez alcanzado este límite, el sistema DEBE rechazar nuevas ventas hasta que se recupere la conexión y se drene la cola.
 - Si al recuperar la conexión o durante la sincronización las credenciales del usuario o su pase diario se encuentran vencidos, la cola de sincronización DEBE pausarse inmediatamente en estado de espera de autenticación. El sistema TIENE PROHIBIDO agotar los reintentos técnicos o descartar las ventas legítimas hacia la Cola de Letras Muertas (DLQ) por motivos de vencimiento de credenciales o de acceso. La sincronización se reanuda automáticamente una vez que el usuario renueva su acceso.
 
-### RN-OFF-04: Inmutabilidad Histórica y Fallos Técnicos (DLQ)
-Una venta realizada offline bajo las reglas locales de ese momento es un **hecho histórico inmutable** (*POL-AUD-01*). 
-- El servidor **TIENE PROHIBIDO** rechazar la sincronización de una venta offline por motivos de lógica de negocio que hayan cambiado durante el corte de red (ej. si el Administrador dio de baja el producto o si el stock en el servidor llegó a cero). El Punto de Venta ya realizó su validación preventiva local en el momento de la venta.
-- Si una venta falla al sincronizarse, **DEBE** ser estrictamente por **fallos técnicos de transporte o de servidor** (ej. timeout de red persistente, error interno 500 del servidor, fallos de integridad criptográfica).
-- El sistema reintentará 3 veces ante fallos técnicos comprobados. Tras 3 fallos técnicos, la venta se mueve a la Cola de Letras Muertas (DLQ).
-- En la DLQ, el administrador puede **Reintentar** o **Eliminar** (solo en caso de pruebas o ventas fantasma comprobadas), pero el sistema asume que la venta es legítima.
+### RN-OFF-04: Inmutabilidad Histórica, Rechazo por Stock (DLQ) y Fallos Técnicos
+Una venta realizada offline bajo las reglas locales de ese momento es un **hecho histórico inmutable** (*POL-AUD-01*).
+- **Precios históricos congelados:** El servidor **DEBE** aceptar la venta al precio unitario congelado en el momento del cobro (`RN-012-04` / `SDD_012 RN-OFF-03`), sin rechazarla por cambios posteriores de precio.
+- **Déficit de stock al sincronizar (`INSUFFICIENT_STOCK`):** El servidor **NUNCA** permite stock negativo automáticamente (`POL-LOG-02`). Si `consume_stock_fifo` detecta déficit real de existencias al sincronizar, rechaza la transacción con `INSUFFICIENT_STOCK` y la cola transfiere la venta de inmediato a la Cola de Letras Muertas (**DLQ**) sin gastar reintentos ni detener el resto de la cola, para resolución humana del Administrador (Eliminar, Ajustar cantidad o Forzar con ajuste automático vía `rpc_force_sale`, dejando el stock en cero).
+- **Fallos técnicos de transporte o servidor (5xx):** El sistema reintentará hasta 3 veces con backoff exponencial. Tras 3 fallos técnicos consecutivos, la venta se mueve a la DLQ.
+- **Rechazos de autorización (401 / pase expirado):** Se rigen por `RN-OFF-03`: pausan la cola en estado de espera de autenticación sin consumir reintentos ni mover ventas a la DLQ.
 
 ### RN-OFF-05: Resiliencia ante Cambios de Esquema (Bandeja de Intervención)
 Si durante el corte de red el Administrador realizó cambios estructurales en el servidor provocando incompatibilidad de formato:

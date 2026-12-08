@@ -13,7 +13,7 @@ Transformar la aplicación web en una **Progressive Web App (PWA)**. Esto permit
 
 1.  **Instalación Universal**: La app debe ser instalable desde el navegador (Chrome/Safari/Edge) en cualquier S.O.
 2.  **Modo Standalone**: Al abrirse instalada, NO debe mostrar barra de direcciones ni botones de navegador. Debe parecer nativa.
-3.  **Offline Shell**: La interfaz gráfica (esqueleto) debe cargar instantáneamente incluso sin internet. (Los datos pueden requerir conexión inicialmente).
+3.  **Offline Shell (Shell Operativo Estático):** La interfaz gráfica (esqueleto) debe cargar instantáneamente incluso sin internet. Las vistas operativas críticas (especialmente `/pos` y el shell de navegación) deben importarse de forma estática en `router/index.ts` (sin lazy chunks susceptibles a fallar offline) y Workbox debe configurar `navigateFallback: 'index.html'`.
 4.  **Actualización Silenciosa**: El usuario debe recibir mejoras sin tener que "bajar" nada nuevo manualmente.
 
 ### 3. Especificaciones Técnicas (The "Manifesto")
@@ -53,10 +53,14 @@ Se deben configurar los siguientes handlers en orden de prioridad:
 
 | Prioridad | Recurso (Regex) | Estrategia | Razón Técnica |
 |-----------|-----------------|------------|---------------|
-| **1 (Alta)** | `^https://.*supabase\\.co/.*` | **NetworkOnly** | ⛔ **PROHIBIDO CACHEAR API**. Datos de inventario/ventas deben ser siempre frescos. Si falla la red, el fetch debe fallar para que la App maneje el error, no servir un JSON viejo. |
+| **1 (Alta)** | `^https://.*supabase\\.co/.*` | **NetworkOnly** | ⛔ **PROHIBIDO CACHEAR API (Cloud)**. Datos de inventario/ventas deben ser siempre frescos. Si falla la red, el fetch debe fallar para que la App maneje el error, no servir un JSON viejo. |
+| **1b (Alta)** | `^http://(127\\.0\\.0\\.1\|localhost):54321/.*` | **NetworkOnly** | ⛔ **PROHIBIDO CACHEAR API (Local Docker)**. Evita que Workbox en `vite preview` cachee respuestas de Supabase local bajo el fallback `NetworkFirst`. |
 | **2** | `^https://.*googleapis\\.com/.*` | **StaleWhileRevalidate** | Fuentes de Google Fonts. |
 | **3** | `.*\.(png|jpg|jpeg|svg|gif|webp)$` | **CacheFirst** | Imágenes de productos. Expiración: 30 días. Max Entries: 100. |
 | **4 (Baja)** | `.*` (Cualquier otro) | **NetworkFirst** | Fallback seguro. |
+
+> **⚠️ FRONTERA DE ENTORNO (`vite dev` vs `vite preview` / Producción):**
+> `vite-plugin-pwa` **no registra Service Worker ni precachea assets en `npm run dev`**. Toda validación de Service Worker, precache y recarga completa (`F5`) en modo offline DEBE ejecutarse sobre `npm run build && npm run preview` o en el entorno de producción.
 
 > **⚠️ ADVERTENCIA DE ARQUITECTO:**
 > Bajo NINGUNA circunstancia se debe usar `StaleWhileRevalidate` o `CacheFirst` para endpoints de API (`supabase.co`). Esto causaría "Ventas Fantasma" (vender stock que ya no existe porque el navegador sirvió un dato de hace 5 minutos). **Violación de esta regla es causa de reversión inmediata.**
