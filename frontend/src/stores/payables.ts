@@ -100,6 +100,12 @@ export const usePayablesStore = defineStore('payables', () => {
             return;
         }
 
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            error.value = 'Sin conexión a internet. Conéctate para consultar Cuentas por Pagar.';
+            isLoading.value = false;
+            return;
+        }
+
         if (!opts.append) {
             isLoading.value = true;
         }

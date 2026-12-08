@@ -1,9 +1,12 @@
 # SPEC-012: Protocolo de Sincronización Offline-First
 
+> **⛔ ESTADO: DEROGADO / ARCHIVADO (2026-12-07)**  
+> **Reemplazado por:** [`FRD_012_01_LIMITES_SISTEMA_OFFLINE.md`](../FRD/FRD_012_01_LIMITES_SISTEMA_OFFLINE.md) y [`SDD_012_SINCRONIZACION_OFFLINE.md`](../SDD/SDD_012_SINCRONIZACION_OFFLINE.md) (v3.1.0).  
+> **Motivo de derogación:** Este borrador histórico autorizaba Optimistic UI con stock negativo, encolamiento offline de gastos/pagos/ajustes y operación >24h offline, reglas explícitamente prohibidas por la arquitectura vigente ("Offline Defensivo" exclusivo para ventas POS `CREATE_SALE`). No debe usarse como referencia de implementación.
+
 > **Documento de Requisitos Funcionales (FRD)**  
-> Versión: 1.0  
+> Versión: 1.0 (Histórico)  
 > Fecha: 2026-01-21  
-> Estado: ✅ Validado por QA
 
 ---
 

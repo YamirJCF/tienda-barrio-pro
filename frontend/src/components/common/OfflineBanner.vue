@@ -14,10 +14,19 @@
             <WifiOff :size="20" class="text-gray-400" />
           </div>
           <div class="ml-3 w-0 flex-1 pt-0.5">
-            <p class="text-sm font-medium text-gray-900">Modo Offline</p>
+            <p class="text-sm font-medium text-gray-900">Sin conexión</p>
             <p class="mt-1 text-sm text-gray-500">
               Ventas limitadas al stock local. Se sincronizarán al recuperar conexión.
             </p>
+            <button
+              v-if="route.name !== 'pos'"
+              type="button"
+              data-testid="offline-banner-go-pos"
+              @click="router.push('/pos')"
+              class="mt-2 inline-flex items-center text-xs font-bold text-[#0f766e] hover:underline cursor-pointer"
+            >
+              Ir a Vender →
+            </button>
           </div>
           <!-- Close button -->
           <div class="ml-4 flex-shrink-0 flex">
@@ -34,9 +43,12 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { WifiOff, X } from 'lucide-vue-next';
 import { useDataSource } from '../../composables/useDataSource';
 
+const router = useRouter();
+const route = useRoute();
 const { isOnline } = useDataSource();
 const dismissed = ref(false);
 

@@ -89,6 +89,13 @@ export const useReportsStore = defineStore('reports', () => {
             return;
         }
 
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            summary.value = null;
+            error.value = 'Sin conexión a internet. Conéctate para consultar los reportes.';
+            isLoading.value = false;
+            return;
+        }
+
         isLoading.value = true;
         error.value = null;
 

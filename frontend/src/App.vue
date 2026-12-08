@@ -82,7 +82,7 @@ const activeN5Overlay = computed<'fatal' | 'legal' | 'pin' | 'access_request' | 
 const handleSyncAuthRequired = () => {
   // If user is already on login page, silently ignore - this is expected
   const currentPath = router.currentRoute.value.path;
-  if (currentPath === '/login' || currentPath === '/' || currentPath.includes('login')) {
+  if (currentPath === '/login' || currentPath.includes('login')) {
     logger.log('[App] sync:auth_required ignored - user already on login page');
     return;
   }

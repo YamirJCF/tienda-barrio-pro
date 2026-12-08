@@ -1,7 +1,10 @@
 # 🦅 Protocolo de Validación: Resiliencia Offline y Sincronización
 
-**Tipo de Prueba:** Pruebas de Integración Reales (Entorno de Producción/Dev)
+**Tipo de Prueba:** Pruebas de Integración Reales (Producción o Build Local `npm run build && npm run preview`)
 **Objetivo:** Verificar que la aplicación soporte la pérdida total de conectividad, persista los datos ("cache") y se sincronice automáticamente al recuperar la señal.
+
+> **⚠️ FRONTERA DE ENTORNO (`dev` vs `preview`/Producción):**
+> La validación de Service Worker, precache y recarga completa (`F5`) sin conexión **DEBE ejecutarse sobre `npm run build && npm run preview`** (o en producción). El servidor `npm run dev` no activa Service Worker.
 
 > **⚠️ ADVERTENCIA CRÍTICA:**
 > A diferencia del Modo Auditoría, estas pruebas **SÍ ENVÍAN DATOS** a la base de datos real (Supabase).
@@ -62,7 +65,10 @@ No necesita software especial, solo su navegador (Chrome/Edge):
 2.  **Observación:** Observe la consola (`Console`) o la pestaña Network.
 3.  **Validación Esperada (Con Backend Activo):**
     *   [ ] El sistema detecta la red (`Online`).
-    *   [ ] La `SyncQueue` se dispara automáticamente.
+    *   [ ] La `SyncQueue` se dispara automáticamente con candado *single-flight* (y backoff `2s -> 6s -> 15s` ante fallo transitorio).
+    *   [ ] Si el token o pase diario expiró durante el corte, la cola entra en pausa (`PausadaPorAuth`) solicitando re-autenticación sin enviar ventas a DLQ.
+    *   [ ] Si el servidor rechaza por `INSUFFICIENT_STOCK`, la venta pasa de inmediato a DLQ sin bloquear el resto de la cola.
+    *   [ ] Tras drenar la cola, se refrescan los stores (`sales`, `inventory`, `cashRegister`) y se notifica `"X ventas sincronizadas"`.
     *   [ ] Verifica en Supabase (Dashboard) que la venta creada en el paso B ya existe en la nube.
 
 **Validación Esperada (Sin Backend - Estado Actual):**
@@ -77,9 +83,9 @@ No necesita software especial, solo su navegador (Chrome/Edge):
 
 | Síntoma | Diagnóstico | Solución |
 | :--- | :--- | :--- |
-| **Al recargar offline, sale el dinosaurio.** | El Service Worker o el Cache no están configurados correctamente para los "assets" (HTML/JS). | Revisar configuración de Vite PWA. |
-| **La venta offline da error.** | La validación de stock local falló o hay un error en `saleRepository`. | Revisar logs de consola. |
-| **Al volver online, no sube la venta.** | El "Event Listener" de `online` no se disparó o la cola se atascó. | Recargar la página (esto fuerza un reintento de sincronización). |
+| **Al recargar offline, sale el dinosaurio.** | El entorno es `npm run dev` (sin SW) o Workbox no tiene `navigateFallback: 'index.html'`. | Probar siempre sobre `npm run build && npm run preview` y verificar `vite.config.ts`. |
+| **La venta offline da error.** | La validación de stock local falló, turno >24h (`RN-OFF-08`) o método no permitido (`fiado`). | Revisar logs de consola y estado local de caja/stock. |
+| **Al volver online, no sube la venta.** | Error de formato en `p_idempotency_key`, token vencido (`PausadaPorAuth`) o cola atascada sin backoff. | Revisar consola (`[SyncQueue]`) y verificar autenticación activa. |
 
 ---
 

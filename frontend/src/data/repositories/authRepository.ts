@@ -35,9 +35,33 @@ export interface AccessRequestResponse {
     error_code?: string;
 }
 
+export function isNetworkTransportError(err: unknown): boolean {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return true;
+    }
+    const msg =
+        typeof err === 'string'
+            ? err
+            : (err as any)?.message || (err as any)?.details || '';
+    const normalized = String(msg).toLowerCase();
+    const errName = String((err as any)?.name || '').toLowerCase();
+    return (
+        errName === 'aborterror' ||
+        normalized.includes('failed to fetch') ||
+        normalized.includes('networkerror') ||
+        normalized.includes('network request failed') ||
+        normalized.includes('load failed') ||
+        normalized.includes('fetch failed') ||
+        normalized.includes('err_internet_disconnected') ||
+        normalized.includes('err_network') ||
+        normalized.includes('timeout') ||
+        normalized.includes('timed out')
+    );
+}
+
 export interface SessionVerificationResult {
     success: boolean;
-    status: 'active' | 'requires_login' | 'requires_daily_pass' | 'revoked_or_disabled';
+    status: 'active' | 'requires_login' | 'requires_daily_pass' | 'revoked_or_disabled' | 'offline_deferred';
     role?: string;
     store_id?: string;
     store_name?: string;
@@ -643,9 +667,24 @@ export const authRepository = {
      * SDD-013 v3.1.0: Consulta al servidor la validez real de la sesión (Supabase Auth + Daily Passes + Roles)
      */
     async verifySessionAccessState(): Promise<SessionVerificationResult> {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            return {
+                success: false,
+                status: 'offline_deferred',
+                reason: 'OFFLINE_NETWORK'
+            };
+        }
         try {
             const { data, error } = await supabase.rpc('rpc_verificar_estado_sesion');
             if (error) {
+                if (isNetworkTransportError(error)) {
+                    logger.warn('[AuthRepo] Session verification deferred (network error):', error.message);
+                    return {
+                        success: false,
+                        status: 'offline_deferred',
+                        reason: error.message || 'OFFLINE_NETWORK'
+                    };
+                }
                 logger.error('[AuthRepo] Session verification RPC error:', error);
                 return {
                     success: false,
@@ -655,6 +694,14 @@ export const authRepository = {
             }
             return data as unknown as SessionVerificationResult;
         } catch (err: any) {
+            if (isNetworkTransportError(err)) {
+                logger.warn('[AuthRepo] Session verification deferred (network exception):', err?.message);
+                return {
+                    success: false,
+                    status: 'offline_deferred',
+                    reason: err?.message || 'OFFLINE_NETWORK'
+                };
+            }
             logger.error('[AuthRepo] Session verification exception:', err);
             return {
                 success: false,

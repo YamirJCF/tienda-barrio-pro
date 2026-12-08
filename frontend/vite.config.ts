@@ -41,18 +41,39 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
+          navigateFallback: 'index.html',
           runtimeCaching: [
             {
-              // ⛔ PROHIBIDO CACHEAR API: Datos críticos de negocio
+              // ⛔ PROHIBIDO CACHEAR API (Cloud): Datos críticos de negocio
               urlPattern: /^https:\/\/.*supabase\.co\/.*/,
               handler: 'NetworkOnly',
             },
             {
-              // Google Fonts
+              // ⛔ PROHIBIDO CACHEAR API (Local Docker): Evita fallback NetworkFirst en preview
+              urlPattern: /^http:\/\/(127\.0\.0\.1|localhost):54321\/.*/,
+              handler: 'NetworkOnly',
+            },
+            {
+              // Google Fonts (Stylesheets)
               urlPattern: /^https:\/\/.*googleapis\.com\/.*/,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'google-fonts-stylesheets',
+              },
+            },
+            {
+              // Google Fonts (Archivos .woff2)
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-webfonts',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 365 * 24 * 60 * 60, // 1 año
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
             {

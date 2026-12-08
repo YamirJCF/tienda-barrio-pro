@@ -4,13 +4,17 @@ import { useAuthStore } from '../../stores/auth';
 import { authRepository } from '../../data/repositories/authRepository';
 import { verifySessionDeduped, handleAccessDeniedError, handleSessionStatusTransition } from '../../composables/useSessionGuard';
 
-vi.mock('../../data/repositories/authRepository', () => ({
-  authRepository: {
-    verifySessionAccessState: vi.fn(),
-    logout: vi.fn(),
-    checkDailyPassStatus: vi.fn(),
-  }
-}));
+vi.mock('../../data/repositories/authRepository', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../data/repositories/authRepository')>();
+  return {
+    ...actual,
+    authRepository: {
+      verifySessionAccessState: vi.fn(),
+      logout: vi.fn(),
+      checkDailyPassStatus: vi.fn(),
+    },
+  };
+});
 
 vi.mock('vue-toastification', () => ({
   useToast: vi.fn(() => ({
@@ -127,5 +131,35 @@ describe('useSessionGuard & Continuous Session Verification (SDD-013 v3.1.0)', (
 
     expect(handled).toBe(true);
     expect(mockRouter.push).toHaveBeenCalledWith({ name: 'login' });
+  });
+
+  it('CL-SES-10: debe diferir verificación sin cerrar sesión ante TypeError: Failed to fetch', async () => {
+    const authStore = useAuthStore();
+    authStore.isAuthenticated = true;
+
+    const logoutSpy = vi.spyOn(authStore, 'logout');
+    (authRepository.verifySessionAccessState as any).mockRejectedValueOnce(
+      new TypeError('Failed to fetch')
+    );
+
+    const result = await verifySessionDeduped();
+
+    expect(result.status).toBe('offline_deferred');
+    expect(logoutSpy).not.toHaveBeenCalled();
+
+    const mockRouter = {
+      push: vi.fn(),
+      currentRoute: { value: { path: '/pos', name: 'pos', meta: { requiresAuth: true } } }
+    };
+    handleSessionStatusTransition(result.status, mockRouter, result.reason);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('CL-SES-10: isNetworkTransportError clasifica errores de red sin ocultar errores de auth', async () => {
+    const { isNetworkTransportError } = await import('../../data/repositories/authRepository');
+
+    expect(isNetworkTransportError(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkTransportError({ message: 'ERR_INTERNET_DISCONNECTED' })).toBe(true);
+    expect(isNetworkTransportError({ message: 'JWT expired' })).toBe(false);
   });
 });

@@ -78,13 +78,9 @@ Si el precio de un producto cambió mientras el empleado estaba offline:
 2. El sistema NO rechaza ventas por diferencia de precio
 3. Es responsabilidad del Admin gestionar la diferencia si lo considera necesario
 
-### RN-012-05: Conflicto de Límite de Crédito
+### RN-012-05: Ventas Fiado y Retiros (Solo en Línea)
 
-Si una venta a crédito offline excede el límite del cliente al sincronizar:
-1. El sistema DEBE rechazar la venta al sincronizar
-2. El sistema DEBE notificar al empleado: "La venta a crédito #X fue rechazada: cliente excede límite"
-3. El sistema DEBE marcar la venta como "rechazada por límite de crédito"
-4. El empleado DEBE gestionar la situación con el cliente (cobrar diferencia, cancelar fiado)
+Las ventas a crédito (`fiado`) y los retiros de consumo personal (`consumo_personal`) **requieren conexión activa obligatoria** y quedan bloqueadas en modo offline (`PRODUCT.md` / `FRD-012-01 RN-OFF-01`). Ninguna venta fiada puede encolarse sin conexión.
 
 ### RN-012-06: Ventas con Caja Cerrada
 
@@ -96,10 +92,7 @@ Si el Admin cerró la caja mientras el empleado vendía offline:
 
 ### RN-012-07: Orden de Sincronización
 
-Al restablecerse la conexión, el sistema DEBE sincronizar en este orden:
-1. Ventas completadas (de más antigua a más reciente)
-2. Ajustes de inventario pendientes
-3. Actualizaciones de clientes
+Al restablecerse la conexión, el sistema DEBE sincronizar **exclusivamente las ventas POS (`CREATE_SALE`) en orden cronológico FIFO** (de más antigua a más reciente). Ajustes de inventario y creación/actualización de clientes son operaciones exclusivamente en línea (`FRD-012-01 RN-OFF-01`).
 
 ### RN-012-08: Reintentos de Sincronización
 
@@ -141,19 +134,15 @@ Si una venta falla al sincronizar:
     5. Venta sale de la cola de resolución
 - **Postcondición:** Conflicto resuelto según decisión del usuario
 
-### Caso C: Crédito Rechazado
+### Caso C: Venta Fiado Bloqueada en Modo Offline
 
-- **Actor:** Sistema
-- **Precondición:** Venta a crédito offline pendiente
+- **Actor:** Empleado / Cajero
+- **Precondición:** Sin conexión a internet; intento de cobro con método `fiado`
 - **Flujo Principal:**
-    1. Sistema envía venta al servidor
-    2. Servidor valida límite de crédito actual
-    3. Cliente excede límite
-    4. Servidor rechaza la venta
-    5. Sistema marca venta como "rechazada"
-    6. Sistema notifica al empleado
-    7. Empleado gestiona con el cliente
-- **Postcondición:** Venta NO registrada en servidor, marcada localmente como rechazada
+    1. El sistema detecta ausencia de conectividad
+    2. El sistema bloquea la operación antes de encolar
+    3. El sistema informa al usuario que las ventas fiadas requieren conexión en línea
+- **Postcondición:** Ninguna venta a crédito queda encolada offline
 
 ### Caso D: Sincronización con Caja Cerrada
 
@@ -209,7 +198,6 @@ Si una venta falla al sincronizar:
 
 ### Notificaciones
 - [ ] Empleado recibe alerta inmediata de stock rechazado
-- [ ] Empleado recibe notificación de crédito rechazado
 - [ ] Admin recibe notificación de caja actualizada tardíamente
 
 ## Requisitos de Datos (Para Equipo Data)

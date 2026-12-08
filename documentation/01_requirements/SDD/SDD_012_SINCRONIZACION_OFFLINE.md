@@ -1,7 +1,7 @@
 # SDD-012: Sincronización y Fronteras del Sistema Offline (Defensivo)
 
 > **Módulo:** Sincronización y Fronteras del Sistema Offline  
-> **Versión Documental:** 3.0.0 (Redactado bajo Protocolo PAC-SDD)  
+> **Versión Documental:** 3.1.0 (Enmienda Offline Defensivo, Reintentos, PausadaPorAuth y F5 Offline)  
 > **Estado:** 🟢 ESPECIFICACIÓN APROBADA  
 > **FRD Fuente:** [`documentation/01_requirements/01_modulos/02_fase_2/FRD_012_01_LIMITES_SISTEMA_OFFLINE.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/01_modulos/02_fase_2/FRD_012_01_LIMITES_SISTEMA_OFFLINE.md)  
 > **SDDs Vecinos Vinculados:** [`SDD_007_01_NUCLEO_POS.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/SDD/SDD_007_01_NUCLEO_POS.md), [`SDD_004_CONTROL_DE_CAJA.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/SDD/SDD_004_CONTROL_DE_CAJA.md), [`SDD_013_GESTION_SESIONES.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/SDD/SDD_013_GESTION_SESIONES.md), [`SDD_017_CICLO_CONTABLE_Y_SESIONES.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/SDD/SDD_017_CICLO_CONTABLE_Y_SESIONES.md), [`SDD_028_ALMACENAMIENTO_LOCAL.md`](file:///c:/Users/Windows%2011/OneDrive/Desktop/prueba/documentation/01_requirements/SDD/SDD_028_ALMACENAMIENTO_LOCAL.md)
@@ -56,12 +56,13 @@ sequenceDiagram
     C->>IDB: Registra Venta en mutation_queue (local_id, origin_session_id, items, precios congelados)
     Note over IDB: Verifica Límite <= 50 ítems. Si > 50 -> Bloqueo
 
-    Note over SYNC, RPC: FASE 2: Drenado Secuencial FIFO (Reconexión de Red)
+    Note over SYNC, RPC: FASE 2: Drenado Secuencial FIFO (Single-Flight Lock)
+    SYNC->>SYNC: Adquiere lock single-flight (evita drenados paralelos)
     SYNC->>IDB: Extrae transacción más antigua (ORDER BY timestamp ASC)
-    SYNC->>RPC: POST rpc_procesar_venta_v3(store_id, items, local_id, is_offline_sync = true, origin_session_id, sold_by)
+    SYNC->>RPC: POST rpc_procesar_venta_v3(11 params, p_idempotency_key: UUID v4, p_is_offline_sync = true)
     
     RPC->>RPC: assert_store_access(p_store_id)
-    RPC->>RPC: Verifica Idempotencia por local_id (Si ya existe, retorna HTTP 200 con comprobante)
+    RPC->>RPC: Verifica Idempotencia por local_id / idempotency_key (Si ya existe -> HTTP 200)
 
     alt Transacción Exitosa en Servidor
         RPC->>CS: Imputa a origin_session_id (actualiza expected_balance, genera cash_movements)
@@ -69,14 +70,25 @@ sequenceDiagram
         RPC->>AUD: Registra LATE_SYNC_UPDATE en audit_logs (con sold_by en metadata)
         RPC-->>SYNC: HTTP 200 { success: true, data: { sale_id, ticket_number } }
         SYNC->>IDB: Elimina ítem procesado de mutation_queue
-    else Falla por Inconsistencia de Stock o Error de Negocio
+    else Rechazo de Autorización (401 / JWT o Pase Diario Expirado)
+        RPC-->>SYNC: 401 / AUTH_REQUIRED / requires_daily_pass
+        SYNC->>SYNC: Estado PausadaPorAuth (NO incrementa retry_count, NO mueve a DLQ)
+        SYNC-->>C: Emite sync:auth_required y espera renovación de acceso
+    else Error 4xx / Negocio (INSUFFICIENT_STOCK, etc.)
         RPC-->>SYNC: HTTP 400 / 409 { success: false, code: 'INSUFFICIENT_STOCK' }
-        opt Reintentos agotados (retry_count >= 3)
-            SYNC->>DLQ: Transfiere venta a dead_letter_queue con código de falla
-            SYNC->>IDB: Remueve de mutation_queue para no trabar el drenado
-            SYNC->>AUD: Emite alerta visual y registro forense
+        SYNC->>DLQ: Transfiere de inmediato a dead_letter_queue (sin gastar reintentos)
+        SYNC->>IDB: Remueve de mutation_queue para no trabar el resto de la cola
+        SYNC->>AUD: Emite alerta visual y registro forense
+    else Falla Física de Transporte o 5xx
+        RPC-->>SYNC: Network Error / HTTP 5xx
+        alt retry_count < 3
+            SYNC->>IDB: Incrementa retry_count y programa backoff (2s -> 6s -> 15s)
+        else retry_count >= 3
+            SYNC->>DLQ: Transfiere venta a dead_letter_queue
+            SYNC->>IDB: Remueve de mutation_queue
         end
     end
+    Note over SYNC, IDB: Post-Sync: Drenado completo -> invalidateAll() + refresco stores -> Toast "X ventas sincronizadas"
 ```
 
 ### 2.2 Diagrama de Estados: Ciclo de Vida de la Transacción Offline
@@ -84,15 +96,18 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> EncoladaLocal: Venta registrada sin conexión (Cola <= 50)
-    EncoladaLocal --> EnVuelo: Detección de red online / Inicio de drenado FIFO
+    EncoladaLocal --> EnVuelo: Detección de red online / Lock single-flight FIFO
     
     EnVuelo --> Sincronizada: Servidor procesa con éxito (HTTP 200)
-    Sincronizada --> [*]: Eliminada de IndexedDB mutation_queue
+    Sincronizada --> [*]: Eliminada de IndexedDB + invalidateAll() + Toast
     
-    EnVuelo --> Reintentando: Falla de red transitoria (retry_count < 3)
-    Reintentando --> EnVuelo: Backoff exponencial
+    EnVuelo --> PausadaPorAuth: 401 / JWT o Pase Diario Expirado (retry_count intacto)
+    PausadaPorAuth --> EnVuelo: Usuario renueva sesión o pase diario
     
-    EnVuelo --> FalloDefinitivo: Error 4xx de negocio o retry_count >= 3
+    EnVuelo --> Reintentando: Error de transporte o 5xx (retry_count < 3)
+    Reintentando --> EnVuelo: Backoff exponencial programado (2s -> 6s -> 15s)
+    
+    EnVuelo --> FalloDefinitivo: Error 4xx/negocio directo (ej. INSUFFICIENT_STOCK) o retry_count >= 3
     FalloDefinitivo --> DeadLetterQueue: Aislada en dead_letter_queue para auditoría
     DeadLetterQueue --> Regularizada: Administrador concilia o anula manualmente
     Regularizada --> [*]
@@ -125,9 +140,22 @@ stateDiagram-v2
 
 ### 3.6 RN-OFF-06: Gestión de Inconsistencias de Inventario y DLQ
 1. Si al sincronizar una venta física ya entregada, `consume_stock_fifo` arroja déficit insalvable de stock en el servidor:
-   - La venta se traslada de inmediato a la `dead_letter_queue`.
+   - La venta se traslada de inmediato a la `dead_letter_queue` (sin gastar reintentos).
    - Se libera la cola principal para permitir el drenado del resto de ventas válidas.
    - El sistema emite notificación prioritaria al Administrador para su regularización mediante ajuste de inventario o venta forzada (`rpc_force_sale`).
+
+### 3.7 Política de Reintentos, Concurrencia, PausadaPorAuth y F5 Offline
+1. **Exclusión Mutua (*Single-Flight Lock*):** El motor de sincronización mantiene un candado en vuelo para impedir que eventos simultáneos (`window.online`, montaje inicial, reconexión y reintentos) drenen la cola en paralelo.
+2. **Backoff Exponencial Programado:** Ante fallo transitorio en el primer intento tras `window.online`, la cola programa automáticamente reintentos con espera exponencial **2s → 6s → 15s** (máximo 3 reintentos) sin requerir recarga manual de la página.
+3. **Matriz de Clasificación de Errores:**
+   - **Transporte / HTTP `5xx`:** Incrementa `retry_count` y reprograma con backoff (2s → 6s → 15s). Al agotar 3 reintentos, mueve a `dead_letter_queue`.
+   - **HTTP `4xx` / Negocio (`INSUFFICIENT_STOCK`, `STORE_ACCESS_DENIED`, `CREDIT_LIMIT_EXCEEDED`, etc.):** Paso **inmediato** a `dead_letter_queue` sin consumir reintentos técnicos ni bloquear ítems posteriores.
+   - **`401` / JWT expirado / Pase diario expirado:** Transición a estado **`PausadaPorAuth`** emitiendo `sync:auth_required`, **sin incrementar `retry_count` ni mover a DLQ**. La cola se reanuda automáticamente al renovarse la sesión o el pase.
+4. **Contrato de Persistencia ante F5 Offline (sin `sessionCryptoKey` RAM-only):**
+   - El payload encolado en `sync_queue` contiene exclusivamente intención operativa de venta (`store_id`, `origin_session_id`, `employee_id`, `local_id`, `idempotency_key`, `payment_method`, `amount_received`, `total`, `items[].product_id/quantity/unit_price`), sin credenciales ni costos (`cost_price`).
+   - En alineación con `SDD_028` (`POL-AUTH-01` / `POL-SEC-01`), se elimina la dependencia de llave volátil en RAM (`sessionCryptoKey`) en `sync_queue` manteniendo particionamiento estricto por `store_id`, garantizando lectura, visualización y drenado tras un F5 offline sin pérdida de ventas.
+5. **Secuencia Post-Sincronización:** Una vez drenada la cola, el sistema ejecuta obligatoriamente en orden:
+   **(1) Drenado completo de `sync_queue` → (2) `SystemCacheManager.invalidateAll()` + refresco de `salesStore`, `inventoryStore` y `cashRegisterStore` → (3) Notificación `"X ventas sincronizadas"`**.
 
 ---
 
@@ -140,6 +168,7 @@ stateDiagram-v2
 | **CL-OFF-03** | Caja de origen cerrada > 24H | Backend detecta que `origin_session_id` tiene `status = 'closed'`. | `LATE_SYNC_ADJUSTMENT` | Venta procesada con éxito; alerta informativa de ajuste a reporte contable. |
 | **CL-OFF-04** | Discrepancia de stock en servidor | `consume_stock_fifo` no encuentra existencias para un ítem del ticket. | `INSUFFICIENT_STOCK` | Aislamiento en Dead Letter Queue con bandera de auditoría visible para Administrador. |
 | **CL-OFF-05** | Empleado sin cuenta Auth | Colaborador con pase diario sincroniza ventas; inserción en auditoría. | `COLLISION_PREVENTED` | El backend canaliza la identidad del empleado en `metadata->>'sold_by'`. |
+| **CL-OFF-06** | `401` / Pase diario expirado al reconectar | Cola entra en `PausadaPorAuth` sin incrementar `retry_count` ni enviar a DLQ. | `AUTH_REQUIRED` | Emite `sync:auth_required`; solicita re-login/pase y reanuda automáticamente al renovar. |
 
 ---
 
@@ -191,12 +220,12 @@ stateDiagram-v2
 ### 5.2 Operación de Sincronización en Servidor: `rpc_procesar_venta_v3`
 
 - **Tipo:** RPC PostgreSQL / Acción (WRITE)
-- **Firma de Entrada:**
+- **Firma de Entrada (11 parámetros verificados en producción):**
   ```json
   {
     "p_store_id": "UUID (Obligatorio)",
     "p_client_id": "UUID (Opcional, NULL para ventas de mostrador)",
-    "p_payment_method": "TEXT ('efectivo' | 'nequi' | 'daviplata' | 'fiado')",
+    "p_payment_method": "TEXT ('efectivo' | 'nequi' | 'llave_bre' | 'fiado' | 'consumo_personal')",
     "p_amount_received": "NUMERIC >= 0",
     "p_items": [
       {
@@ -205,11 +234,12 @@ stateDiagram-v2
         "unit_price": "NUMERIC > 0 (Precio histórico congelado)"
       }
     ],
-    "p_idempotency_key": "UUID (Opcional, NULL)",
+    "p_idempotency_key": "UUID v4 puro (Opcional, NULL — PROHIBIDO enviar prefijos como 'offline-')",
     "p_local_id": "TEXT (Obligatorio para sincronización offline, coincide con id de cola)",
     "p_is_offline_sync": "BOOLEAN (true)",
     "p_origin_session_id": "UUID (Identificador del turno de caja histórico)",
-    "p_sold_by": "UUID (Identificador del empleado cajero)"
+    "p_sold_by": "UUID (Identificador del empleado cajero)",
+    "p_beneficiary_employee_id": "UUID (Opcional, NULL en ventas offline)"
   }
   ```
 - **Respuesta Exitosa (HTTP 200):**
@@ -290,6 +320,6 @@ En cumplimiento de la Regla 7 de `AGENTS.md`, se registran formalmente las simpl
 
 | ID | Hallazgo / Requerimiento | Justificación / Trade-off | Condición de Revisión |
 |---|---|---|---|
-| **D-OFF-01** | Firma extendida en `rpc_procesar_venta_v3` (`p_origin_session_id`, `p_sold_by`) | La versión actual en producción cuenta con 8 parámetros. Mientras se aplica la migración SQL de Fase 3, el frontend canaliza estos identificadores dentro de `p_local_id` / metadatos para no romper clientes en vivo. | Despliegue de migración de sincronización offline en Ola 6. |
+| **D-OFF-01** | Firma extendida en `rpc_procesar_venta_v3` (`p_origin_session_id`, `p_sold_by`, `p_beneficiary_employee_id`) | **Cerrada en BD.** La firma completa de 11 parámetros quedó desplegada en producción (`20261119220000_ola4_pos_retiro_clientes_canfiar_cxp.sql`). | Verificada en `ihtjocmhzuliwwvdzfnz` (v3.1.0). |
 | **D-OFF-02** | Columna física `actor_id` en `cash_movements` | La tabla posee 10 columnas sin autor directo por fila. La trazabilidad se asegura mediante la relación con `sales.employee_id`. | Migración de auditoría granular multicanal en Fase 3. |
 | **D-OFF-03** | Relajación de restricción `fk_audit_user` en `audit_logs` | El constraint colisiona con empleados de mostrador sin cuenta Auth. Se mitiga mediante el uso de `metadata: jsonb`. | Consolidación del esquema de auditoría unificada en Ola 6. |

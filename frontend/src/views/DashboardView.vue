@@ -62,15 +62,17 @@ onMounted(async () => {
   if (activeStoreId) {
       // WO-006: Sync cash session state to avoid showing previous user's session
       await cashRegisterStore.syncFromBackend(activeStoreId);
-      notificationsStore.fetchNotifications(activeStoreId).catch((err) => {
-          logger.error('⚠️ [Dashboard] Error cargando notificaciones:', err);
-          showWarning('No se pudieron cargar las notificaciones del servidor.');
-      });
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        notificationsStore.fetchNotifications(activeStoreId).catch((err) => {
+            logger.error('⚠️ [Dashboard] Error cargando notificaciones:', err);
+            showWarning('No se pudieron cargar las notificaciones del servidor.');
+        });
+      }
   } else {
       console.warn('⚠️ [Dashboard] No active store ID found for sync');
   }
 
-  if (authStore.isAdmin) {
+  if (authStore.isAdmin && (typeof navigator === 'undefined' || navigator.onLine)) {
     devicesStore.fetchPendingRequests(); // [UPDATED]
   }
 });

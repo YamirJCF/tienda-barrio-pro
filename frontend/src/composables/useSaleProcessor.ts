@@ -21,6 +21,7 @@ import { useInventoryStore } from '../stores/inventory';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { useNotifications } from './useNotifications';
 import { useAsyncAction } from './useAsyncAction';
+import { getOfflineCheckoutLockReason } from '../utils/offlineGuards';
 import type { PaymentTransaction } from '../types';
 
 // ============================================
@@ -166,6 +167,17 @@ export function useSaleProcessor(config: UseSaleProcessorConfig) {
             // SAFEGUARD: Check Register Status (JIT)
             if (!cashRegisterStore.isOpen) {
                 throw new Error('La caja está cerrada. No se puede procesar la venta.');
+            }
+            // FRD-012-01 RN-OFF-08 & SDD-013 RN-013-01/11: Candados offline tras F5
+            const offlineLock = getOfflineCheckoutLockReason({
+                isOnline: typeof navigator === 'undefined' ? true : navigator.onLine,
+                isAdmin: authStore.isAdmin,
+                isCashOpen: cashRegisterStore.isOpen,
+                isStaleSession: cashRegisterStore.isStaleSession,
+                lastApprovedAt: authStore.dailyAccessState?.lastApprovedAt ?? null,
+            });
+            if (offlineLock) {
+                throw new Error(offlineLock);
             }
 
             const saleItems = buildSaleItems();

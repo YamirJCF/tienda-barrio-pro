@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { logger } from '../utils/logger';
 import { getStorageKey } from '../utils/storage';
-import { authRepository, type RegisterResponse, type SessionVerificationResult } from '../data/repositories/authRepository';
+import { authRepository, isNetworkTransportError, type RegisterResponse, type SessionVerificationResult } from '../data/repositories/authRepository';
 import {
   legalRepository,
   type ActiveLegalDocument,
@@ -295,6 +295,10 @@ export const useAuthStore = defineStore(
 
           await checkLegalCompliance(response.employee.storeId);
 
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sync:auth_resumed'));
+          }
+
           return true;
         }
         lastLoginError.value = response.error || null;
@@ -365,6 +369,9 @@ export const useAuthStore = defineStore(
           await checkLegalCompliance(response.employee.storeId);
 
           logger.log('[Auth Store] ✅ Session initialized successfully');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sync:auth_resumed'));
+          }
           return true;
         }
         return false;
@@ -566,6 +573,13 @@ export const useAuthStore = defineStore(
      * Resuelve inconsistencias cuando el cliente tiene token expirado o pase vencido.
      */
     const verifySessionWithServer = async (): Promise<SessionVerificationResult> => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return {
+          success: false,
+          status: 'offline_deferred',
+          reason: 'OFFLINE_NETWORK'
+        };
+      }
       try {
         const result = await authRepository.verifySessionAccessState();
 
@@ -578,6 +592,14 @@ export const useAuthStore = defineStore(
           if (result.pass_id) {
             dailyAccessState.value.passId = result.pass_id;
           }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sync:auth_resumed'));
+          }
+          return result;
+        }
+
+        if (result.status === 'offline_deferred') {
+          logger.warn(`[Auth Store] Verificación de sesión diferida (offline/red): ${result.reason || 'Sin razón'}`);
           return result;
         }
 
@@ -621,6 +643,14 @@ export const useAuthStore = defineStore(
 
         return result;
       } catch (err: any) {
+        if (isNetworkTransportError(err)) {
+          logger.warn('[Auth Store] verifySessionWithServer diferido por falla de red:', err?.message);
+          return {
+            success: false,
+            status: 'offline_deferred',
+            reason: err?.message || 'OFFLINE_NETWORK'
+          };
+        }
         logger.error('[Auth Store] verifySessionWithServer exception:', err);
         return {
           success: false,
@@ -647,6 +677,9 @@ export const useAuthStore = defineStore(
       if (result.status === 'approved') {
         dailyAccessState.value.approvedBy = 'system'; // Or fetch who approved
         dailyAccessState.value.lastApprovedAt = new Date().toISOString();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('sync:auth_resumed'));
+        }
       }
 
       return dailyAccessState.value.status;

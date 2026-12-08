@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -63,7 +63,22 @@ if (touchedSharedFiles.length === 0) {
   process.exit(0);
 }
 
-const stampPath = path.join(ROOT_DIR, '.git', '.impact_scan_stamp');
+function resolveStampPath() {
+  try {
+    const resolved = execFileSync('git', ['rev-parse', '--git-path', '.impact_scan_stamp'], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+    }).trim();
+    if (resolved) {
+      return path.resolve(ROOT_DIR, resolved);
+    }
+  } catch {
+    // Fallback para repos sin CLI git en PATH
+  }
+  return path.join(ROOT_DIR, '.git', '.impact_scan_stamp');
+}
+
+const stampPath = resolveStampPath();
 const EXPIRY_MS = 30 * 60 * 1000; // 30 minutos
 const now = Date.now();
 

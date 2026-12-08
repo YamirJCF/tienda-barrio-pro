@@ -91,7 +91,7 @@ export function handleSessionStatusTransition(
   router?: any,
   reason?: string
 ) {
-  if (status === 'active') return;
+  if (status === 'active' || status === 'offline_deferred') return;
 
   const currentRoute = router?.currentRoute?.value;
   const isGuestRoute = currentRoute?.meta?.guest || 
@@ -161,9 +161,14 @@ export async function handleAccessDeniedError(error: any, router?: any): Promise
     errString.includes('El usuario no tiene acceso') ||
     errString.includes('JWT expired') ||
     errString.includes('invalid claim') ||
+    error?.status === 401 ||
+    error?.status === 403 ||
     (error?.status === 400 && (errString.includes('store') || errString.includes('access')));
 
   if (isAccessDenied) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return false;
+    }
     logger.warn('[SessionGuard] Acceso denegado detectado en llamada backend:', errString);
     const result = await verifySessionDeduped();
     handleSessionStatusTransition(result.status, router, result.reason);
@@ -184,6 +189,7 @@ export function useSessionGuard() {
 
   const verifyAndReact = async () => {
     if (!authStore.isAuthenticated) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     try {
       const result = await verifySessionDeduped();
       handleSessionStatusTransition(result.status, router, result.reason);
