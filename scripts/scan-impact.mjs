@@ -9,6 +9,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -195,9 +196,24 @@ console.log('');
 // ---------------------------------------------------------------------------
 // REGISTRO DE SELLO TEMPORAL (.git/.impact_scan_stamp)
 // ---------------------------------------------------------------------------
-const gitDir = path.join(ROOT_DIR, '.git');
-if (fs.existsSync(gitDir)) {
-  const stampPath = path.join(gitDir, '.impact_scan_stamp');
+function resolveStampPath() {
+  try {
+    const resolved = execFileSync('git', ['rev-parse', '--git-path', '.impact_scan_stamp'], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+    }).trim();
+    if (resolved) {
+      return path.resolve(ROOT_DIR, resolved);
+    }
+  } catch {
+    // Fallback para repos sin CLI git en PATH
+  }
+  return path.join(ROOT_DIR, '.git', '.impact_scan_stamp');
+}
+
+const stampPath = resolveStampPath();
+const stampDir = path.dirname(stampPath);
+if (fs.existsSync(stampDir)) {
   let previousTerms = [];
   const now = Date.now();
   const EXPIRY_MS = 30 * 60 * 1000; // 30 minutos
