@@ -17,7 +17,9 @@ import { logger } from '../utils/logger';
 import { getSupabaseClient } from './supabaseClient';
 import { detectSchemaDrift, sanitizeCamelToSnake, getTableFromTransactionType } from '../services/schemaValidator';
 import { useAuthStore } from '../stores/auth';
-import { encryptData, decryptData } from '../utils/crypto';
+import { decryptData } from '../utils/crypto';
+import { systemCacheManager } from '../services/systemCacheManager';
+import { useNotifications } from '../composables/useNotifications';
 
 const DB_NAME = 'tienda-sync-db';
 const DB_VERSION = 2; // Incremented for corrupted_items store
@@ -25,6 +27,198 @@ const QUEUE_STORE = 'sync_queue';
 const DLQ_STORE = 'dead_letter_queue';
 const CORRUPTED_STORE = 'corrupted_items';
 const MAX_QUEUE_SIZE = 50;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BACKOFF_DELAYS_MS = [2000, 6000, 15000];
+
+let activeSyncPromise: Promise<void> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearScheduledRetry(): void {
+    if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+    }
+}
+
+function scheduleBackoffRetry(attemptNumber: number): void {
+    clearScheduledRetry();
+    const delayMs = BACKOFF_DELAYS_MS[Math.min(Math.max(attemptNumber - 1, 0), BACKOFF_DELAYS_MS.length - 1)];
+    logger.log(`[SyncQueue] ⏳ Reintento #${attemptNumber} programado en ${delayMs}ms`);
+    retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (typeof navigator === 'undefined' || navigator.onLine) {
+            processSyncQueue();
+        }
+    }, delayMs);
+}
+
+export function sanitizeUuidValue(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    const withoutPrefix = trimmed.startsWith('offline-') ? trimmed.slice('offline-'.length) : trimmed;
+    return UUID_REGEX.test(withoutPrefix) ? withoutPrefix : null;
+}
+
+function getActiveStoreId(explicitStoreId?: string): string | null {
+    if (explicitStoreId) return explicitStoreId;
+    try {
+        const authStore = useAuthStore();
+        return authStore.currentStore?.id || authStore.currentUser?.storeId || null;
+    } catch {
+        return null;
+    }
+}
+
+function getItemStoreId(item: QueueItem): string | null {
+    const payload = item?.payload;
+    if (!payload || payload.__encrypted) return null;
+    return payload.store_id || payload.storeId || null;
+}
+
+async function quarantineLegacyEncryptedItem(db: IDBPDatabase<SyncDB>, item: QueueItem): Promise<void> {
+    try {
+        const tx = db.transaction([QUEUE_STORE, CORRUPTED_STORE], 'readwrite');
+        await tx.objectStore(CORRUPTED_STORE).put({
+            ...item,
+            corruptedAt: Date.now(),
+            reason: 'UNREADABLE_LEGACY_ENCRYPTED_ITEM',
+            obsoleteFields: [],
+            missingRequired: []
+        });
+        await tx.objectStore(QUEUE_STORE).delete(item.id);
+        await tx.done;
+        logger.warn(`[SyncQueue] 🧹 Ítem cifrado legado ilegible movido a corrupted_items (${item.id})`);
+    } catch (err) {
+        logger.warn(`[SyncQueue] No se pudo cuarentenar ítem cifrado legado (${item.id}):`, err);
+    }
+}
+
+async function resolveReadablePayload(db: IDBPDatabase<SyncDB>, item: QueueItem): Promise<any | null> {
+    const rawPayload = item.payload;
+    if (!rawPayload || !rawPayload.__encrypted) {
+        return rawPayload;
+    }
+
+    try {
+        const authStore = useAuthStore();
+        if (authStore.isCryptoKeyReady && authStore.sessionCryptoKey) {
+            const cipherBuffer = new Uint8Array(rawPayload.cipherText).buffer;
+            const ivArray = new Uint8Array(rawPayload.iv);
+            return await decryptData(cipherBuffer, ivArray, authStore.sessionCryptoKey);
+        }
+    } catch (decErr) {
+        logger.warn('[SyncQueue] No se pudo descifrar ítem legado; enviando a cuarentena:', decErr);
+    }
+
+    await quarantineLegacyEncryptedItem(db, item);
+    return null;
+}
+
+type SyncErrorKind = 'auth' | 'business' | 'transient';
+
+const BUSINESS_ERROR_CODES = new Set([
+    'INSUFFICIENT_STOCK',
+    'CREDIT_LIMIT_EXCEEDED',
+    'NO_OPEN_CASH_SESSION',
+    'SHIFT_EXPIRED_24H',
+    'SHIFT_EXPIRED',
+    'CLIENT_NOT_FOUND',
+    'CLIENT_REQUIRED',
+    'PERMISSION_DENIED',
+    'P0001',
+    'P0002',
+    '22P02',
+    '23505',
+    '23503',
+    'RPC_NOT_FOUND',
+    'PGRST202'
+]);
+
+function classifySyncError(error: any): SyncErrorKind {
+    const status = Number(error?.status || error?.statusCode || 0);
+    const code = String(error?.code || '').toUpperCase();
+    const message = String(error?.message || error || '').toLowerCase();
+
+    if (
+        status === 401 ||
+        status === 403 ||
+        code === 'PGRST301' ||
+        code === '42501' ||
+        code === 'AUTH_REQUIRED' ||
+        code === 'AUTH_EXPIRED' ||
+        code === 'STORE_ACCESS_DENIED' ||
+        code === 'PASS_EXPIRED_CALENDAR' ||
+        code === 'PASS_EXPIRED_OR_PENDING' ||
+        code === 'DAILY_PASS_EXPIRED' ||
+        message.includes('jwt expired') ||
+        message.includes('invalid jwt') ||
+        message.includes('unauthenticated') ||
+        message.includes('requires_login') ||
+        message.includes('requires_daily_pass') ||
+        message.includes('not authenticated') ||
+        message.includes('store_access_denied') ||
+        message.includes('pass_expired_calendar') ||
+        message.includes('auth_expired')
+    ) {
+        return 'auth';
+    }
+
+    if (
+        BUSINESS_ERROR_CODES.has(code) ||
+        (status >= 400 && status < 500 && status !== 408 && status !== 429) ||
+        message.includes('insufficient_stock') ||
+        message.includes('credit_limit_exceeded') ||
+        message.includes('no_open_cash_session') ||
+        message.includes('shift_expired') ||
+        message.includes('rpc_not_found') ||
+        message.includes('stock insuficiente')
+    ) {
+        return 'business';
+    }
+
+    return 'transient';
+}
+
+async function runPostSyncRefresh(syncedCount: number, activeStoreId: string): Promise<void> {
+    if (syncedCount <= 0) return;
+
+    try {
+        systemCacheManager.invalidateAll();
+    } catch (e) {
+        logger.warn('[SyncQueue] Advertencia al invalidar SystemCacheManager:', e);
+    }
+
+    try {
+        const [{ useSalesStore }, { useInventoryStore }, { useCashRegisterStore }] = await Promise.all([
+            import('../stores/sales'),
+            import('../stores/inventory'),
+            import('../stores/cashRegister')
+        ]);
+
+        await Promise.allSettled([
+            useSalesStore().initialize(),
+            useInventoryStore().initialize(undefined, true),
+            useCashRegisterStore().syncFromBackend(activeStoreId, { throwOnError: false })
+        ]);
+    } catch (e) {
+        logger.warn('[SyncQueue] Advertencia al refrescar stores post-sync:', e);
+    }
+
+    try {
+        const { showSuccess } = useNotifications();
+        showSuccess(
+            syncedCount === 1
+                ? '1 venta sincronizada'
+                : `${syncedCount} ventas sincronizadas`
+        );
+    } catch (notifyErr) {
+        logger.warn('[SyncQueue] Sistema de notificaciones no disponible tras sync:', notifyErr);
+    }
+
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sync:completed', { detail: { count: syncedCount } }));
+    }
+}
 
 /**
  * Transaction Types
@@ -133,34 +327,22 @@ export const addToSyncQueue = async (type: TransactionType, payload: any): Promi
 
     const db = await getDB();
 
-    // Check limit
-    const count = await db.count(QUEUE_STORE);
-    if (count >= MAX_QUEUE_SIZE) {
+    // Check limit (scoped by store_id when available)
+    const activeStoreId = getActiveStoreId(sanitizedPayload.store_id);
+    const allItems = await db.getAll(QUEUE_STORE);
+    const storeCount = activeStoreId
+        ? allItems.filter((i) => getItemStoreId(i) === activeStoreId).length
+        : allItems.length;
+    if (storeCount >= MAX_QUEUE_SIZE) {
         logger.error('[SyncQueue] Queue full, rejecting transaction');
         return false;
     }
 
-    // Attempt payload encryption if CryptoKey is ready in RAM
-    let payloadToStore = sanitizedPayload;
-    try {
-        const authStore = useAuthStore();
-        if (authStore.isCryptoKeyReady && authStore.sessionCryptoKey) {
-            const { cipherText, iv } = await encryptData(sanitizedPayload, authStore.sessionCryptoKey);
-            payloadToStore = {
-                __encrypted: true,
-                cipherText: Array.from(new Uint8Array(cipherText)),
-                iv: Array.from(iv)
-            };
-            logger.log(`[SyncQueue] 🔒 Payload encrypted with AES-GCM for storage`);
-        }
-    } catch (encErr) {
-        logger.warn('[SyncQueue] Failed to encrypt payload, storing plain sanitized payload as fallback:', encErr);
-    }
-
+    // SDD-012 §3.7 / SDD-028 RN-CACHE-03: No cifrar con llave RAM-only (sobrevive a F5 offline particionado por store_id)
     const item: QueueItem = {
         id: crypto.randomUUID(),
         type,
-        payload: payloadToStore, // Encrypted or sanitized fallback
+        payload: sanitizedPayload,
         timestamp: Date.now(),
         retryCount: 0,
         isAudit: auditMode
@@ -184,193 +366,200 @@ export const addToSyncQueue = async (type: TransactionType, payload: any): Promi
 export const processSyncQueue = async (): Promise<void> => {
     if (!navigator.onLine || isAuditMode()) return; // 🛡️ Prevent syncing in Audit Mode
 
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-        logger.warn('[SyncQueue] Supabase client not available');
-        return;
+    if (activeSyncPromise) {
+        return activeSyncPromise;
     }
 
-    // ===== ANTI-401 PROTOCOL: Session Auto-Recovery (Fase Final Blindaje) =====
-    // Step 1: Check current session
-    const { data: initialData, error: sessionError } = await supabase.auth.getSession();
-    let session = initialData.session;
+    clearScheduledRetry();
 
-    // Step 2: If no session or error, attempt refresh
-    if (sessionError || !session) {
-        // Step 2a: Check if user was ever authenticated
-        // If no auth tokens exist in storage, user hasn't logged in yet - silently skip
-        const hasStoredSession = Object.keys(localStorage).some(key =>
-            key.includes('supabase') && key.includes('auth')
-        );
-        if (!hasStoredSession) {
-            logger.log('[SyncQueue] No stored session found - user not authenticated, skipping.');
+    activeSyncPromise = (async () => {
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            logger.warn('[SyncQueue] Supabase client not available');
             return;
         }
 
-        logger.warn('[SyncQueue] 🔄 Session missing - attempting auto-refresh...');
+        const activeStoreId = getActiveStoreId();
+        if (!activeStoreId) {
+            logger.log('[SyncQueue] No active store_id in session, skipping sync.');
+            return;
+        }
 
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        // ===== ANTI-401 PROTOCOL: Session Auto-Recovery =====
+        const { data: initialData, error: sessionError } = await supabase.auth.getSession();
+        let session = initialData.session;
 
-        if (refreshError || !refreshData.session) {
-            // Step 3: Refresh failed - HARD STOP + AUTH_REQUIRED
-            logger.error('[SyncQueue] 🔒 AUTH_REQUIRED: Session refresh failed - cannot proceed');
+        if (sessionError || !session) {
+            const hasStoredSession = Object.keys(localStorage).some(key =>
+                key.includes('supabase') && key.includes('auth')
+            );
+            if (!hasStoredSession) {
+                logger.log('[SyncQueue] No stored session found - user not authenticated, skipping.');
+                return;
+            }
 
+            logger.warn('[SyncQueue] 🔄 Session missing - attempting auto-refresh...');
+            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+
+            if (refreshError || !refreshData.session) {
+                logger.error('[SyncQueue] 🔒 AUTH_REQUIRED: Session refresh failed - PausadaPorAuth');
+                window.dispatchEvent(new CustomEvent('sync:auth_required', {
+                    detail: {
+                        reason: 'Session expired and auto-refresh failed',
+                        originalError: refreshError?.message || 'No session available',
+                        timestamp: new Date().toISOString()
+                    }
+                }));
+                return; // PausadaPorAuth: sin incrementar retryCount ni mover a DLQ
+            }
+
+            session = refreshData.session;
+            logger.log('[SyncQueue] ✅ Session auto-refreshed successfully');
+        }
+
+        if (!session?.access_token) {
+            logger.error('[SyncQueue] 🔒 Invalid session - missing access_token (PausadaPorAuth)');
             window.dispatchEvent(new CustomEvent('sync:auth_required', {
-                detail: {
-                    reason: 'Session expired and auto-refresh failed',
-                    originalError: refreshError?.message || 'No session available',
-                    timestamp: new Date().toISOString()
-                }
+                detail: { reason: 'Session lacks access token' }
             }));
-
-            return; // PAUSE QUEUE - Don't burn through items with 401s
+            return;
         }
 
-        // Refresh succeeded!
-        session = refreshData.session;
-        logger.log('[SyncQueue] ✅ Session auto-refreshed successfully');
-    }
+        const db = await getDB();
 
-    // Step 4: Validate session has a valid access token
-    if (!session?.access_token) {
-        logger.error('[SyncQueue] 🔒 Invalid session - missing access_token');
-        window.dispatchEvent(new CustomEvent('sync:auth_required', {
-            detail: { reason: 'Session lacks access token' }
-        }));
-        return;
-    }
+        // PHASE 1: Read all queue items in FIFO order
+        const queueItems: QueueItem[] = [];
+        const readTx = db.transaction(QUEUE_STORE, 'readonly');
+        const readStore = readTx.objectStore(QUEUE_STORE);
+        const readIndex = readStore.index('by-timestamp');
+        let readCursor = await readIndex.openCursor();
 
-    logger.log('[SyncQueue] ✅ Session validated - proceeding with queue processing');
+        while (readCursor) {
+            queueItems.push(readCursor.value);
+            readCursor = await readCursor.continue();
+        }
+        await readTx.done;
 
-    const db = await getDB();
-
-    // PHASE 1: Read all queue items (single read transaction)
-    const queueItems: QueueItem[] = [];
-    const readTx = db.transaction(QUEUE_STORE, 'readonly');
-    const readStore = readTx.objectStore(QUEUE_STORE);
-    const readIndex = readStore.index('by-timestamp');
-    let readCursor = await readIndex.openCursor();
-
-    while (readCursor) {
-        queueItems.push(readCursor.value);
-        readCursor = await readCursor.continue();
-    }
-
-    await readTx.done;
-
-    if (queueItems.length === 0) {
-        logger.log('[SyncQueue] Queue is empty');
-        return;
-    }
-
-    logger.log(`[SyncQueue] Processing ${queueItems.length} items`);
-
-    // PHASE 2: Process each item with separate transactions
-    for (const item of queueItems) {
-        // 🛡️ SECURITY CHECK: Discard Audit Items
-        if (item.isAudit) {
-            logger.warn(`[SyncQueue] 🛡️ Discarding Audit Item: ${item.id}`);
-            const deleteTx = db.transaction(QUEUE_STORE, 'readwrite');
-            await deleteTx.objectStore(QUEUE_STORE).delete(item.id);
-            await deleteTx.done;
-            continue;
+        if (queueItems.length === 0) {
+            return;
         }
 
-        // ===== DECRYPTION CHECKPOINT =====
-        let rawPayload = item.payload;
-        if (rawPayload && rawPayload.__encrypted) {
-            try {
-                const authStore = useAuthStore();
-                if (!authStore.isCryptoKeyReady || !authStore.sessionCryptoKey) {
-                    logger.warn(`[SyncQueue] 🔒 CryptoKey missing for encrypted item ${item.id} — requesting PIN unlock`);
-                    window.dispatchEvent(new CustomEvent('sync:pin_required', { detail: { itemId: item.id } }));
-                    return; // Pause queue processing until user unlocks PIN
-                }
-                const cipherBuffer = new Uint8Array(rawPayload.cipherText).buffer;
-                const ivArray = new Uint8Array(rawPayload.iv);
-                rawPayload = await decryptData(cipherBuffer, ivArray, authStore.sessionCryptoKey);
-            } catch (decErr) {
-                logger.error(`[SyncQueue] ❌ Failed to decrypt payload for item ${item.id}:`, decErr);
-                // Move to corrupted
+        let syncedCount = 0;
+        let maxScheduledRetryAttempt = 0;
+
+        // PHASE 2: Process items belonging strictly to activeStoreId
+        for (const item of queueItems) {
+            if (item.isAudit) {
+                const deleteTx = db.transaction(QUEUE_STORE, 'readwrite');
+                await deleteTx.objectStore(QUEUE_STORE).delete(item.id);
+                await deleteTx.done;
+                continue;
+            }
+
+            const rawPayload = await resolveReadablePayload(db, item);
+            if (!rawPayload) {
+                continue; // Cuarentenado en corrupted_items sin bloquear la cola
+            }
+
+            const itemStoreId = rawPayload.store_id || rawPayload.storeId || null;
+            if (itemStoreId !== activeStoreId) {
+                continue; // POL-AUTH-01: Aislamiento estricto por store_id
+            }
+
+            // ===== SCHEMA DRIFT DETECTION =====
+            const tableName = getTableFromTransactionType(item.type);
+            const sanitizedPayload = sanitizeCamelToSnake(rawPayload);
+            const driftResult = detectSchemaDrift(sanitizedPayload, tableName);
+
+            if (driftResult.drifted) {
+                logger.error(`[SyncQueue] 🚨 SCHEMA_DRIFT detected for ${item.id}:`, {
+                    obsoleteFields: driftResult.obsoleteFields,
+                    missingRequired: driftResult.missingRequired
+                });
+
                 const corruptTx = db.transaction([QUEUE_STORE, CORRUPTED_STORE], 'readwrite');
                 await corruptTx.objectStore(CORRUPTED_STORE).put({
                     ...item,
                     corruptedAt: Date.now(),
-                    reason: 'Decryption Failed',
-                    obsoleteFields: [],
-                    missingRequired: []
+                    reason: 'Schema Drift',
+                    obsoleteFields: driftResult.obsoleteFields,
+                    missingRequired: driftResult.missingRequired
                 });
                 await corruptTx.objectStore(QUEUE_STORE).delete(item.id);
                 await corruptTx.done;
+
+                window.dispatchEvent(new CustomEvent('sync:schema_drift', {
+                    detail: { itemId: item.id, type: item.type, ...driftResult }
+                }));
                 continue;
             }
-        }
 
-        // ===== SCHEMA DRIFT DETECTION =====
-        const tableName = getTableFromTransactionType(item.type);
-        const sanitizedPayload = sanitizeCamelToSnake(rawPayload);
-        const driftResult = detectSchemaDrift(sanitizedPayload, tableName);
+            // Process the item
+            try {
+                const success = await processItem({ ...item, payload: sanitizedPayload });
 
-        if (driftResult.drifted) {
-            logger.error(`[SyncQueue] 🚨 SCHEMA_DRIFT detected for ${item.id}:`, {
-                obsoleteFields: driftResult.obsoleteFields,
-                missingRequired: driftResult.missingRequired
-            });
+                if (success) {
+                    const deleteTx = db.transaction(QUEUE_STORE, 'readwrite');
+                    await deleteTx.objectStore(QUEUE_STORE).delete(item.id);
+                    await deleteTx.done;
+                    syncedCount++;
+                    logger.log(`[SyncQueue] ✅ Processed ${item.type} (${item.id})`);
+                } else {
+                    throw new Error('Processing failed');
+                }
+            } catch (error: any) {
+                const errorKind = classifySyncError(error);
+                logger.error(`[SyncQueue] ❌ Failed to process ${item.id} [${errorKind}]`, error);
 
-            // Move to corrupted_items
-            const corruptTx = db.transaction([QUEUE_STORE, CORRUPTED_STORE], 'readwrite');
-            await corruptTx.objectStore(CORRUPTED_STORE).put({
-                ...item,
-                corruptedAt: Date.now(),
-                reason: 'Schema Drift',
-                obsoleteFields: driftResult.obsoleteFields,
-                missingRequired: driftResult.missingRequired
-            });
-            await corruptTx.objectStore(QUEUE_STORE).delete(item.id);
-            await corruptTx.done;
+                if (errorKind === 'auth') {
+                    // PausadaPorAuth: no incrementar retryCount ni enviar a DLQ
+                    clearScheduledRetry();
+                    window.dispatchEvent(new CustomEvent('sync:auth_required', {
+                        detail: {
+                            reason: error?.message || 'AUTH_REQUIRED',
+                            itemId: item.id,
+                            timestamp: new Date().toISOString()
+                        }
+                    }));
+                    break;
+                }
 
-            window.dispatchEvent(new CustomEvent('sync:schema_drift', {
-                detail: { itemId: item.id, type: item.type, ...driftResult }
-            }));
-            continue;
-        }
-
-        // Process the item
-        try {
-            const success = await processItem({ ...item, payload: sanitizedPayload });
-
-            if (success) {
-                // Remove from queue
-                const deleteTx = db.transaction(QUEUE_STORE, 'readwrite');
-                await deleteTx.objectStore(QUEUE_STORE).delete(item.id);
-                await deleteTx.done;
-                logger.log(`[SyncQueue] ✅ Processed ${item.type} (${item.id})`);
-            } else {
-                throw new Error('Processing failed');
-            }
-        } catch (error: any) {
-            logger.error(`[SyncQueue] ❌ Failed to process ${item.id}`, error);
-
-            // Move to DLQ if max retries exceeded
-            if (item.retryCount >= 3) {
-                const dlqTx = db.transaction([QUEUE_STORE, DLQ_STORE], 'readwrite');
-                await dlqTx.objectStore(DLQ_STORE).put({
-                    ...item,
-                    error: error.message || 'Unknown error',
-                    failedAt: Date.now()
-                });
-                await dlqTx.objectStore(QUEUE_STORE).delete(item.id);
-                await dlqTx.done;
-                logger.log(`[SyncQueue] Moved ${item.id} to DLQ after 3 retries`);
-            } else {
-                // Increment retry count
-                const updateTx = db.transaction(QUEUE_STORE, 'readwrite');
-                const updated = { ...item, retryCount: item.retryCount + 1 };
-                await updateTx.objectStore(QUEUE_STORE).put(updated);
-                await updateTx.done;
-                logger.log(`[SyncQueue] Retry count for ${item.id}: ${updated.retryCount}`);
+                if (errorKind === 'business' || item.retryCount >= 3) {
+                    // 4xx / negocio (ej. INSUFFICIENT_STOCK) o reintentos agotados -> DLQ inmediato sin detener cola
+                    const dlqTx = db.transaction([QUEUE_STORE, DLQ_STORE], 'readwrite');
+                    await dlqTx.objectStore(DLQ_STORE).put({
+                        ...item,
+                        error: error?.message || 'Unknown error',
+                        failedAt: Date.now()
+                    });
+                    await dlqTx.objectStore(QUEUE_STORE).delete(item.id);
+                    await dlqTx.done;
+                    logger.log(`[SyncQueue] Moved ${item.id} to DLQ (${errorKind})`);
+                } else {
+                    // Transporte / 5xx -> incrementar retryCount y programar backoff (2s -> 6s -> 15s)
+                    const nextRetry = item.retryCount + 1;
+                    const updateTx = db.transaction(QUEUE_STORE, 'readwrite');
+                    await updateTx.objectStore(QUEUE_STORE).put({ ...item, retryCount: nextRetry });
+                    await updateTx.done;
+                    maxScheduledRetryAttempt = Math.max(maxScheduledRetryAttempt, nextRetry);
+                    logger.log(`[SyncQueue] Retry count for ${item.id}: ${nextRetry}`);
+                }
             }
         }
+
+        if (maxScheduledRetryAttempt > 0) {
+            scheduleBackoffRetry(maxScheduledRetryAttempt);
+        }
+
+        if (syncedCount > 0) {
+            await runPostSyncRefresh(syncedCount, activeStoreId);
+        }
+    })();
+
+    try {
+        await activeSyncPromise;
+    } finally {
+        activeSyncPromise = null;
     }
 };
 
@@ -404,8 +593,10 @@ async function processItem(item: QueueItem): Promise<boolean> {
                     : Number(rawAmountReceived))
                 : null;
 
-            const localId = item.payload.localId || item.payload.local_id || item.payload.id || item.id;
-            const idempotencyKey = item.payload.idempotencyKey || item.payload.idempotency_key || `offline-${localId}`;
+            const rawLocalId = item.payload.localId || item.payload.local_id || item.payload.id || item.id;
+            const cleanLocalId = sanitizeUuidValue(rawLocalId) || sanitizeUuidValue(item.id) || String(rawLocalId);
+            const rawIdempotency = item.payload.idempotencyKey || item.payload.idempotency_key || cleanLocalId;
+            const idempotencyKey = sanitizeUuidValue(rawIdempotency) || sanitizeUuidValue(cleanLocalId) || sanitizeUuidValue(item.id) || crypto.randomUUID();
             const rawPaymentMethod = item.payload.paymentMethod || item.payload.payment_method;
             const normalizedOfflineMethod = ['cash', 'mixed', 'efectivo'].includes(rawPaymentMethod)
                 ? 'efectivo'
@@ -418,7 +609,7 @@ async function processItem(item: QueueItem): Promise<boolean> {
                 p_amount_received: numericAmountReceived,
                 p_items: p_items_v2,
                 p_idempotency_key: idempotencyKey,
-                p_local_id: localId,
+                p_local_id: cleanLocalId,
                 p_is_offline_sync: true,
                 p_origin_session_id: item.payload.originSessionId || item.payload.origin_session_id || item.payload.sessionId || item.payload.session_id || null,
                 p_sold_by: item.payload.employeeId || item.payload.employee_id || item.payload.soldBy || item.payload.sold_by || null,
@@ -430,11 +621,13 @@ async function processItem(item: QueueItem): Promise<boolean> {
             const { data, error } = await supabase.rpc('rpc_procesar_venta_v3', rpcPayload);
 
             if (error) {
-                // If RPC not found (404), throw specific error to handle differently if needed
                 if (error.code === 'PGRST202') {
-                    throw new Error('RPC_NOT_FOUND: Server function missing');
+                    throw Object.assign(new Error('RPC_NOT_FOUND: Server function missing'), { code: 'RPC_NOT_FOUND' });
                 }
-                throw error;
+                throw Object.assign(new Error(error.message || 'RPC error'), {
+                    code: error.code,
+                    status: (error as any).status
+                });
             }
 
             if (data?.code === 'DUPLICATE_RESOLVED') {
@@ -443,7 +636,9 @@ async function processItem(item: QueueItem): Promise<boolean> {
             }
 
             if (!data || !data.success) {
-                throw new Error(data?.error || 'RPC processing failed without specific error');
+                throw Object.assign(new Error(data?.error || 'RPC processing failed without specific error'), {
+                    code: data?.code
+                });
             }
 
             // Success!
@@ -488,66 +683,88 @@ async function addToDLQ(item: QueueItem, error: string): Promise<void> {
 /**
  * Get pending count
  */
-export const getQueueSize = async (): Promise<number> => {
+export const getQueueSize = async (storeId?: string): Promise<number> => {
     if (typeof indexedDB === 'undefined') return 0;
+    const activeStoreId = getActiveStoreId(storeId);
+    if (!activeStoreId) return 0;
     const db = await getDB();
-    return db.count(QUEUE_STORE);
+    const all = await db.getAll(QUEUE_STORE);
+    return all.filter((item) => getItemStoreId(item) === activeStoreId).length;
 };
 
 
 /**
  * Get pending movements for a product
  */
-export const getPendingMovements = async (productId?: string): Promise<any[]> => {
+export const getPendingMovements = async (productId?: string, storeId?: string): Promise<any[]> => {
+    if (typeof indexedDB === 'undefined') return [];
+    const activeStoreId = getActiveStoreId(storeId);
+    if (!activeStoreId) return [];
+
     const db = await getDB();
     const all = await db.getAll(QUEUE_STORE);
 
-    // Filter for MOVEMENT type
     const movements: any[] = [];
 
-    all.forEach(item => {
-        if (item.type === 'CREATE_MOVEMENT' && (!productId || item.payload.product_id === productId)) {
+    for (const item of all) {
+        const payload = await resolveReadablePayload(db, item);
+        if (!payload) continue;
+        const itemStoreId = payload.store_id || payload.storeId || null;
+        if (itemStoreId !== activeStoreId) continue;
+
+        if (item.type === 'CREATE_MOVEMENT' && (!productId || payload.product_id === productId)) {
             movements.push({
                 id: item.id,
-                movement_type: item.payload.movement_type,
-                quantity: item.payload.quantity,
-                reason: item.payload.reason,
+                movement_type: payload.movement_type,
+                quantity: payload.quantity,
+                reason: payload.reason,
                 created_at: new Date(item.timestamp).toISOString(),
                 employees: { name: 'Pendiente (Offline)' }
             });
-        }
-        else if (item.type === 'CREATE_SALE') {
-            const saleItems = item.payload.items || [];
+        } else if (item.type === 'CREATE_SALE') {
+            const saleItems = Array.isArray(payload.items) ? payload.items : [];
             saleItems.forEach((si: any) => {
-                if (!productId || si.productId === productId) {
+                const itemProdId = si.product_id || si.productId;
+                if (!productId || itemProdId === productId) {
                     movements.push({
-                        id: item.id + '_' + si.productId,
+                        id: item.id + '_' + itemProdId,
                         movement_type: 'venta',
                         quantity: si.quantity,
-                        reason: `Venta (Pendiente)`,
+                        reason: 'Venta (Pendiente)',
                         created_at: new Date(item.timestamp).toISOString(),
                         employees: { name: 'Sistema (Offline)' }
                     });
                 }
             });
         }
-    });
+    }
 
     return movements.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 };
 
-export const getPendingSales = async (): Promise<any[]> => {
+export const getPendingSales = async (storeId?: string): Promise<any[]> => {
+    if (typeof indexedDB === 'undefined') return [];
+    const activeStoreId = getActiveStoreId(storeId);
+    if (!activeStoreId) return [];
+
     const db = await getDB();
     const all = await db.getAll(QUEUE_STORE);
+    const sales: any[] = [];
 
-    // Filter for SALE type and return payload
-    return all
-        .filter(item => item.type === 'CREATE_SALE')
-        .map(item => ({
-            ...item.payload,
+    for (const item of all) {
+        if (item.type !== 'CREATE_SALE') continue;
+        const payload = await resolveReadablePayload(db, item);
+        if (!payload) continue;
+        const itemStoreId = payload.store_id || payload.storeId || null;
+        if (itemStoreId !== activeStoreId) continue;
+
+        sales.push({
+            ...payload,
             timestamp: item.timestamp
-        }))
-        .sort((a, b) => b.timestamp - a.timestamp);
+        });
+    }
+
+    return sales.sort((a, b) => b.timestamp - a.timestamp);
 };
 
 export default {

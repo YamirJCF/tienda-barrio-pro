@@ -21,22 +21,19 @@ let isRegistered = false;
 const handleOnline = async () => {
     logger.log('🟢 [GlobalNetworkHandler] Network ONLINE event fired!');
     
-    // Trigger sync queue processing only if authenticated
+    // SDD-012 §3.7: No abortar si getSession() es null; processSyncQueue ejecuta Anti-401 (refreshSession + PausadaPorAuth)
     try {
-        logger.log('🔄 [GlobalNetworkHandler] Checking active session for syncQueue...');
-        // Check for active session first
-        const supabase = getSupabaseClient();
-        if (!supabase) return;
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-            logger.log('ℹ️ [GlobalNetworkHandler] No active session, skipping sync on reconnect.');
-            return;
-        }
         logger.log('✅ [GlobalNetworkHandler] Calling processSyncQueue()...');
         processSyncQueue(); // Fire and forget
     } catch (error) {
         console.error('❌ [GlobalNetworkHandler] Failed to process sync queue:', error);
     }
+};
+
+const handleAuthResumed = () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    logger.log('🔓 [GlobalNetworkHandler] Sesión/pase renovado — reanudando syncQueue...');
+    processSyncQueue();
 };
 
 const handleOffline = () => {
@@ -54,6 +51,7 @@ onMounted(() => {
     
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('sync:auth_resumed', handleAuthResumed);
     
     isRegistered = true;
     logger.log('✅ [GlobalNetworkHandler] Event listeners registered successfully');
@@ -89,6 +87,7 @@ onUnmounted(() => {
     logger.log('🗑️ [GlobalNetworkHandler] Unmounting (this should NOT happen unless app closes)');
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('offline', handleOffline);
+    window.removeEventListener('sync:auth_resumed', handleAuthResumed);
     isRegistered = false;
 });
 </script>

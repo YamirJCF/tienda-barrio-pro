@@ -16,6 +16,8 @@ import { useNumpad } from '../composables/useNumpad';
 import { usePOS } from '../composables/usePOS';
 import { useSaleProcessor } from '../composables/useSaleProcessor';
 import { useHeartbeat } from '../composables/useHeartbeat'; // Presence & Pause logic
+import { useNetworkStatus } from '../composables/useNetworkStatus';
+import { getOfflineCheckoutLockReason } from '../utils/offlineGuards';
 import { logger } from '../utils/logger';
 import { Decimal } from 'decimal.js';
 import CheckoutModal from '../components/sales/CheckoutModal.vue';
@@ -56,6 +58,17 @@ const clientsStore = useClientsStore();
 const { showSuccess, showError, showWarning } = useNotifications();
 const { formatWithSign: formatCurrency } = useCurrencyFormat();
 const { isPaused, setPause } = useHeartbeat();
+
+const { isOnline } = useNetworkStatus();
+const offlineCheckoutLockReason = computed(() =>
+  getOfflineCheckoutLockReason({
+    isOnline: isOnline.value,
+    isAdmin: authStore.isAdmin,
+    isCashOpen: cashRegisterStore.isOpen,
+    isStaleSession: cashRegisterStore.isStaleSession,
+    lastApprovedAt: authStore.dailyAccessState?.lastApprovedAt ?? null,
+  })
+);
 
 const { formatStock, formatQuantity } = useQuantityFormat();
 
@@ -320,6 +333,10 @@ const handleWeightCalculatorConfirm = (data: {
 };
 
 const handleCheckout = () => {
+  if (offlineCheckoutLockReason.value) {
+    showWarning(offlineCheckoutLockReason.value);
+    return;
+  }
   if (cartStore.items.length === 0) return;
   showCheckout.value = true;
 };
@@ -635,6 +652,15 @@ onUnmounted(() => {
           />
         </div>
 
+        <div
+          v-if="offlineCheckoutLockReason"
+          data-testid="pos-offline-lock-banner"
+          class="mb-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-center gap-2"
+        >
+          <AlertTriangle :size="16" class="shrink-0" />
+          <span>{{ offlineCheckoutLockReason }}</span>
+        </div>
+
         <!-- Master Action Button (COBRAR) -->
         <BaseButton
           class="w-full h-12 mt-1 text-lg font-black rounded-xl shadow-lg border-b-4 disabled:opacity-50 transition-all duration-300"
@@ -643,7 +669,7 @@ onUnmounted(() => {
              isSuccess ? '!bg-emerald-600 !border-emerald-700 !shadow-none scale-95' : ''
           ]"
           :variant="isSuccess ? 'success' : 'success'"
-          :disabled="cartStore.items.length === 0 || isProcessing || isSuccess"
+          :disabled="cartStore.items.length === 0 || isProcessing || isSuccess || Boolean(offlineCheckoutLockReason)"
           :loading="isProcessing"
           @click="handleCheckout"
         >

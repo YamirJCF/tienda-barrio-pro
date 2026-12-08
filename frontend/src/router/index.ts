@@ -2,10 +2,23 @@ import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import { useCashRegisterStore } from '../stores/cashRegister';
 import { verifySessionDeduped } from '../composables/useSessionGuard';
+import { useNotifications } from '../composables/useNotifications';
 import { logger } from '../utils/logger';
 import { supabase } from '../lib/supabase'; // Import supabase client
 import LoginView from '../views/LoginView.vue';
 import DashboardView from '../views/DashboardView.vue';
+import POSView from '../views/POSView.vue';
+import InventoryView from '../views/InventoryView.vue';
+import AdminHubView from '../views/AdminHubView.vue';
+import ReportsHubView from '../views/ReportsHubView.vue';
+import CashControlView from '../views/CashControlView.vue';
+import ClientListView from '../views/ClientListView.vue';
+import ClientDetailView from '../views/ClientDetailView.vue';
+import SuppliersView from '../views/SuppliersView.vue';
+import NotificationCenterView from '../views/NotificationCenterView.vue';
+import EmployeeManagerView from '../views/EmployeeManagerView.vue';
+import StockEntryView from '../views/StockEntryView.vue';
+import InventoryCountView from '../views/InventoryCountView.vue';
 // ⚠️ SystemAuditView se importa dinámicamente solo en DEV (ver abajo)
 
 let verifiedAdminUserId: string | null = null;
@@ -75,72 +88,72 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/auth/WaitingRoomView.vue'),
     meta: { guest: true, requiresAuth: false }
   },
-  // Rutas Protegidas
+  // Rutas Protegidas (imports estáticos para navegación resiliente en modo offline - FRD-012)
   {
     path: '/admin',
     name: 'admin',
-    component: () => import('../views/AdminHubView.vue'),
+    component: AdminHubView,
     meta: { requiresAuth: true }
   },
   {
     path: '/pos',
     name: 'pos',
-    component: () => import('../views/POSView.vue'),
+    component: POSView,
     meta: { requiresAuth: true }
   },
   {
     path: '/inventory',
     name: 'inventory',
-    component: () => import('../views/InventoryView.vue'),
+    component: InventoryView,
     meta: { requiresAuth: true }
   },
   {
     path: '/clients',
     name: 'clients',
-    component: () => import('../views/ClientListView.vue'),
+    component: ClientListView,
     meta: { requiresAuth: true }
   },
   {
     path: '/clients/:id',
     name: 'client-detail',
-    component: () => import('../views/ClientDetailView.vue'),
+    component: ClientDetailView,
     meta: { requiresAuth: true },
   },
   {
     path: '/employees',
     name: 'employees',
-    component: () => import('../views/EmployeeManagerView.vue'),
+    component: EmployeeManagerView,
     meta: { requiresAuth: true },
   },
   {
     path: '/stock-entry',
     name: 'stock-entry',
-    component: () => import('../views/StockEntryView.vue'),
+    component: StockEntryView,
     meta: { requiresAuth: true },
   },
   {
     path: '/inventory-count',
     name: 'inventory-count',
-    component: () => import('../views/InventoryCountView.vue'),
+    component: InventoryCountView,
     meta: { requiresAuth: true },
   },
   {
     path: '/cash-control',
     name: 'cash-control',
-    component: () => import('../views/CashControlView.vue'),
+    component: CashControlView,
     meta: { requiresAuth: true },
   },
   {
     path: '/notifications',
     name: 'notifications',
-    component: () => import('../views/NotificationCenterView.vue'),
+    component: NotificationCenterView,
     meta: { requiresAuth: true },
   },
   {
     path: '/reports',
     name: 'reports',
     alias: ['/admin/financial-dashboard', '/history'],
-    component: () => import('../views/ReportsHubView.vue'),
+    component: ReportsHubView,
     meta: { requiresAuth: true },
   },
   // Suppliers & Payables Management (Admin only — UX-ADR-005)
@@ -148,7 +161,7 @@ const routes: RouteRecordRaw[] = [
     path: '/suppliers',
     alias: ['/payables'],
     name: 'suppliers',
-    component: () => import('../views/SuppliersView.vue'),
+    component: SuppliersView,
     meta: { requiresAuth: true }
   },
   // Catch-all for Supabase Auth fragments (access_token=...) and 404s
@@ -214,18 +227,22 @@ router.beforeEach(async (to, from, next) => {
     if (authStore.isAdmin) {
       const currentUserId = authStore.currentUser?.id ?? null;
       if (currentUserId && verifiedAdminUserId !== currentUserId) {
-        // We need to check the real session status
-        const { data: { session } } = await supabase.auth.getSession();
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          logger.warn('📶 [Router] Offline: difiriendo verificación de email hasta reconexión.');
+        } else {
+          // We need to check the real session status
+          const { data: { session } } = await supabase.auth.getSession();
 
-        // If session exists but email is not confirmed
-        if (session?.user && !session.user.email_confirmed_at && session.user.identities && session.user.identities[0]?.identity_data?.email_verified !== true) {
-          logger.warn('🔒 [Router] Unverified email detected. Redirecting to check-email.');
-          return next({
-            name: 'waiting-verification',
-            query: { email: session.user.email }
-          });
+          // If session exists but email is not confirmed
+          if (session?.user && !session.user.email_confirmed_at && session.user.identities && session.user.identities[0]?.identity_data?.email_verified !== true) {
+            logger.warn('🔒 [Router] Unverified email detected. Redirecting to check-email.');
+            return next({
+              name: 'waiting-verification',
+              query: { email: session.user.email }
+            });
+          }
+          verifiedAdminUserId = currentUserId;
         }
-        verifiedAdminUserId = currentUserId;
       }
     }
   }
@@ -235,21 +252,26 @@ router.beforeEach(async (to, from, next) => {
   // =============================================
   if (isAuthenticated && to.meta.requiresAuth && to.name !== 'check-email' && to.name !== 'waiting-verification' && to.name !== 'update-password') {
     if (!from.name) {
-      try {
-        const verification = await verifySessionDeduped();
-        if (verification.status === 'requires_login' || verification.status === 'revoked_or_disabled') {
-          logger.warn('🔒 [Router] Servidor requiere inicio de sesión. Redirigiendo a login.');
-          const loggedOut = await authStore.logout();
-          if (loggedOut) {
-            return next({ name: 'login' });
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        logger.warn('📶 [Router] Offline: preservando sesión local (CL-SES-10).');
+      } else {
+        try {
+          const verification = await verifySessionDeduped();
+          if (verification.status === 'offline_deferred') {
+            logger.warn('📶 [Router] Verificación de sesión diferida por falla de red.');
+          } else if (verification.status === 'requires_login' || verification.status === 'revoked_or_disabled') {
+            logger.warn('🔒 [Router] Servidor requiere inicio de sesión. Redirigiendo a login.');
+            const loggedOut = await authStore.logout();
+            if (loggedOut) {
+              return next({ name: 'login' });
+            }
+          } else if (verification.status === 'requires_daily_pass') {
+            logger.warn('🔒 [Router] Pase diario expirado o ausente. Redirigiendo a sala de espera.');
+            return next({ name: 'daily-waiting-room' });
           }
+        } catch (err) {
+          logger.error('🔒 [Router] Error verificando sesión con servidor:', err);
         }
-        if (verification.status === 'requires_daily_pass') {
-          logger.warn('🔒 [Router] Pase diario expirado o ausente. Redirigiendo a sala de espera.');
-          return next({ name: 'daily-waiting-room' });
-        }
-      } catch (err) {
-        logger.error('🔒 [Router] Error verificando sesión con servidor:', err);
       }
     }
   }
@@ -258,21 +280,24 @@ router.beforeEach(async (to, from, next) => {
   // WO-008: Daily Access Check (Zero Trust)
   // =============================================
   if (isAuthenticated && to.meta.requiresAuth && to.name !== 'daily-waiting-room' && to.name !== 'check-email' && to.name !== 'waiting-verification') {
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
     const dailyStatus = authStore.dailyAccessStatus;
 
-    // FIX: Force clean login on startup if session is expired
-    // Handles User Request: "Always start at login"
-    if (dailyStatus === 'expired' || dailyStatus === 'none') {
-      logger.log('🔒 [Router] Session expired or invalid on sensitive route. Forcing logout.');
-      const loggedOut = await authStore.logout();
-      if (loggedOut) {
-        return next({ name: 'login' });
+    if (!isOffline) {
+      // FIX: Force clean login on startup if session is expired
+      // Handles User Request: "Always start at login"
+      if (dailyStatus === 'expired' || dailyStatus === 'none') {
+        logger.log('🔒 [Router] Session expired or invalid on sensitive route. Forcing logout.');
+        const loggedOut = await authStore.logout();
+        if (loggedOut) {
+          return next({ name: 'login' });
+        }
       }
-    }
 
-    // Si el status no es 'approved' (pending/rejected), bloquear acceso ir a Waiting Room
-    if (dailyStatus !== 'approved') {
-      return next({ name: 'daily-waiting-room' });
+      // Si el status no es 'approved' (pending/rejected), bloquear acceso ir a Waiting Room
+      if (dailyStatus !== 'approved') {
+        return next({ name: 'daily-waiting-room' });
+      }
     }
   }
 
@@ -283,8 +308,9 @@ router.beforeEach(async (to, from, next) => {
   // FRD-004 / FRD-017 / SDD-027-02: Stale Shift (+24h Expirado/Bloqueado) Guard
   // Redirige únicamente al abridor original (con permiso) o al Admin, tanto si la sesión sigue open (>24h)
   // como si rpc_check_and_force_close_shifts ya la marcó Expirado/Bloqueado (pendingForcedSessionInfo).
-  // Nunca bloquea labores no monetarias de otros empleados.
-  if (isAuthenticated && to.meta.requiresAuth && to.name !== 'cash-control' && to.name !== 'login') {
+  // Nunca bloquea labores no monetarias de otros empleados ni impide ver la cola pendiente en /pos offline.
+  const isOfflineForShiftGuard = typeof navigator !== 'undefined' && !navigator.onLine;
+  if (isAuthenticated && to.meta.requiresAuth && to.name !== 'cash-control' && to.name !== 'login' && !(isOfflineForShiftGuard && to.name === 'pos')) {
     const cashRegisterStore = useCashRegisterStore();
     const hasStaleOrForced =
       cashRegisterStore.isStaleSession || Boolean(cashRegisterStore.pendingForcedSessionInfo);
@@ -334,6 +360,28 @@ router.beforeEach(async (to, from, next) => {
   }
 
   next();
+});
+
+router.onError((error) => {
+  const msg = String(error?.message || error || '').toLowerCase();
+  const isChunkError =
+    msg.includes('failed to fetch dynamically imported module') ||
+    msg.includes('importing a module script failed') ||
+    msg.includes('chunkloaderror') ||
+    msg.includes('loading chunk');
+
+  if (isChunkError) {
+    logger.warn('📶 [Router] Error cargando módulo de ruta (posible modo offline):', error);
+    try {
+      const { showWarning } = useNotifications();
+      showWarning('Sin conexión para cargar esta vista. Conéctate e intenta de nuevo.');
+    } catch (notifyErr) {
+      logger.warn('📶 [Router] Sistema de notificaciones aún no inicializado:', notifyErr);
+    }
+    return;
+  }
+
+  logger.error('🚨 [Router] Error inesperado de navegación:', error);
 });
 
 export default router;

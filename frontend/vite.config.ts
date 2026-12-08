@@ -41,10 +41,16 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
+          navigateFallback: 'index.html',
           runtimeCaching: [
             {
-              // ⛔ PROHIBIDO CACHEAR API: Datos críticos de negocio
+              // ⛔ PROHIBIDO CACHEAR API (Cloud): Datos críticos de negocio
               urlPattern: /^https:\/\/.*supabase\.co\/.*/,
+              handler: 'NetworkOnly',
+            },
+            {
+              // ⛔ PROHIBIDO CACHEAR API (Local Docker): Evita fallback NetworkFirst en preview
+              urlPattern: /^http:\/\/(127\.0\.0\.1|localhost):54321\/.*/,
               handler: 'NetworkOnly',
             },
             {

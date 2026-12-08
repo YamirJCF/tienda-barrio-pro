@@ -431,6 +431,7 @@ export const saleRepository: SaleRepository = {
             const enrichedPayload: Record<string, any> = {
                 id: newId,
                 localId: newId,
+                idempotencyKey: newId,
                 storeId,
                 clientId: dbPaymentMethod === 'fiado' ? (saleData.clientId ?? null) : null,
                 employeeId: saleData.employeeId ?? null,
