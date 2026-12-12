@@ -180,6 +180,91 @@ if (!fs.existsSync(manifestPath)) {
       ? { pass: true, detail: `cycles_elementary_total=${sc.cycles_elementary_total}` }
       : { pass: false, detail: 'se requiere cifra única cycles_elementary_total sin duplicados' };
   });
+  check('edges-secondary-check.json: only_in_secondary = 0 (convergencia primaria↔secundaria)', () => {
+    if (!fs.existsSync(secPath)) return { pass: false, detail: 'ausente' };
+    const sec = readJson('docs/architecture/edges-secondary-check.json');
+    return sec.summary?.only_in_secondary === 0
+      ? { pass: true, detail: `primaria=${sec.summary.primary_internal_unique} secundaria=${sec.summary.internal_resolved_unique}` }
+      : { pass: false, detail: `only_in_secondary=${sec.summary?.only_in_secondary}` };
+  });
+
+  // ── 7. findings.json (Fase 4): reconciliación con edges.json, cycles y baseline ──
+  const findingsPath = path.join(OUT, 'findings.json');
+  check('findings.json existe', () => fs.existsSync(findingsPath) ? { pass: true } : { pass: false, detail: 'ausente' });
+  if (fs.existsSync(findingsPath)) {
+    const f = readJson('docs/architecture/findings.json');
+    const baselineWalls = readJson('contracts/baseline-walls.json').walls;
+    check('findings.json: reconciliation_status OK', () =>
+      typeof f.reconciliation_status === 'string' && f.reconciliation_status.startsWith('OK')
+        ? { pass: true }
+        : { pass: false, detail: String(f.reconciliation_status).slice(0, 80) });
+    check('findings.json: bypass UI->repository = 27 (25 UI + 2 utility) [F-004]', () => {
+      const b = f.layer_violations.ui_bypass_repositories;
+      return b.total === 27 && b.ui_total === 25 && b.utility_total === 2
+        ? { pass: true, detail: `by_layer=${JSON.stringify(b.by_from_layer)}` }
+        : { pass: false, detail: `total=${b.total} ui=${b.ui_total} util=${b.utility_total}` };
+    });
+    check('findings.json: reverse datos->UI import_basis = 7 [F-003]', () => {
+      const r = f.layer_violations.reverse_edges_data_to_ui;
+      return r.import_basis.total === 7
+        ? { pass: true, detail: `import=7 dynamic=${r.dynamic_basis_f022.total} runtime=${r.runtime_store_use.total}` }
+        : { pass: false, detail: `import_basis=${r.import_basis.total}` };
+    });
+    check('findings.json: puntos F-005 = 23 y ecuación F-012 = 15+4+4', () => {
+      const d = f.layer_violations.direct_supabase_access;
+      const rec = d.reconciliation_f012;
+      const ok = d.production_points_f005 === 23 && rec.covered_by_baseline === 15 && rec.ast_blind_spots === 4 && rec.outside_watched_dirs === 4;
+      return ok ? { pass: true, detail: rec.equation } : { pass: false, detail: `puntos=${d.production_points_f005} rec=${JSON.stringify(rec)}` };
+    });
+    check('findings.json: baseline reconcilia (11 SC registrados, 4 VC registrados, 1 legado)', () => {
+      const d = f.layer_violations.direct_supabase_access;
+      const ok = d.stores_composables.registered.length === baselineWalls.directSupabaseStoresComposablesFiles.length &&
+        d.stores_composables.registered.length === 11 &&
+        d.views_components.registered.length === 4 &&
+        d.views_components.legacy.length === 1 &&
+        d.views_components.legacy[0] === 'frontend/src/components/security/ChangePasswordModal.vue' &&
+        d.stores_composables.unregistered.length === 4;
+      return ok ? { pass: true, detail: 'SC=11 reg, VC=4 reg + 1 legado, 4 no registrados' } : { pass: false, detail: 'discrepancia con baseline-walls.json' };
+    });
+    check('findings.json: ciclos reconcilian con cycles-by-component.json', () => {
+      const cyc = readJson('docs/architecture/cycles-by-component.json');
+      const c = f.store_dependencies.elementary_cycles;
+      return c.total === cyc.summary.cycles_enumerated && c.total === 29
+        ? { pass: true, detail: `${c.total} ciclos, longest=${c.longest_cycle_nodes}` }
+        : { pass: false, detail: `findings=${c.total} cycles-by-component=${cyc.summary.cycles_enumerated}` };
+    });
+    check('findings.json: god_nodes Top 15 completo', () => {
+      const g = f.god_nodes.top_15;
+      const ok = g.length === 15 && g.every((x) => typeof x.total_degree === 'number' && typeof x.in_degree === 'number' && typeof x.out_degree === 'number' && x.layer && x.domain && typeof x.loc === 'number');
+      return ok ? { pass: true, detail: `top1=${g[0].id} (${g[0].total_degree})` } : { pass: false, detail: `${g.length} entradas o campos incompletos` };
+    });
+    check('findings.json: buckets de huérfanos suman nodes.json', () => {
+      const t = f.orphan_nodes.totals;
+      const sum = t.entry_point_layer + t.test + t.supabase_migration + t.production_orphan + t.production_unreachable + t.production_reachable;
+      return sum === t.nodes_total && t.views_reachable === t.views_total
+        ? { pass: true, detail: `${sum}=${t.nodes_total} nodos; vistas ${t.views_reachable}/${t.views_total}` }
+        : { pass: false, detail: `suma=${sum} != ${t.nodes_total}` };
+    });
+    check('findings.json: toda arista listada existe en edges.json', () => {
+      const key = (e) => `${e.from}|${e.to}|${e.kind}|${e.evidence}`;
+      const edgeKeys = new Set(edges.edges.map(key));
+      const listed = [
+        ...f.layer_violations.ui_bypass_repositories.edges,
+        ...f.layer_violations.reverse_edges_data_to_ui.import_basis.edges,
+        ...f.layer_violations.reverse_edges_data_to_ui.dynamic_basis_f022.edges,
+        ...f.layer_violations.reverse_edges_data_to_ui.runtime_store_use.edges,
+        ...f.store_dependencies.store_to_store_import_edges.edges,
+        ...f.store_dependencies.store_to_store_runtime_edges.edges,
+        ...f.layer_violations.direct_supabase_access.stores_composables.files.flatMap((x) => x.edges),
+        ...f.layer_violations.direct_supabase_access.views_components.files.flatMap((x) => x.edges),
+        ...f.layer_violations.direct_supabase_access.out_of_wall_scope_f012.flatMap((x) => x.edges),
+      ];
+      const missing = listed.filter((e) => !edgeKeys.has(key(e)));
+      return missing.length === 0
+        ? { pass: true, detail: `${listed.length} aristas citadas trazables` }
+        : { pass: false, detail: `${missing.length} aristas no existen en edges.json: ${missing.slice(0, 3).map((m) => m.evidence).join(', ')}` };
+    });
+  }
 
   // ── 4. Diagramas: cada .mmd tiene .svg hermano ──
   const diagDir = path.join(OUT, 'diagrams');

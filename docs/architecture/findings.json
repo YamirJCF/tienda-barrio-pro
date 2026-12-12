@@ -1,0 +1,1896 @@
+{
+  "generated_at": "2026-12-12T13:49:09-05:00",
+  "sources": {
+    "nodes.json": "2026-12-12T11:02:45-05:00",
+    "edges.json": "2026-12-12T13:49:09-05:00",
+    "cycles-by-component.json": "2026-12-12T13:49:09-05:00",
+    "contracts/baseline-walls.json": "solo lectura (schemaVersion 1.0)"
+  },
+  "basis": {
+    "subgraph_frontend_edges": 1231,
+    "subgraph_definition": "aristas de edges.json donde ambos extremos son ids de nodes.json: imports internos (static/type-only/dynamic) + store-use + sync-queue. Excluye destinos no-archivo (rpc, tabla, red, ruta, almacenamiento) y aristas backend (rpc-to-table/rpc-to-rpc).",
+    "import_edges_in_subgraph": 889,
+    "runtime_edges_in_subgraph": 342
+  },
+  "layer_violations": {
+    "direct_supabase_access": {
+      "finding_ref": "F-005 (23 puntos de importación) + F-012 (clasificación del detector AST)",
+      "method": "aristas de import (no backend) hacia frontend/src/data/supabaseClient.ts o frontend/src/lib/supabase.ts en edges.json",
+      "total_edges_to_client": 45,
+      "production_points_f005": 23,
+      "stores_composables": {
+        "registered": [
+          "frontend/src/composables/useHistory.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/batches.ts",
+          "frontend/src/stores/cashRegister.ts",
+          "frontend/src/stores/clients.ts",
+          "frontend/src/stores/config.ts",
+          "frontend/src/stores/financial.ts",
+          "frontend/src/stores/notificationsStore.ts",
+          "frontend/src/stores/payables.ts",
+          "frontend/src/stores/reports.ts",
+          "frontend/src/stores/suppliers.ts"
+        ],
+        "unregistered": [
+          "frontend/src/composables/useDataSource.ts",
+          "frontend/src/stores/devices.ts",
+          "frontend/src/stores/inventory.ts",
+          "frontend/src/stores/presence.ts"
+        ],
+        "legacy": [],
+        "files": [
+          {
+            "file": "frontend/src/composables/useDataSource.ts",
+            "layer": "composable",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/composables/useDataSource.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/composables/useDataSource.ts:14"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/composables/useHistory.ts",
+            "layer": "composable",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/composables/useHistory.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/composables/useHistory.ts:5"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/auth.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/auth.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/auth.ts:25"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/batches.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/batches.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/batches.ts:3"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/cashRegister.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/cashRegister.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/cashRegister.ts:6"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/clients.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/clients.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/clients.ts:15"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/config.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/config.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/config.ts:3"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/devices.ts",
+            "layer": "store",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/devices.ts",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/devices.ts:7"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/financial.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/financial.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/financial.ts:3"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/inventory.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/inventory.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/inventory.ts:15"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/notificationsStore.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/notificationsStore.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/notificationsStore.ts:8"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/payables.ts",
+            "layer": "store",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/payables.ts",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/payables.ts:3"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/presence.ts",
+            "layer": "store",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/presence.ts",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/presence.ts:5"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/reports.ts",
+            "layer": "store",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/reports.ts",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/reports.ts:3"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/stores/suppliers.ts",
+            "layer": "store",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/stores/suppliers.ts",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/stores/suppliers.ts:3"
+              }
+            ]
+          }
+        ]
+      },
+      "views_components": {
+        "registered": [
+          "frontend/src/components/common/GlobalNetworkHandler.vue",
+          "frontend/src/views/auth/AuthCallbackView.vue",
+          "frontend/src/views/auth/UpdatePasswordView.vue",
+          "frontend/src/views/auth/WaitingRoomView.vue"
+        ],
+        "unregistered": [],
+        "legacy": [
+          "frontend/src/components/security/ChangePasswordModal.vue"
+        ],
+        "files": [
+          {
+            "file": "frontend/src/components/common/GlobalNetworkHandler.vue",
+            "layer": "shared_component",
+            "via": [
+              "client"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/components/common/GlobalNetworkHandler.vue",
+                "to": "frontend/src/data/supabaseClient.ts",
+                "kind": "static",
+                "evidence": "frontend/src/components/common/GlobalNetworkHandler.vue:10"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/views/auth/AuthCallbackView.vue",
+            "layer": "view",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/views/auth/AuthCallbackView.vue",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/views/auth/AuthCallbackView.vue:26"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/views/auth/UpdatePasswordView.vue",
+            "layer": "view",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/views/auth/UpdatePasswordView.vue",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/views/auth/UpdatePasswordView.vue:71"
+              }
+            ]
+          },
+          {
+            "file": "frontend/src/views/auth/WaitingRoomView.vue",
+            "layer": "view",
+            "via": [
+              "proxy"
+            ],
+            "edges": [
+              {
+                "from": "frontend/src/views/auth/WaitingRoomView.vue",
+                "to": "frontend/src/lib/supabase.ts",
+                "kind": "static",
+                "evidence": "frontend/src/views/auth/WaitingRoomView.vue:115"
+              }
+            ]
+          }
+        ]
+      },
+      "out_of_wall_scope_f012": [
+        {
+          "file": "frontend/src/router/index.ts",
+          "layer": "router",
+          "via": [
+            "proxy"
+          ],
+          "edges": [
+            {
+              "from": "frontend/src/router/index.ts",
+              "to": "frontend/src/lib/supabase.ts",
+              "kind": "static",
+              "evidence": "frontend/src/router/index.ts:7"
+            }
+          ]
+        },
+        {
+          "file": "frontend/src/utils/audit.ts",
+          "layer": "utility",
+          "via": [
+            "client"
+          ],
+          "edges": [
+            {
+              "from": "frontend/src/utils/audit.ts",
+              "to": "frontend/src/data/supabaseClient.ts",
+              "kind": "static",
+              "evidence": "frontend/src/utils/audit.ts:1"
+            }
+          ]
+        },
+        {
+          "file": "frontend/src/utils/authTokenInterceptor.ts",
+          "layer": "utility",
+          "via": [
+            "client"
+          ],
+          "edges": [
+            {
+              "from": "frontend/src/utils/authTokenInterceptor.ts",
+              "to": "frontend/src/data/supabaseClient.ts",
+              "kind": "static",
+              "evidence": "frontend/src/utils/authTokenInterceptor.ts:14"
+            }
+          ]
+        },
+        {
+          "file": "frontend/src/utils/storage.ts",
+          "layer": "utility",
+          "via": [
+            "client"
+          ],
+          "edges": [
+            {
+              "from": "frontend/src/utils/storage.ts",
+              "to": "frontend/src/data/supabaseClient.ts",
+              "kind": "static",
+              "evidence": "frontend/src/utils/storage.ts:1"
+            }
+          ]
+        }
+      ],
+      "expected_or_nonprod": [
+        {
+          "file": "frontend/src/__tests__/ola2CashAndExpenses.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/ola5InventoryRefundsPnL.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/stores/cashRegister.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/views/CashControlView.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/views/POSView.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/views/ReportsHubView.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts",
+          "layer": "test",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/auditRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/authRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/cashRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/clientRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/employeeRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/expenseRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/legalRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/productRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/saleRepository.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/repositories/supabaseAdapter.ts",
+          "layer": "repository",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/data/syncQueue.ts",
+          "layer": "sync_queue",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/lib/supabase.ts",
+          "layer": "library",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/router/index.ts",
+          "layer": "router",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        },
+        {
+          "file": "frontend/src/services/syncInterceptor.ts",
+          "layer": "service",
+          "reason": "capa de datos/plomería de sync/proxy/tests — acceso esperable o no productivo (F-005)"
+        }
+      ],
+      "reconciliation_f012": {
+        "covered_by_baseline": 15,
+        "ast_blind_spots": 4,
+        "outside_watched_dirs": 4,
+        "legacy_entries": 1,
+        "equation": "15+4+4=23 (legados aparte, no son consumidores)"
+      }
+    },
+    "ui_bypass_repositories": {
+      "finding_ref": "F-004 (27 aristas: 25 UI + 2 utilidades)",
+      "method": "aristas de import (subgrafo frontend) con capa de origen view/domain_component/shared_component/composable/utility y capa de destino repository",
+      "total": 27,
+      "ui_total": 25,
+      "utility_total": 2,
+      "by_from_layer": {
+        "domain_component": 9,
+        "composable": 4,
+        "utility": 2,
+        "view": 12
+      },
+      "edges": [
+        {
+          "from": "frontend/src/components/cash/OwnShiftMovementsTab.vue",
+          "to": "frontend/src/data/repositories/cashRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/cash/OwnShiftMovementsTab.vue:5"
+        },
+        {
+          "from": "frontend/src/components/cash/ShiftExpensesTab.vue",
+          "to": "frontend/src/data/repositories/cashRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/cash/ShiftExpensesTab.vue:5"
+        },
+        {
+          "from": "frontend/src/components/history/SaleDetailModal.vue",
+          "to": "frontend/src/data/repositories/saleRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/history/SaleDetailModal.vue:14"
+        },
+        {
+          "from": "frontend/src/components/history/ShiftForensicDetailModal.vue",
+          "to": "frontend/src/data/repositories/cashRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/history/ShiftForensicDetailModal.vue:3"
+        },
+        {
+          "from": "frontend/src/components/inventory/ProductKardexTab.vue",
+          "to": "frontend/src/data/repositories/productRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/inventory/ProductKardexTab.vue:174"
+        },
+        {
+          "from": "frontend/src/components/legal/LegalComplianceGate.vue",
+          "to": "frontend/src/data/repositories/legalRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/components/legal/LegalComplianceGate.vue:17"
+        },
+        {
+          "from": "frontend/src/components/PinChallengeModal.vue",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/PinChallengeModal.vue:37"
+        },
+        {
+          "from": "frontend/src/components/reports/AuditHistoryTab.vue",
+          "to": "frontend/src/data/repositories/auditRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/components/reports/AuditHistoryTab.vue:9"
+        },
+        {
+          "from": "frontend/src/components/sales/RefundModal.vue",
+          "to": "frontend/src/data/repositories/saleRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/components/sales/RefundModal.vue:284"
+        },
+        {
+          "from": "frontend/src/composables/useHistory.ts",
+          "to": "frontend/src/data/repositories/auditRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/composables/useHistory.ts:3"
+        },
+        {
+          "from": "frontend/src/composables/useHistory.ts",
+          "to": "frontend/src/data/repositories/expenseRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/composables/useHistory.ts:4"
+        },
+        {
+          "from": "frontend/src/composables/useSessionGuard.ts",
+          "to": "frontend/src/data/repositories/auditRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/composables/useSessionGuard.ts:15"
+        },
+        {
+          "from": "frontend/src/composables/useSessionGuard.ts",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/composables/useSessionGuard.ts:17"
+        },
+        {
+          "from": "frontend/src/utils/audit.ts",
+          "to": "frontend/src/data/repositories/localStorageAdapter.ts",
+          "kind": "static",
+          "evidence": "frontend/src/utils/audit.ts:2"
+        },
+        {
+          "from": "frontend/src/utils/authTokenInterceptor.ts",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/utils/authTokenInterceptor.ts:15"
+        },
+        {
+          "from": "frontend/src/views/auth/WaitingRoomView.vue",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/auth/WaitingRoomView.vue:116"
+        },
+        {
+          "from": "frontend/src/views/CheckEmailView.vue",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/CheckEmailView.vue:10"
+        },
+        {
+          "from": "frontend/src/views/ClientDetailView.vue",
+          "to": "frontend/src/data/repositories/clientRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/views/ClientDetailView.vue:8"
+        },
+        {
+          "from": "frontend/src/views/ClientListView.vue",
+          "to": "frontend/src/data/repositories/clientRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/views/ClientListView.vue:7"
+        },
+        {
+          "from": "frontend/src/views/GatekeeperPending.vue",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/GatekeeperPending.vue:18"
+        },
+        {
+          "from": "frontend/src/views/InventoryCountView.vue",
+          "to": "frontend/src/data/repositories/productRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/InventoryCountView.vue:466"
+        },
+        {
+          "from": "frontend/src/views/LoginView.vue",
+          "to": "frontend/src/data/repositories/authRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/LoginView.vue:6"
+        },
+        {
+          "from": "frontend/src/views/PlatformLegalAdminView.vue",
+          "to": "frontend/src/data/repositories/legalRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/PlatformLegalAdminView.vue:5"
+        },
+        {
+          "from": "frontend/src/views/POSView.vue",
+          "to": "frontend/src/data/repositories/clientRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/POSView.vue:11"
+        },
+        {
+          "from": "frontend/src/views/PrivacyPolicyView.vue",
+          "to": "frontend/src/data/repositories/legalRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/PrivacyPolicyView.vue:5"
+        },
+        {
+          "from": "frontend/src/views/RegisterStoreView.vue",
+          "to": "frontend/src/data/repositories/legalRepository.ts",
+          "kind": "static",
+          "evidence": "frontend/src/views/RegisterStoreView.vue:9"
+        },
+        {
+          "from": "frontend/src/views/StockEntryView.vue",
+          "to": "frontend/src/data/repositories/productRepository.ts",
+          "kind": "type-only",
+          "evidence": "frontend/src/views/StockEntryView.vue:323"
+        }
+      ]
+    },
+    "reverse_edges_data_to_ui": {
+      "finding_ref": "F-003 (7 aristas, base import) + F-022 (3 dynamic de refresh) + runtime store-use (Fase 3)",
+      "method": "aristas del subgrafo frontend con capa de origen en {repository, serializer, data_source, data_client, sync_queue, data_interface} y destino en capas UI {view, domain_component, shared_component, composable, store, router, root_component}. utility queda fuera (capa transversal, no UI).",
+      "import_basis": {
+        "total": 7,
+        "edges": [
+          {
+            "from": "frontend/src/data/repositories/authRepository.ts",
+            "to": "frontend/src/stores/auth.ts",
+            "kind": "type-only",
+            "evidence": "frontend/src/data/repositories/authRepository.ts:3"
+          },
+          {
+            "from": "frontend/src/data/repositories/productRepository.ts",
+            "to": "frontend/src/stores/batches.ts",
+            "kind": "type-only",
+            "evidence": "frontend/src/data/repositories/productRepository.ts:22"
+          },
+          {
+            "from": "frontend/src/data/repositories/saleRepository.ts",
+            "to": "frontend/src/stores/inventory.ts",
+            "kind": "static",
+            "evidence": "frontend/src/data/repositories/saleRepository.ts:19"
+          },
+          {
+            "from": "frontend/src/data/repositories/saleRepository.ts",
+            "to": "frontend/src/stores/clients.ts",
+            "kind": "static",
+            "evidence": "frontend/src/data/repositories/saleRepository.ts:20"
+          },
+          {
+            "from": "frontend/src/data/repositories/saleRepository.ts",
+            "to": "frontend/src/composables/useQuantityFormat.ts",
+            "kind": "static",
+            "evidence": "frontend/src/data/repositories/saleRepository.ts:21"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/auth.ts",
+            "kind": "static",
+            "evidence": "frontend/src/data/syncQueue.ts:19"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/composables/useNotifications.ts",
+            "kind": "static",
+            "evidence": "frontend/src/data/syncQueue.ts:22"
+          }
+        ]
+      },
+      "dynamic_basis_f022": {
+        "total": 3,
+        "edges": [
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/sales.ts",
+            "kind": "dynamic",
+            "evidence": "frontend/src/data/syncQueue.ts:193"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/inventory.ts",
+            "kind": "dynamic",
+            "evidence": "frontend/src/data/syncQueue.ts:194"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/cashRegister.ts",
+            "kind": "dynamic",
+            "evidence": "frontend/src/data/syncQueue.ts:195"
+          }
+        ],
+        "note": "refresh de stores post-sync vía await import (syncQueue.ts:193-195); excluidas de la base de ciclos (cycles_basis)"
+      },
+      "runtime_store_use": {
+        "total": 7,
+        "edges": [
+          {
+            "from": "frontend/src/data/repositories/saleRepository.ts",
+            "to": "frontend/src/stores/inventory.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/repositories/saleRepository.ts:401"
+          },
+          {
+            "from": "frontend/src/data/repositories/saleRepository.ts",
+            "to": "frontend/src/stores/inventory.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/repositories/saleRepository.ts:742"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/auth.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/syncQueue.ts:103"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/sales.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/syncQueue.ts:199"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/inventory.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/syncQueue.ts:200"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/cashRegister.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/syncQueue.ts:201"
+          },
+          {
+            "from": "frontend/src/data/syncQueue.ts",
+            "to": "frontend/src/stores/auth.ts",
+            "kind": "store-use",
+            "evidence": "frontend/src/data/syncQueue.ts:65"
+          }
+        ]
+      }
+    }
+  },
+  "store_dependencies": {
+    "store_to_store_import_edges": {
+      "total": 31,
+      "by_kind": {
+        "static": 31
+      },
+      "edges": [
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:11"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:12"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/sales.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:13"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/clients.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:14"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:15"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/suppliers.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:16"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/employees.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:17"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/financial.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:18"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/payables.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:19"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cart.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/auth.ts:20"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/cart.ts:7"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/cart.ts:8"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/batches.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/cart.ts:9"
+        },
+        {
+          "from": "frontend/src/stores/cashRegister.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/cashRegister.ts:7"
+        },
+        {
+          "from": "frontend/src/stores/cashRegister.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/cashRegister.ts:8"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/devices.ts:5"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/devices.ts:6"
+        },
+        {
+          "from": "frontend/src/stores/financial.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/financial.ts:4"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/inventory.ts:4"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/inventory.ts:5"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/batches.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/inventory.ts:6"
+        },
+        {
+          "from": "frontend/src/stores/payables.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/payables.ts:5"
+        },
+        {
+          "from": "frontend/src/stores/presence.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/presence.ts:3"
+        },
+        {
+          "from": "frontend/src/stores/presence.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/presence.ts:4"
+        },
+        {
+          "from": "frontend/src/stores/reports.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/reports.ts:4"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/sales.ts:10"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/clients.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/sales.ts:11"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/sales.ts:12"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/sales.ts:8"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/sales.ts:9"
+        },
+        {
+          "from": "frontend/src/stores/suppliers.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "static",
+          "evidence": "frontend/src/stores/suppliers.ts:5"
+        }
+      ]
+    },
+    "store_to_store_runtime_edges": {
+      "total": 43,
+      "edges": [
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/employees.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:101"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/financial.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:105"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/payables.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:114"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cart.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:118"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cart.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:614"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cart.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:622"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:71"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/sales.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:78"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/clients.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:85"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:91"
+        },
+        {
+          "from": "frontend/src/stores/auth.ts",
+          "to": "frontend/src/stores/suppliers.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/auth.ts:97"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/cart.ts:31"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/cart.ts:32"
+        },
+        {
+          "from": "frontend/src/stores/cart.ts",
+          "to": "frontend/src/stores/batches.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/cart.ts:33"
+        },
+        {
+          "from": "frontend/src/stores/cashRegister.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/cashRegister.ts:177"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:112"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:135"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:150"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:228"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:35"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:47"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:74"
+        },
+        {
+          "from": "frontend/src/stores/devices.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/devices.ts:89"
+        },
+        {
+          "from": "frontend/src/stores/financial.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/financial.ts:127"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:123"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:159"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:209"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:450"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/batches.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:508"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:525"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:651"
+        },
+        {
+          "from": "frontend/src/stores/inventory.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/inventory.ts:678"
+        },
+        {
+          "from": "frontend/src/stores/payables.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/payables.ts:96"
+        },
+        {
+          "from": "frontend/src/stores/presence.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/presence.ts:22"
+        },
+        {
+          "from": "frontend/src/stores/presence.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/presence.ts:90"
+        },
+        {
+          "from": "frontend/src/stores/reports.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/reports.ts:69"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/inventory.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/sales.ts:340"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/clients.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/sales.ts:351"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/notificationsStore.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/sales.ts:363"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/cashRegister.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/sales.ts:38"
+        },
+        {
+          "from": "frontend/src/stores/sales.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/sales.ts:39"
+        },
+        {
+          "from": "frontend/src/stores/suppliers.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/suppliers.ts:197"
+        },
+        {
+          "from": "frontend/src/stores/suppliers.ts",
+          "to": "frontend/src/stores/auth.ts",
+          "kind": "store-use",
+          "evidence": "frontend/src/stores/suppliers.ts:77"
+        }
+      ]
+    },
+    "elementary_cycles": {
+      "total": 29,
+      "source": "cycles-by-component.json (Tarjan + DFS; base static+type-only internas)",
+      "scc_nontrivial": 2,
+      "longest_cycle_nodes": 8,
+      "length_distribution": {
+        "2": 10,
+        "3": 4,
+        "4": 3,
+        "5": 2,
+        "6": 5,
+        "7": 3,
+        "8": 2
+      },
+      "ablation": {
+        "scc_18_nodes": 18,
+        "scc_18_cycles": 28,
+        "auth_outgoing_basis_total": 20,
+        "auth_outgoing_in_scc18_count": 11,
+        "auth_outgoing_in_scc18_targets": [
+          "frontend/src/data/repositories/authRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/cart.ts",
+          "frontend/src/stores/cashRegister.ts",
+          "frontend/src/stores/clients.ts",
+          "frontend/src/stores/employees.ts",
+          "frontend/src/stores/financial.ts",
+          "frontend/src/stores/inventory.ts",
+          "frontend/src/stores/payables.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/suppliers.ts"
+        ],
+        "f003_reverse_edges_count": 7,
+        "remove_auth_11_edges": {
+          "cycles_eliminated": 28,
+          "cycles_remaining": 1,
+          "remaining_cycles": [
+            [
+              "frontend/src/composables/useHistory.ts",
+              "frontend/src/utils/historyShortcutParser.ts"
+            ]
+          ]
+        },
+        "remove_f003_7_edges": {
+          "cycles_eliminated": 18,
+          "cycles_remaining": 11,
+          "remaining_cycles": [
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/cart.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/cart.ts",
+              "frontend/src/stores/inventory.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/cashRegister.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/financial.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/inventory.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/payables.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/sales.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/sales.ts",
+              "frontend/src/stores/cashRegister.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/sales.ts",
+              "frontend/src/stores/inventory.ts"
+            ],
+            [
+              "frontend/src/stores/auth.ts",
+              "frontend/src/stores/suppliers.ts"
+            ],
+            [
+              "frontend/src/composables/useHistory.ts",
+              "frontend/src/utils/historyShortcutParser.ts"
+            ]
+          ]
+        },
+        "remove_both_auth11_and_f003": {
+          "cycles_eliminated": 28,
+          "cycles_remaining": 1,
+          "remaining_cycles": [
+            [
+              "frontend/src/composables/useHistory.ts",
+              "frontend/src/utils/historyShortcutParser.ts"
+            ]
+          ]
+        }
+      },
+      "cycles": [
+        {
+          "component": 1,
+          "index": 0,
+          "nodes": [
+            "frontend/src/data/repositories/authRepository.ts",
+            "frontend/src/stores/auth.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 1,
+          "nodes": [
+            "frontend/src/data/repositories/clientRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/clients.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 2,
+          "nodes": [
+            "frontend/src/data/repositories/clientRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/stores/clients.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 3,
+          "nodes": [
+            "frontend/src/data/repositories/clientRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/stores/clients.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 4,
+          "nodes": [
+            "frontend/src/data/repositories/employeeRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/employees.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 5,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/cart.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 6,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 7,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 8,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 9,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/cart.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 10,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 11,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 12,
+          "nodes": [
+            "frontend/src/data/repositories/productRepository.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 13,
+          "nodes": [
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/data/repositories/supabaseAdapter.ts",
+            "frontend/src/services/syncInterceptor.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 14,
+          "nodes": [
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 15,
+          "nodes": [
+            "frontend/src/data/repositories/saleRepository.ts",
+            "frontend/src/stores/inventory.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 16,
+          "nodes": [
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 17,
+          "nodes": [
+            "frontend/src/data/syncQueue.ts",
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 18,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/cart.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 19,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/cart.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 20,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/cashRegister.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 21,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/financial.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 22,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 23,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/payables.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 24,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 25,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/stores/cashRegister.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 26,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/sales.ts",
+            "frontend/src/stores/inventory.ts"
+          ]
+        },
+        {
+          "component": 1,
+          "index": 27,
+          "nodes": [
+            "frontend/src/stores/auth.ts",
+            "frontend/src/stores/suppliers.ts"
+          ]
+        },
+        {
+          "component": 2,
+          "index": 0,
+          "nodes": [
+            "frontend/src/composables/useHistory.ts",
+            "frontend/src/utils/historyShortcutParser.ts"
+          ]
+        }
+      ]
+    }
+  },
+  "orphan_nodes": {
+    "method": "subgrafo frontend (ver basis). Bucketing exhaustivo y mutuamente excluyente sobre los 306 nodos de nodes.json. Alcanzabilidad: BFS sobre subgrafo desde {main.ts, App.vue, router/index.ts} (cualquier kind).",
+    "entries": [
+      "frontend/src/main.ts",
+      "frontend/src/App.vue",
+      "frontend/src/router/index.ts"
+    ],
+    "totals": {
+      "nodes_total": 306,
+      "entry_point_layer": 4,
+      "test": 47,
+      "test_fully_orphaned": 5,
+      "supabase_migration": 101,
+      "supabase_migration_fully_orphaned": 101,
+      "production_orphan": 1,
+      "production_unreachable": 1,
+      "production_reachable": 152,
+      "views_total": 25,
+      "views_reachable": 25
+    },
+    "entry_points": [
+      {
+        "id": "frontend/src/index.css",
+        "layer": "global_styles",
+        "in_degree": 1,
+        "out_degree": 0
+      },
+      {
+        "id": "frontend/src/init.ts",
+        "layer": "initialization",
+        "in_degree": 1,
+        "out_degree": 2
+      },
+      {
+        "id": "frontend/src/main.ts",
+        "layer": "entry_point",
+        "in_degree": 0,
+        "out_degree": 10
+      },
+      {
+        "id": "frontend/src/workers/heartbeat.worker.ts",
+        "layer": "worker",
+        "in_degree": 1,
+        "out_degree": 0
+      }
+    ],
+    "test_fully_orphaned": [
+      "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts",
+      "frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts",
+      "frontend/src/__tests__/architecture/modal-geometry-fidelity.spec.ts",
+      "frontend/src/__tests__/architecture/ux-fitness.spec.ts",
+      "frontend/src/__tests__/mocks/supabase.ts"
+    ],
+    "production_orphans": [
+      {
+        "id": "frontend/src/vite-env.d.ts",
+        "layer": "type_definition",
+        "note": "declaración de tipos ambient — nunca importada por diseño (Vite la incluye automáticamente); no es código muerto"
+      }
+    ],
+    "production_unreachable": [
+      {
+        "id": "frontend/src/components/PinChallengeModal.vue",
+        "layer": "domain_component",
+        "out_degree": 5,
+        "note": "in_degree=0 y no alcanzable desde {main.ts, App.vue, router/index.ts}; verificación independiente por grep requerida antes de clasificar como código muerto"
+      }
+    ],
+    "reconciliation": "entry+test+migration+prod_orphan+prod_unreachable+prod_reachable = nodes_total (assertado)"
+  },
+  "god_nodes": {
+    "method": "total_degree = in_degree + out_degree en el subgrafo frontend; excluye capas test y supabase_migration (no participan en el runtime); las librerías externas no son nodos del grafo",
+    "top_15": [
+      {
+        "id": "frontend/src/stores/auth.ts",
+        "layer": "store",
+        "domain": "auth",
+        "loc": 876,
+        "in_degree": 214,
+        "out_degree": 32,
+        "total_degree": 246
+      },
+      {
+        "id": "frontend/src/stores/inventory.ts",
+        "layer": "store",
+        "domain": "inventario",
+        "loc": 749,
+        "in_degree": 79,
+        "out_degree": 17,
+        "total_degree": 96
+      },
+      {
+        "id": "frontend/src/stores/cashRegister.ts",
+        "layer": "store",
+        "domain": "caja",
+        "loc": 620,
+        "in_degree": 57,
+        "out_degree": 7,
+        "total_degree": 64
+      },
+      {
+        "id": "frontend/src/data/syncQueue.ts",
+        "layer": "sync_queue",
+        "domain": "offline",
+        "loc": 814,
+        "in_degree": 42,
+        "out_degree": 16,
+        "total_degree": 58
+      },
+      {
+        "id": "frontend/src/utils/logger.ts",
+        "layer": "utility",
+        "domain": "infraestructura",
+        "loc": 39,
+        "in_degree": 51,
+        "out_degree": 0,
+        "total_degree": 51
+      },
+      {
+        "id": "frontend/src/types/index.ts",
+        "layer": "type_definition",
+        "domain": "infraestructura",
+        "loc": 196,
+        "in_degree": 41,
+        "out_degree": 1,
+        "total_degree": 42
+      },
+      {
+        "id": "frontend/src/stores/cart.ts",
+        "layer": "store",
+        "domain": "pos",
+        "loc": 389,
+        "in_degree": 30,
+        "out_degree": 10,
+        "total_degree": 40
+      },
+      {
+        "id": "frontend/src/views/POSView.vue",
+        "layer": "view",
+        "domain": "pos",
+        "loc": 733,
+        "in_degree": 4,
+        "out_degree": 34,
+        "total_degree": 38
+      },
+      {
+        "id": "frontend/src/data/supabaseClient.ts",
+        "layer": "data_client",
+        "domain": "infraestructura",
+        "loc": 136,
+        "in_degree": 36,
+        "out_degree": 1,
+        "total_degree": 37
+      },
+      {
+        "id": "frontend/src/stores/clients.ts",
+        "layer": "store",
+        "domain": "clientes",
+        "loc": 364,
+        "in_degree": 30,
+        "out_degree": 7,
+        "total_degree": 37
+      },
+      {
+        "id": "frontend/src/router/index.ts",
+        "layer": "router",
+        "domain": "infraestructura",
+        "loc": 388,
+        "in_degree": 3,
+        "out_degree": 32,
+        "total_degree": 35
+      },
+      {
+        "id": "frontend/src/composables/useNotifications.ts",
+        "layer": "composable",
+        "domain": "notificaciones",
+        "loc": 91,
+        "in_degree": 32,
+        "out_degree": 0,
+        "total_degree": 32
+      },
+      {
+        "id": "frontend/src/stores/sales.ts",
+        "layer": "store",
+        "domain": "pos",
+        "loc": 461,
+        "in_degree": 14,
+        "out_degree": 18,
+        "total_degree": 32
+      },
+      {
+        "id": "frontend/src/components/ui/BaseButton.vue",
+        "layer": "shared_component",
+        "domain": "infraestructura",
+        "loc": 66,
+        "in_degree": 29,
+        "out_degree": 0,
+        "total_degree": 29
+      },
+      {
+        "id": "frontend/src/composables/useCurrencyFormat.ts",
+        "layer": "composable",
+        "domain": "infraestructura",
+        "loc": 65,
+        "in_degree": 28,
+        "out_degree": 0,
+        "total_degree": 28
+      }
+    ]
+  },
+  "reconciliation_status": "OK — todas las aserciones contra findings.md (F-003/F-004/F-005/F-012/F-017/F-027) y contracts/baseline-walls.json pasaron"
+}

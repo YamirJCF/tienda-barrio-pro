@@ -10,6 +10,10 @@
  *
  * Cada arista lleva `kind`: 'static' | 'type-only' | 'dynamic' (import()).
  * Parsing por regiones: captura imports multi-línea y bloques <script> en .vue.
+ * Captura también re-exports (`export * from`, `export { ... } from`,
+ * `export type { ... } from`) como aristas eager: son dependencias de
+ * compilación reales (barrel `data/serializers/index.ts`), corroboradas por
+ * la segunda extracción ts-morph (`only_in_secondary` de edges-secondary-check).
  * La detección de ciclos usa solo aristas eager (static + type-only).
  *
  * Salida: docs/architecture/edges.json, docs/architecture/unresolved.json
@@ -133,6 +137,10 @@ function extractImportsFromFile(file) {
   // Estáticos/type-only: import [type] <cláusula> from 'spec' | import 'spec'
   // g1='type', g2=cláusula con 'from', g3=specificador
   const staticRe = /\bimport\s+(type\s+)?([^'";]*?\bfrom\s+)?['"]([^'"]+)['"]/g;
+  // Re-exports: export [* | { ... }] [as alias] from 'spec' (también `export type`)
+  // g1='type', g2=cláusula (* o { ... }), g3=specificador.
+  // Nota: `export * as ns from` queda cubierto por el grupo opcional `as`.
+  const reexportRe = /\bexport\s+(type\s+)?(\*|\{[^}]*\})(?:\s+as\s+[\w$]+)?\s+from\s+['"]([^'"]+)['"]/g;
   // Dinámicos: import('spec')
   const dynamicRe = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 
@@ -156,6 +164,23 @@ function extractImportsFromFile(file) {
         is_internal: isInternal(sm[3]),
         is_external: isExternalLibrary(sm[3]),
         kind: isTypeOnly ? 'type-only' : 'static',
+        evidence: `${normalize(file)}:${lineNumber}`,
+      });
+    }
+
+    reexportRe.lastIndex = 0;
+    let rm;
+    while ((rm = reexportRe.exec(text)) !== null) {
+      const lineNumber = lineOf(region, rm.index);
+      edges.push({
+        source: normalize(file),
+        source_line: lineNumber,
+        target_module: rm[3],
+        imported: [rm[2].trim()],
+        resolved: null,
+        is_internal: isInternal(rm[3]),
+        is_external: isExternalLibrary(rm[3]),
+        kind: rm[1] ? 'type-only' : 'static',
         evidence: `${normalize(file)}:${lineNumber}`,
       });
     }

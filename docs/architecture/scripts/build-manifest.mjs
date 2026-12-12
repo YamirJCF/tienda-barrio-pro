@@ -67,6 +67,7 @@ const scriptPaths = [
   'docs/architecture/scripts/gen-diagrams.mjs',
   'docs/architecture/scripts/build-write-path-matrix.mjs',
   'docs/architecture/scripts/cycles-by-component.mjs',
+  'docs/architecture/scripts/extract-findings.mjs',
   'docs/architecture/scripts/verify-architecture-map.mjs',
   'docs/architecture/scripts/build-manifest.mjs',
 ].filter((p) => fs.existsSync(path.resolve(ROOT, p)));
@@ -99,6 +100,9 @@ const cyclesByComponent = fs.existsSync(path.join(OUT, 'cycles-by-component.json
   : null;
 const secondaryEdges = fs.existsSync(path.join(OUT, 'edges-secondary-check.json'))
   ? JSON.parse(fs.readFileSync(path.join(OUT, 'edges-secondary-check.json'), 'utf8'))
+  : null;
+const findingsDoc = fs.existsSync(path.join(OUT, 'findings.json'))
+  ? JSON.parse(fs.readFileSync(path.join(OUT, 'findings.json'), 'utf8'))
   : null;
 
 let baseCommit = 'desconocido';
@@ -162,6 +166,13 @@ const manifest = {
     secondary_extraction_tool: secondaryEdges?.tool ?? null,
     secondary_extraction_edges: secondaryEdges?.summary?.total_extracted ?? null,
     secondary_extraction_internal_unique: secondaryEdges?.summary?.internal_resolved_unique ?? null,
+    secondary_only_in_secondary: secondaryEdges?.summary?.only_in_secondary ?? null,
+    findings_bypass_total: findingsDoc?.layer_violations?.ui_bypass_repositories?.total ?? null,
+    findings_reverse_import_total: findingsDoc?.layer_violations?.reverse_edges_data_to_ui?.import_basis?.total ?? null,
+    findings_f005_points: findingsDoc?.layer_violations?.direct_supabase_access?.production_points_f005 ?? null,
+    findings_production_orphans: findingsDoc?.orphan_nodes?.totals?.production_orphan ?? null,
+    findings_production_unreachable: findingsDoc?.orphan_nodes?.totals?.production_unreachable ?? null,
+    findings_reconciliation: findingsDoc?.reconciliation_status ? 'OK' : null,
   },
   artifacts,
   referenced_files: referenced,
@@ -179,6 +190,7 @@ const manifest = {
     'node docs/architecture/scripts/build-write-path-matrix.mjs --generate',
     'node docs/architecture/scripts/build-write-path-matrix.mjs --verify',
     'node docs/architecture/scripts/cycles-by-component.mjs',
+    'node docs/architecture/scripts/extract-findings.mjs',
     'node docs/architecture/scripts/build-manifest.mjs',
     'node docs/architecture/scripts/verify-architecture-map.mjs',
   ],

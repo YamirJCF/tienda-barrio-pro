@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-12T11:02:45-05:00",
+  "generated_at": "2026-12-12T13:49:09-05:00",
   "method": {
     "script": "docs/architecture/scripts/verify-edge-sample.mjs",
     "sampling": "determinista: stride uniforme; 20 aristas internas + 10 externas",
     "checks": "evidence_line_exists · target_in_evidence_line · internal_target_in_nodes · imported_symbol_in_line (static/type-only) · dynamic_import_in_line (kind=dynamic)",
-    "total_edges": 1311,
+    "total_edges": 2359,
     "sample_size": 30
   },
   "summary": {
@@ -99,9 +99,9 @@
     },
     {
       "source": "frontend/src/components/reports/AuditHistoryTab.vue",
-      "evidence": "frontend/src/components/reports/AuditHistoryTab.vue:9",
-      "target_module": "../../data/repositories/auditRepository",
-      "resolved": "frontend/src/data/repositories/auditRepository.ts",
+      "evidence": "frontend/src/components/reports/AuditHistoryTab.vue:10",
+      "target_module": "../ui/BaseButton.vue",
+      "resolved": "frontend/src/components/ui/BaseButton.vue",
       "is_internal": true,
       "is_external": false,
       "pass": true,
@@ -113,7 +113,7 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import type { AuditSeverity, EvidenceHubDomain } from '../../data/repositories/auditRepository';"
+          "line_content": "import BaseButton from '../ui/BaseButton.vue';"
         },
         {
           "name": "internal_target_in_nodes",
@@ -127,9 +127,9 @@
     },
     {
       "source": "frontend/src/components/suppliers/SupplierDirectoryTab.vue",
-      "evidence": "frontend/src/components/suppliers/SupplierDirectoryTab.vue:274",
-      "target_module": "@/stores/auth",
-      "resolved": "frontend/src/stores/auth.ts",
+      "evidence": "frontend/src/components/suppliers/SupplierDirectoryTab.vue:275",
+      "target_module": "@/composables/useCurrencyFormat",
+      "resolved": "frontend/src/composables/useCurrencyFormat.ts",
       "is_internal": true,
       "is_external": false,
       "pass": true,
@@ -141,7 +141,7 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import { useAuthStore } from '@/stores/auth';"
+          "line_content": "import { useCurrencyFormat } from '@/composables/useCurrencyFormat';"
         },
         {
           "name": "internal_target_in_nodes",
@@ -154,232 +154,8 @@
       ]
     },
     {
-      "source": "frontend/src/composables/useHistory.ts",
-      "evidence": "frontend/src/composables/useHistory.ts:8",
-      "target_module": "../utils/historyShortcutParser",
-      "resolved": "frontend/src/utils/historyShortcutParser.ts",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import { parseHistoryShortcuts, type EmployeeRef } from '../utils/historyShortcutParser';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/data/repositories/employeeRepository.ts",
-      "evidence": "frontend/src/data/repositories/employeeRepository.ts:12",
-      "target_module": "../supabaseClient",
-      "resolved": "frontend/src/data/supabaseClient.ts",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/data/syncQueue.ts",
-      "evidence": "frontend/src/data/syncQueue.ts:16",
-      "target_module": "../utils/logger",
-      "resolved": "frontend/src/utils/logger.ts",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import { logger } from '../utils/logger';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/router/index.ts",
-      "evidence": "frontend/src/router/index.ts:49",
-      "target_module": "../views/ForgotPasswordView.vue",
-      "resolved": "frontend/src/views/ForgotPasswordView.vue",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "component: () => import('../views/ForgotPasswordView.vue'),"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "dynamic_import_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/stores/cashRegister.ts",
-      "evidence": "frontend/src/stores/cashRegister.ts:5",
-      "target_module": "../data/repositories/cashRepository",
-      "resolved": "frontend/src/data/repositories/cashRepository.ts",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import { cashRepository, type AdminExpectedCashSummary } from '../data/repositories/cashRepository';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/stores/sales.ts",
-      "evidence": "frontend/src/stores/sales.ts:5",
-      "target_module": "../utils/storage",
-      "resolved": "frontend/src/utils/storage.ts",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import { getStorageKey } from '../utils/storage';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/views/CashControlView.vue",
-      "evidence": "frontend/src/views/CashControlView.vue:9",
-      "target_module": "@/components/ui/BaseButton.vue",
-      "resolved": "frontend/src/components/ui/BaseButton.vue",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import BaseButton from '@/components/ui/BaseButton.vue';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/views/DashboardView.vue",
-      "evidence": "frontend/src/views/DashboardView.vue:27",
-      "target_module": "../components/BottomNav.vue",
-      "resolved": "frontend/src/components/BottomNav.vue",
-      "is_internal": true,
-      "is_external": false,
-      "pass": true,
-      "checks": [
-        {
-          "name": "evidence_line_exists",
-          "pass": true
-        },
-        {
-          "name": "target_in_evidence_line",
-          "pass": true,
-          "line_content": "import BottomNav from '../components/BottomNav.vue';"
-        },
-        {
-          "name": "internal_target_in_nodes",
-          "pass": true
-        },
-        {
-          "name": "imported_symbol_in_line",
-          "pass": true
-        }
-      ]
-    },
-    {
-      "source": "frontend/src/views/InventoryView.vue",
-      "evidence": "frontend/src/views/InventoryView.vue:4",
+      "source": "frontend/src/composables/useInventoryFilter.ts",
+      "evidence": "frontend/src/composables/useInventoryFilter.ts:2",
       "target_module": "../stores/inventory",
       "resolved": "frontend/src/stores/inventory.ts",
       "is_internal": true,
@@ -406,10 +182,10 @@
       ]
     },
     {
-      "source": "frontend/src/views/POSView.vue",
-      "evidence": "frontend/src/views/POSView.vue:18",
-      "target_module": "../composables/useHeartbeat",
-      "resolved": "frontend/src/composables/useHeartbeat.ts",
+      "source": "frontend/src/data/repositories/employeeRepository.ts",
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:13",
+      "target_module": "../../utils/logger",
+      "resolved": "frontend/src/utils/logger.ts",
       "is_internal": true,
       "is_external": false,
       "pass": true,
@@ -421,7 +197,7 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import { useHeartbeat } from '../composables/useHeartbeat'; // Presence & Pause logic"
+          "line_content": "import { logger } from '../../utils/logger';"
         },
         {
           "name": "internal_target_in_nodes",
@@ -434,8 +210,64 @@
       ]
     },
     {
-      "source": "frontend/src/__tests__/clientMapper.spec.ts",
-      "evidence": "frontend/src/__tests__/clientMapper.spec.ts:4",
+      "source": "frontend/src/data/sources/IndexedDBDataSource.ts",
+      "evidence": "frontend/src/data/sources/IndexedDBDataSource.ts:21",
+      "target_module": "../interfaces/DataSource",
+      "resolved": "frontend/src/data/interfaces/DataSource.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import type { LocalDataSource } from '../interfaces/DataSource';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/router/index.ts",
+      "evidence": "frontend/src/router/index.ts:20",
+      "target_module": "../views/StockEntryView.vue",
+      "resolved": "frontend/src/views/StockEntryView.vue",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import StockEntryView from '../views/StockEntryView.vue';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/stores/cart.ts",
+      "evidence": "frontend/src/stores/cart.ts:10",
       "target_module": "../types",
       "resolved": "frontend/src/types/index.ts",
       "is_internal": true,
@@ -449,7 +281,7 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import { Client } from '../types';"
+          "line_content": "import type { CartItem, MeasurementUnit } from '../types';"
         },
         {
           "name": "internal_target_in_nodes",
@@ -462,10 +294,10 @@
       ]
     },
     {
-      "source": "frontend/src/__tests__/legal/legalConsent.spec.ts",
-      "evidence": "frontend/src/__tests__/legal/legalConsent.spec.ts:67",
-      "target_module": "../../data/repositories/legalRepository",
-      "resolved": "frontend/src/data/repositories/legalRepository.ts",
+      "source": "frontend/src/stores/reports.ts",
+      "evidence": "frontend/src/stores/reports.ts:4",
+      "target_module": "./auth",
+      "resolved": "frontend/src/stores/auth.ts",
       "is_internal": true,
       "is_external": false,
       "pass": true,
@@ -477,7 +309,175 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import { legalRepository } from '../../data/repositories/legalRepository';"
+          "line_content": "import { useAuthStore } from './auth';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/views/CashControlView.vue",
+      "evidence": "frontend/src/views/CashControlView.vue:6",
+      "target_module": "../composables/useNotifications",
+      "resolved": "frontend/src/composables/useNotifications.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import { useNotifications } from '../composables/useNotifications';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/views/DashboardView.vue",
+      "evidence": "frontend/src/views/DashboardView.vue:8",
+      "target_module": "../stores/notificationsStore",
+      "resolved": "frontend/src/stores/notificationsStore.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import { useNotificationsStore } from '../stores/notificationsStore';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/views/InventoryCountView.vue",
+      "evidence": "frontend/src/views/InventoryCountView.vue:480",
+      "target_module": "../components/ui/BaseModal.vue",
+      "resolved": "frontend/src/components/ui/BaseModal.vue",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import BaseModal from '../components/ui/BaseModal.vue';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/views/POSView.vue",
+      "evidence": "frontend/src/views/POSView.vue:17",
+      "target_module": "../composables/useSaleProcessor",
+      "resolved": "frontend/src/composables/useSaleProcessor.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import { useSaleProcessor } from '../composables/useSaleProcessor';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/views/SystemAuditView.vue",
+      "evidence": "frontend/src/views/SystemAuditView.vue:56",
+      "target_module": "../composables/useAsyncAction",
+      "resolved": "frontend/src/composables/useAsyncAction.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import { useAsyncAction } from '../composables/useAsyncAction';"
+        },
+        {
+          "name": "internal_target_in_nodes",
+          "pass": true
+        },
+        {
+          "name": "imported_symbol_in_line",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "source": "frontend/src/__tests__/data/syncQueue.spec.ts",
+      "evidence": "frontend/src/__tests__/data/syncQueue.spec.ts:123",
+      "target_module": "../../data/syncQueue",
+      "resolved": "frontend/src/data/syncQueue.ts",
+      "is_internal": true,
+      "is_external": false,
+      "pass": true,
+      "checks": [
+        {
+          "name": "evidence_line_exists",
+          "pass": true
+        },
+        {
+          "name": "target_in_evidence_line",
+          "pass": true,
+          "line_content": "import {"
         },
         {
           "name": "internal_target_in_nodes",
@@ -491,9 +491,9 @@
     },
     {
       "source": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts",
-      "evidence": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts:10",
-      "target_module": "../components/cash/OwnShiftMovementsTab.vue",
-      "resolved": "frontend/src/components/cash/OwnShiftMovementsTab.vue",
+      "evidence": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts:9",
+      "target_module": "../views/DashboardView.vue",
+      "resolved": "frontend/src/views/DashboardView.vue",
       "is_internal": true,
       "is_external": false,
       "pass": true,
@@ -505,7 +505,7 @@
         {
           "name": "target_in_evidence_line",
           "pass": true,
-          "line_content": "import OwnShiftMovementsTab from '../components/cash/OwnShiftMovementsTab.vue';"
+          "line_content": "import DashboardView from '../views/DashboardView.vue';"
         },
         {
           "name": "internal_target_in_nodes",

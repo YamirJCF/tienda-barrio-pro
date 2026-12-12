@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-12T12:40:05-05:00",
+  "generated_at": "2026-12-12T13:49:09-05:00",
   "tool": "@vue/compiler-sfc + ts-morph",
   "files_scanned": 204,
   "summary": {
     "total_extracted": 1308,
     "internal_resolved_unique": 858,
-    "primary_internal_unique": 860,
+    "primary_internal_unique": 865,
     "only_in_primary": 7,
-    "only_in_secondary": 5,
+    "only_in_secondary": 0,
     "unresolved_internal": 0,
     "exact_match_internal": false
   },
@@ -20,12 +20,6 @@
     "frontend/src/__tests__/views/ReportsHubView.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
     "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts|frontend/src/data/supabaseClient.ts|dynamic"
   ],
-  "only_in_secondary": [
-    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/cartSerializer.ts|static",
-    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/clientsSerializer.ts|static",
-    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/decimalSerializer.ts|static",
-    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/inventorySerializer.ts|static",
-    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/salesSerializer.ts|static"
-  ],
+  "only_in_secondary": [],
   "unresolved_internal": []
 }

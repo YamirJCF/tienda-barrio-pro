@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-12T12:40:05-05:00",
-  "total_edges": 2354,
+  "generated_at": "2026-12-12T13:49:09-05:00",
+  "total_edges": 2359,
   "summary": {
-    "internal": 884,
+    "internal": 889,
     "external": 414,
     "unclassified_module": 13,
-    "resolved_files": 884,
+    "resolved_files": 889,
     "unresolved_files": 0,
     "cycles_detected": 10,
     "cycles_basis": "static + type-only (aristas dynamic excluidas de la detección)",
     "by_kind": {
-      "static": 1193,
+      "static": 1198,
       "type_only": 53,
       "dynamic": 65,
       "store_use": 314,
@@ -7619,6 +7619,96 @@
       "from": "frontend/src/data/serializers/decimalSerializer.ts",
       "to": "decimal.js",
       "evidence_hash": "ef45ef44efe3"
+    },
+    {
+      "source": "frontend/src/data/serializers/index.ts",
+      "source_line": 1,
+      "target_module": "./decimalSerializer",
+      "imported": [
+        "*"
+      ],
+      "resolved": "frontend/src/data/serializers/decimalSerializer.ts",
+      "is_internal": true,
+      "is_external": false,
+      "kind": "static",
+      "evidence": "frontend/src/data/serializers/index.ts:1",
+      "source_layer": "serializer",
+      "target_layer": "serializer",
+      "from": "frontend/src/data/serializers/index.ts",
+      "to": "frontend/src/data/serializers/decimalSerializer.ts",
+      "evidence_hash": "5361f710dbb6"
+    },
+    {
+      "source": "frontend/src/data/serializers/index.ts",
+      "source_line": 2,
+      "target_module": "./salesSerializer",
+      "imported": [
+        "{ salesSerializer }"
+      ],
+      "resolved": "frontend/src/data/serializers/salesSerializer.ts",
+      "is_internal": true,
+      "is_external": false,
+      "kind": "static",
+      "evidence": "frontend/src/data/serializers/index.ts:2",
+      "source_layer": "serializer",
+      "target_layer": "serializer",
+      "from": "frontend/src/data/serializers/index.ts",
+      "to": "frontend/src/data/serializers/salesSerializer.ts",
+      "evidence_hash": "ab2ca0f1694d"
+    },
+    {
+      "source": "frontend/src/data/serializers/index.ts",
+      "source_line": 3,
+      "target_module": "./inventorySerializer",
+      "imported": [
+        "{ inventorySerializer }"
+      ],
+      "resolved": "frontend/src/data/serializers/inventorySerializer.ts",
+      "is_internal": true,
+      "is_external": false,
+      "kind": "static",
+      "evidence": "frontend/src/data/serializers/index.ts:3",
+      "source_layer": "serializer",
+      "target_layer": "serializer",
+      "from": "frontend/src/data/serializers/index.ts",
+      "to": "frontend/src/data/serializers/inventorySerializer.ts",
+      "evidence_hash": "0d060ab92caf"
+    },
+    {
+      "source": "frontend/src/data/serializers/index.ts",
+      "source_line": 4,
+      "target_module": "./clientsSerializer",
+      "imported": [
+        "{ clientsSerializer }"
+      ],
+      "resolved": "frontend/src/data/serializers/clientsSerializer.ts",
+      "is_internal": true,
+      "is_external": false,
+      "kind": "static",
+      "evidence": "frontend/src/data/serializers/index.ts:4",
+      "source_layer": "serializer",
+      "target_layer": "serializer",
+      "from": "frontend/src/data/serializers/index.ts",
+      "to": "frontend/src/data/serializers/clientsSerializer.ts",
+      "evidence_hash": "e74b3a2334bc"
+    },
+    {
+      "source": "frontend/src/data/serializers/index.ts",
+      "source_line": 5,
+      "target_module": "./cartSerializer",
+      "imported": [
+        "{ cartSerializer }"
+      ],
+      "resolved": "frontend/src/data/serializers/cartSerializer.ts",
+      "is_internal": true,
+      "is_external": false,
+      "kind": "static",
+      "evidence": "frontend/src/data/serializers/index.ts:5",
+      "source_layer": "serializer",
+      "target_layer": "serializer",
+      "from": "frontend/src/data/serializers/index.ts",
+      "to": "frontend/src/data/serializers/cartSerializer.ts",
+      "evidence_hash": "e19365aefbd8"
     },
     {
       "source": "frontend/src/data/serializers/inventorySerializer.ts",
@@ -36084,6 +36174,43 @@
         "line": 1,
         "kind": "static",
         "evidence": "frontend/src/data/serializers/clientsSerializer.ts:1"
+      }
+    ],
+    "frontend/src/data/serializers/index.ts": [
+      {
+        "target": "frontend/src/data/serializers/decimalSerializer.ts",
+        "target_module": "./decimalSerializer",
+        "line": 1,
+        "kind": "static",
+        "evidence": "frontend/src/data/serializers/index.ts:1"
+      },
+      {
+        "target": "frontend/src/data/serializers/salesSerializer.ts",
+        "target_module": "./salesSerializer",
+        "line": 2,
+        "kind": "static",
+        "evidence": "frontend/src/data/serializers/index.ts:2"
+      },
+      {
+        "target": "frontend/src/data/serializers/inventorySerializer.ts",
+        "target_module": "./inventorySerializer",
+        "line": 3,
+        "kind": "static",
+        "evidence": "frontend/src/data/serializers/index.ts:3"
+      },
+      {
+        "target": "frontend/src/data/serializers/clientsSerializer.ts",
+        "target_module": "./clientsSerializer",
+        "line": 4,
+        "kind": "static",
+        "evidence": "frontend/src/data/serializers/index.ts:4"
+      },
+      {
+        "target": "frontend/src/data/serializers/cartSerializer.ts",
+        "target_module": "./cartSerializer",
+        "line": 5,
+        "kind": "static",
+        "evidence": "frontend/src/data/serializers/index.ts:5"
       }
     ],
     "frontend/src/data/serializers/inventorySerializer.ts": [

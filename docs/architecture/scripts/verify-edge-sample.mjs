@@ -67,6 +67,23 @@ function getLine(file, lineNo) {
   return value;
 }
 
+// Bloque de declaración para imports multi-línea: desde la línea de evidencia
+// hasta la primera línea que contiene `from '<spec>'` (inclusive), tope 30
+// líneas para no sobre-relajar. Si no aparece `from '`, el bloque se limita a
+// la propia línea de evidencia (los imports de efectos `import 'x'` traen el
+// specificador en su propia línea y nunca llegan al fallback).
+function statementBlock(file, startLine) {
+  const lines = [];
+  for (let i = startLine; i < startLine + 30; i++) {
+    const l = getLine(file, i);
+    if (l === null || l === undefined) break;
+    lines.push(l);
+    if (/\bfrom\s*['"]/.test(l)) break;
+  }
+  if (lines.length === 0) return '';
+  return lines.join('\n');
+}
+
 const results = [];
 let pass = 0;
 let fail = 0;
@@ -86,10 +103,15 @@ for (const edge of sampleEdges) {
 
   if (line) {
     // Check 2: la línea contiene el módulo objetivo
+    // (fallback multi-línea: el specificador puede estar en la línea `from '..."`
+    // de una declaración que inicia en la línea de evidencia)
     const target = edge.resolved || edge.target_module;
+    const block = statementBlock(edge.source, edge.source_line);
     const targetInLine =
       line.includes(edge.target_module) ||
-      (edge.resolved && line.includes(edge.resolved.replace(/^\.\.\//, '').replace(/^\.\//, '')));
+      (edge.resolved && line.includes(edge.resolved.replace(/^\.\.\//, '').replace(/^\.\//, ''))) ||
+      block.includes(edge.target_module) ||
+      (edge.resolved && block.includes(edge.resolved.replace(/^\.\.\//, '').replace(/^\.\//, '')));
     checks.push({
       name: 'target_in_evidence_line',
       pass: targetInLine,
@@ -130,7 +152,11 @@ for (const edge of sampleEdges) {
         candidates.push(clean);
         if (clean.startsWith('type') && clean.length > 4) candidates.push(clean.slice(4));
       }
-      const symbolOk = candidates.length === 0 || candidates.some((sym) => line.includes(sym));
+      // (mismo fallback multi-línea que check 2: los símbolos pueden estar en
+      // líneas intermedias de una declaración multi-línea)
+      const symbolOk =
+        candidates.length === 0 ||
+        candidates.some((sym) => line.includes(sym) || block.includes(sym));
       checks.push({
         name: 'imported_symbol_in_line',
         pass: symbolOk,

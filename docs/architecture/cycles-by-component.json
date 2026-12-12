@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T11:02:45-05:00",
+  "generated_at": "2026-12-12T13:49:09-05:00",
   "basis": "aristas internas kind=static|type-only (dynamic excluidas; mismo criterio que edges.json summary.cycles_basis)",
   "method": "Componentes Fuertemente Conectados (Tarjan SCC) sobre aristas dirigidas + enumeración DFS de ciclos elementales dirigidos dentro de cada SCC no trivial",
   "limits": {
@@ -11,7 +11,7 @@
     "nodes_json_total": 306,
     "nodes_with_basis_edges": 198,
     "nodes_isolated_no_basis_edges": 108,
-    "edges_basis_total": 819,
+    "edges_basis_total": 824,
     "scc_total": 180,
     "scc_trivial_1_node": 178,
     "components_total": 2,
