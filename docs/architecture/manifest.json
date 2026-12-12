@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-12T15:36:21.275Z",
-  "base_commit": "ec2a781",
+  "generated_at": "2026-12-12T16:02:27.211Z",
+  "base_commit": "edf8228",
   "origin_master_sha": "ec2a78159460e94186ae6d04e9dc043901f12ec8",
   "branch": "architecture-map",
   "tools": {
@@ -41,6 +41,16 @@
     "secondary_extraction_internal_unique": 858
   },
   "artifacts": {
+    "docs/architecture/.gitattributes": {
+      "role": "artifact",
+      "sha256": "d37e3cc4b9df493f4f0d35958d6a8a7543f2247a85c15d91a9b840bbfcba1df1",
+      "bytes": 31
+    },
+    "docs/architecture/PLAN_CIERRE_9_BRECHAS.md": {
+      "role": "artifact",
+      "sha256": "405b8a49db518c0a26cecd552b63538ea87bc856bbfcd30fcbfde5b95712f834",
+      "bytes": 29558
+    },
     "docs/architecture/coverage-check.json": {
       "role": "artifact",
       "sha256": "9c91ca3488ba80baf939606c4f18437f12261cdb7d37fdf0787a13b50acd797b",
@@ -258,7 +268,7 @@
       "exit_code": 0,
       "runs": 2,
       "identical": true,
-      "summary": "Total: 61 comprobaciones, 61 OK, 0 FAIL"
+      "summary": "Total: 63 comprobaciones, 63 OK, 0 FAIL"
     },
     "write_path_matrix_verify": {
       "command": "node scripts/build-write-path-matrix.mjs --verify",
