@@ -57,7 +57,9 @@ const artifactPaths = [
 
 const scriptPaths = [
   'docs/architecture/scripts/extract-nodes.mjs',
+  'docs/architecture/scripts/extract-backend.mjs',
   'docs/architecture/scripts/extract-edges.mjs',
+  'docs/architecture/scripts/extract-runtime-edges.mjs',
   'docs/architecture/scripts/extract-edges-secondary.mjs',
   'docs/architecture/scripts/extract-persistence.mjs',
   'docs/architecture/scripts/measure-coverage.mjs',
@@ -127,6 +129,8 @@ const manifest = {
     edges_internal: edges.summary.internal,
     edges_external: edges.summary.external,
     edges_unclassified_module: edges.summary.unclassified_module,
+    edges_runtime: edges.summary.runtime ?? null,
+    edges_backend: edges.summary.backend ?? null,
     edges_by_kind: edges.summary.by_kind,
     cycles_elementary_total: cyclesByComponent?.summary?.cycles_enumerated ?? null,
     cycles_scc_non_trivial: cyclesByComponent?.summary?.components_total ?? null,
@@ -163,7 +167,9 @@ const manifest = {
   referenced_files: referenced,
   commands_executed: [
     'node docs/architecture/scripts/extract-nodes.mjs',
+    'node docs/architecture/scripts/extract-backend.mjs --docker-container supabase_db_prueba',
     'node docs/architecture/scripts/extract-edges.mjs',
+    'node docs/architecture/scripts/extract-runtime-edges.mjs',
     'node docs/architecture/scripts/extract-edges-secondary.mjs',
     'node docs/architecture/scripts/extract-persistence.mjs',
     'node docs/architecture/scripts/measure-coverage.mjs',

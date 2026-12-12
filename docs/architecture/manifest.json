@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-12T11:02:45-05:00",
-  "base_commit": "e6cef7b",
+  "generated_at": "2026-12-12T12:40:05-05:00",
+  "base_commit": "bcd3645",
   "origin_master_sha": "ec2a78159460e94186ae6d04e9dc043901f12ec8",
   "branch": "architecture-map",
   "tools": {
@@ -9,14 +9,26 @@
   "source_counts": {
     "nodes_total": 306,
     "layers": 23,
-    "edges_total": 1311,
+    "edges_total": 2354,
     "edges_internal": 884,
     "edges_external": 414,
     "edges_unclassified_module": 13,
+    "edges_runtime": 560,
+    "edges_backend": 483,
     "edges_by_kind": {
       "static": 1193,
       "type_only": 53,
-      "dynamic": 65
+      "dynamic": 65,
+      "store_use": 314,
+      "supabase_rpc": 76,
+      "supabase_from": 35,
+      "local_storage": 61,
+      "indexeddb": 2,
+      "sync_queue": 28,
+      "network_event": 21,
+      "route": 23,
+      "rpc_to_table": 358,
+      "rpc_to_rpc": 125
     },
     "cycles_elementary_total": 29,
     "cycles_scc_non_trivial": 2,
@@ -148,13 +160,13 @@
     },
     "docs/architecture/edges-secondary-check.json": {
       "role": "artifact",
-      "sha256": "63ad8a3b32ecc9d7da56a24d55049c487f49683cfedf48e2ed70fa304592952a",
+      "sha256": "efe38080219b3d6b648e42b277b902b53354f140c5852443321c16daeefe04cf",
       "bytes": 1680
     },
     "docs/architecture/edges.json": {
       "role": "artifact",
-      "sha256": "79fd71d13fd723f845083b63126cb4ec54d17997f53d3ae1e0a6870bc2057f6d",
-      "bytes": 824244
+      "sha256": "48963212dc83ab645352bdda620c69f08bda4787b7e9721b8cc76a7874f0fa5c",
+      "bytes": 1383710
     },
     "docs/architecture/findings.md": {
       "role": "artifact",
@@ -191,10 +203,20 @@
       "sha256": "b143e38b023e7d1c00cf7baa968fc8146ad148cbee7c91af1a9255214c7f5c16",
       "bytes": 20520
     },
+    "docs/architecture/scripts/extract-backend.mjs": {
+      "role": "artifact",
+      "sha256": "f3fd828123772bb47681b108db9f97043324162d98d063e1a01d847f5bd579fd",
+      "bytes": 19854
+    },
     "docs/architecture/scripts/extract-edges.mjs": {
       "role": "artifact",
       "sha256": "cf82a74a01b5440dfe06d3442b9ca2cae2642a18293e42a63afa6e300d74f812",
       "bytes": 15863
+    },
+    "docs/architecture/scripts/extract-runtime-edges.mjs": {
+      "role": "artifact",
+      "sha256": "d45d6f2bfb82cd678bd1644ba6f51cc7436f828b6704c941bf3a05efae4f9721",
+      "bytes": 25516
     },
     "docs/architecture/scripts/extract-edges-secondary.mjs": {
       "role": "artifact",
@@ -233,13 +255,13 @@
     },
     "docs/architecture/scripts/verify-architecture-map.mjs": {
       "role": "artifact",
-      "sha256": "76cce9d4028eb4df664e3de6e4418181ece7436eec657a386a104fe26b6574b7",
-      "bytes": 12205
+      "sha256": "95ca4f7567adc99cdd742470233ea38f6cfad4bca4c29229694dd69b2e65fb97",
+      "bytes": 13875
     },
     "docs/architecture/scripts/build-manifest.mjs": {
       "role": "artifact",
-      "sha256": "4847dc6d75dbb9ec0685d61cbf687a79f434bf2350d6f329eb354405acf103ff",
-      "bytes": 8821
+      "sha256": "25dfab25843c78dca38e3a462444edb4bcbc7f2d434d2da19531d74e98028021",
+      "bytes": 9189
     }
   },
   "referenced_files": {
@@ -254,7 +276,9 @@
   },
   "commands_executed": [
     "node docs/architecture/scripts/extract-nodes.mjs",
+    "node docs/architecture/scripts/extract-backend.mjs --docker-container supabase_db_prueba",
     "node docs/architecture/scripts/extract-edges.mjs",
+    "node docs/architecture/scripts/extract-runtime-edges.mjs",
     "node docs/architecture/scripts/extract-edges-secondary.mjs",
     "node docs/architecture/scripts/extract-persistence.mjs",
     "node docs/architecture/scripts/measure-coverage.mjs",
@@ -273,7 +297,7 @@
       "exit_code": 0,
       "runs": 2,
       "identical": true,
-      "summary": "Total: 64 comprobaciones, 64 OK, 0 FAIL"
+      "summary": "Total: 70 comprobaciones, 70 OK, 0 FAIL"
     },
     "write_path_matrix_verify": {
       "command": "node docs/architecture/scripts/build-write-path-matrix.mjs --verify",

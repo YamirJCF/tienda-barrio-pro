@@ -67,12 +67,30 @@ if (!fs.existsSync(manifestPath)) {
   check('edges.json: total_edges coincide con array', () => edges.total_edges === edges.edges.length
     ? { pass: true, detail: `${edges.total_edges} aristas` } : { pass: false, detail: `${edges.total_edges} != ${edges.edges.length}` });
   check('edges.json: by_kind suma total', () => {
-    const s = edges.summary.by_kind; const sum = s.static + s.type_only + s.dynamic;
-    return sum === edges.total_edges ? { pass: true, detail: `static=${s.static} type_only=${s.type_only} dynamic=${s.dynamic}` } : { pass: false, detail: `suma=${sum} != ${edges.total_edges}` };
+    const s = edges.summary.by_kind;
+    const sum = Object.values(s).reduce((a, b) => a + b, 0);
+    return sum === edges.total_edges ? { pass: true, detail: `${Object.keys(s).length} kinds suman ${sum}` } : { pass: false, detail: `suma=${sum} != ${edges.total_edges}` };
   });
-  check('edges.json: internal+external+unclassified = total', () => {
-    const s = edges.summary; const sum = s.internal + s.external + s.unclassified_module;
-    return sum === edges.total_edges ? { pass: true, detail: `${sum}` } : { pass: false, detail: `suma=${sum} != ${edges.total_edges}` };
+  check('edges.json: internal+external+unclassified+runtime+backend = total', () => {
+    const s = edges.summary; const sum = s.internal + s.external + s.unclassified_module + s.runtime + s.backend;
+    return sum === edges.total_edges ? { pass: true, detail: `${s.internal}+${s.external}+${s.unclassified_module}+${s.runtime}+${s.backend}=${sum}` } : { pass: false, detail: `suma=${sum} != ${edges.total_edges}` };
+  });
+  check('edges.json: toda arista tiene from/kind/evidence/evidence_hash y to presente', () => {
+    const bad = edges.edges.filter((e) => typeof e.from !== 'string' || !e.from || typeof e.kind !== 'string' || !e.kind || typeof e.evidence !== 'string' || !e.evidence || !('to' in e) || typeof e.evidence_hash !== 'string');
+    return bad.length === 0 ? { pass: true, detail: `${edges.edges.length} aristas` } : { pass: false, detail: `${bad.length} incompletas` };
+  });
+  check('edges.json: evidence_hash formato 12 hex', () => {
+    const bad = edges.edges.filter((e) => !/^[0-9a-f]{12}$/.test(e.evidence_hash || ''));
+    return bad.length === 0 ? { pass: true, detail: `${edges.edges.length} hashes` } : { pass: false, detail: `${bad.length} mal formados` };
+  });
+  check('edges.json: to=null solo con resolution explícita', () => {
+    const bad = edges.edges.filter((e) => e.to === null && !e.resolution);
+    return bad.length === 0 ? { pass: true, detail: `${edges.edges.filter((e) => e.to === null).length} to=null con resolution` } : { pass: false, detail: `${bad.length} to=null sin resolution` };
+  });
+  check('edges.json: runtime/backend nunca is_internal/is_external', () => {
+    const bad = edges.edges.filter((e) => (e.is_runtime || e.is_backend) && ('is_internal' in e || 'is_external' in e));
+    const rtbe = edges.edges.filter((e) => e.is_runtime || e.is_backend).length;
+    return bad.length === 0 ? { pass: true, detail: `${rtbe} runtime/backend sin flags de import` } : { pass: false, detail: `${bad.length} contaminadas` };
   });
   check('unresolved.json vacío', () => unresolved.length === 0 ? { pass: true, detail: '[]' } : { pass: false, detail: `${unresolved.length} pendientes` });
   check('coverage-check.json: cobertura 1.0 y 0 ausentes', () => coverage.summary.coverage_ratio === 1 && coverage.summary.total_missing === 0
