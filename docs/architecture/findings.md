@@ -295,7 +295,7 @@ Asignación pendiente resuelta. Llamada frontend: `authRepository.ts:457` (`supa
 
 ### F-026 · `diagrams_1.md` no existe en el repositorio (ausencia verificada)
 
-Búsqueda de `diagrams_1` en todo el repositorio (grep recursivo): **0 coincidencias**. El archivo nunca existió en la rama ni en el historial de `docs/architecture/` (directorio untracked, sin referencias en `manifest.json`, `findings.md` ni `diagrams.md`). No hay nada que eliminar ni regenerar; el set de diagramas vigente es `docs/architecture/diagrams.md` + `docs/architecture/diagrams/*.mmd|*.svg` (7 pares `.mmd`/`.svg` generados desde datos: `cycles`, `layers`, `persistence`, `persistence-rpcs`, `view-reachability`, `violations`, `write-paths`; conteo verificable contra `manifest.json`). Decisión: documentar la ausencia en lugar de inventar un artefacto sin origen.
+Búsqueda de `diagrams_1` en todo el repositorio (grep recursivo): **0 coincidencias**. El archivo nunca existió en la rama ni en el historial de `docs/architecture/` (directorio untracked, sin referencias en `manifest.json`, `findings.md` ni `diagrams.md`). No hay nada que eliminar ni regenerar; el set de diagramas vigente es `docs/architecture/diagrams.md` + `docs/architecture/diagrams/*.mmd|*.svg` (24 pares `.mmd`/`.svg` generados desde datos: 7 transversales — `cycles`, `layers`, `persistence`, `persistence-rpcs`, `view-reachability`, `violations`, `write-paths` — + `L0-context` + `L1-layers` + 12 `L2-<dominio>` + 3 `L3-<flujo>`; conteo verificable contra `manifest.json` y `verify-architecture-map.mjs`). Decisión: documentar la ausencia en lugar de inventar un artefacto sin origen.
 
 ### F-027 · Detección de ciclos por SCC (Tarjan): 180 SCCs (2 no triviales), 29 ciclos elementales y ablación
 

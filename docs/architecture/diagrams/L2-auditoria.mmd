@@ -1,0 +1,14 @@
+---
+title: "L2 - Dominio auditoria (4 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_composables_useDataIntegrity_ts["composables/useDataIntegrity.ts - composable"]
+  n_frontend_src_data_repositories_auditRepository_ts["data/repositories/auditRepository.ts - repository"]
+  n_frontend_src_utils_audit_ts["utils/audit.ts - utility"]
+  n_frontend_src_views_SystemAuditView_vue["views/SystemAuditView.vue - view"]
+  n_frontend_src_views_SystemAuditView_vue -->|"static SystemAuditView.vue:6"| n_frontend_src_composables_useDataIntegrity_ts

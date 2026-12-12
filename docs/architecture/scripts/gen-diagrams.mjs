@@ -1,5 +1,9 @@
-// Genera 7 diagramas .mmd desde edges.json, nodes.json, persistence-matrix.json,
-// write-path-matrix.json y cycles-by-component.json con violaciones marcadas.
+// Genera diagramas .mmd desde edges.json, nodes.json, backend-inventory.json,
+// persistence-matrix.json, write-path-matrix.json y cycles-by-component.json.
+// Transversales (1-7): layers, violations, view-reachability, persistence,
+// persistence-rpcs, write-paths, cycles — con violaciones marcadas.
+// Fase 5 (8-12): L0-context, L1-layers, L2-<dominio> ×12, L3-<flujo> ×3 e
+// índice generado diagrams.md.
 // Violaciones:
 //   reverse (F-003, rojo):   (repository|sync_queue) -> (store|composable), no dinamicas.
 //   bypass  (F-004, ambar):  (UI|utility) -> repository, no dinamicas.
@@ -8,13 +12,25 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
+
 const edges = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/edges.json'), 'utf8'));
 const nodes = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/nodes.json'), 'utf8'));
 const persist = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/persistence-matrix.json'), 'utf8'));
 const writePath = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/write-path-matrix.json'), 'utf8'));
 const cyclesData = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/cycles-by-component.json'), 'utf8'));
+const backend = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/backend-inventory.json'), 'utf8'));
 
 const layerOf = new Map(nodes.nodes.map((n) => [n.path, n.layer]));
 const OUT = join(ROOT, 'docs/architecture/diagrams');
@@ -351,4 +367,305 @@ function violationOf(e) {
   console.log('cycles.mmd: sccs=' + cyclesData.components.length + ' aristas=' + idx);
 }
 
-console.log('\nOK - 7 .mmd escritos en docs/architecture/diagrams/');
+// ══════════════ 8) L0-context.mmd — contexto del sistema (≤ 8 nodos) ══════════════
+const l0Stats = {};
+{
+  const inv = backend.summary;
+  const rlsOn = backend.tables.filter((t) => t.rls_enabled).length;
+  const idbEdges = edges.edges.filter((e) => e.kind === 'indexeddb');
+  const lsEdges = edges.edges.filter((e) => e.kind === 'local-storage');
+  const rpcEdges = edges.edges.filter((e) => e.kind === 'supabase-rpc');
+  const fromEdges = edges.edges.filter((e) => e.kind === 'supabase-from');
+  const idbNames = [...new Set(idbEdges.map((e) => e.db_name))].sort();
+  let m = '---\ntitle: "L0 - Contexto del sistema (generado desde backend-inventory.json + edges.json)"\n---\nflowchart LR\n';
+  m += '  subgraph Leyenda["Leyenda"]\n';
+  m += '    LG1["Solido = interaccion directa | Punteado = runtime (suscripciones / almacen local)"]\n';
+  m += '    LG2["Conteos verificables contra backend-inventory.json y edges.json"]\n';
+  m += '  end\n';
+  m += '  op["Operador (Owner / Empleado)"]\n';
+  m += '  spa["PWA/SPA Vue 3 - tienda-de-barrio (Android-first)"]\n';
+  m += '  auth["Supabase Auth (GoTrue) - sesion + PIN"]\n';
+  m += `  db[("Supabase Postgres - ${inv.tables} tablas, RLS ON en ${rlsOn}/${inv.tables}")]\n`;
+  m += `  rpc["Supabase RPC - ${inv.functions_public} funciones publicas, ${inv.frontend_rpcs_invoked} invocadas desde frontend"]\n`;
+  m += '  rt["Supabase Realtime - postgres_changes (inventory/devices/presence)"]\n';
+  m += `  idb[("IndexedDB - ${idbNames.length} stores: ${idbNames.join(' + ')}")]\n`;
+  m += `  ls[("localStorage - ${lsEdges.length} aristas de acceso runtime")]\n`;
+  m += '  op --> spa\n';
+  m += '  spa --> auth\n';
+  m += `  spa -->|"${rpcEdges.length} aristas supabase-rpc"| rpc\n`;
+  m += `  spa -->|"${fromEdges.length} aristas supabase-from (.from directo)"| db\n`;
+  m += `  rpc -->|"${inv.rpc_to_table_edges} aristas rpc-a-tabla"| db\n`;
+  m += '  spa -.->|"suscripciones"| rt\n';
+  m += '  spa -.->|"cache offline + sync queue"| idb\n';
+  m += '  spa -.->|"sesion/config/fallback"| ls\n';
+  writeFileSync(join(OUT, 'L0-context.mmd'), m);
+  Object.assign(l0Stats, { nodos: 8, aristas: 8, rpcs_invocadas: inv.frontend_rpcs_invoked, tablas: inv.tables, rls_on: rlsOn, rpc_tabla: inv.rpc_to_table_edges });
+  console.log('L0-context.mmd: nodos=8 aristas=8');
+}
+
+// ══════════════ 9) L1-layers.mmd — capas agregadas (≤ 15 nodos, conteos exactos) ══════════════
+// Base: aristas internas resueltas de edges.json (static + type-only + dynamic).
+// Una flecha agregada por par de grupos con el conteo exacto; la suma total debe
+// coincidir con edges.summary.internal (aserción).
+const L1_GROUPS = {
+  UI: ['view', 'domain_component', 'shared_component', 'root_component', 'router'],
+  ESTADO: ['store', 'composable'],
+  DATOS: ['repository', 'serializer', 'data_source', 'data_client', 'sync_queue', 'data_interface'],
+  SERVICIOS: ['service', 'worker'],
+  INFRA: ['utility', 'library', 'type_definition', 'global_styles', 'initialization', 'entry_point'],
+  TEST: ['test'],
+  MIGRACIONES: ['supabase_migration'],
+};
+const l1Stats = {};
+{
+  const groupOfLayer = new Map();
+  for (const [g, layers] of Object.entries(L1_GROUPS)) {
+    for (const l of layers) {
+      if (groupOfLayer.has(l)) throw new Error(`capa duplicada en grupos L1: ${l}`);
+      groupOfLayer.set(l, g);
+    }
+  }
+  const uncovered = Object.keys(nodes.layers).filter((l) => !groupOfLayer.has(l));
+  if (uncovered.length) throw new Error(`capas sin grupo L1: ${uncovered.join(', ')}`);
+  const agg = new Map();
+  let total = 0;
+  for (const e of edges.edges) {
+    if (!e.is_internal || !e.resolved) continue;
+    const gA = groupOfLayer.get(layerOf.get(e.source));
+    const gB = groupOfLayer.get(layerOf.get(e.resolved));
+    if (!gA || !gB) continue;
+    const k = `${gA}>${gB}`;
+    agg.set(k, (agg.get(k) || 0) + 1);
+    total++;
+  }
+  if (total !== edges.summary.internal) {
+    throw new Error(`L1: suma de conteos ${total} != edges.summary.internal ${edges.summary.internal}`);
+  }
+  const groupLabels = {
+    UI: 'UI (vistas, componentes, router)',
+    ESTADO: 'Estado (stores, composables)',
+    DATOS: 'Datos (repos, serializers, sync, cliente)',
+    SERVICIOS: 'Servicios (services, workers)',
+    INFRA: 'Infra (utils, libs, types, init)',
+    TEST: 'Tests',
+    MIGRACIONES: 'Migraciones Supabase',
+  };
+  let m = '---\ntitle: "L1 - Capas agregadas del frontend (una flecha por par de capas, conteo exacto desde edges.json)"\n---\nflowchart LR\n';
+  m += '  subgraph Leyenda["Leyenda"]\n';
+  m += `    LB1["Base: aristas internas resueltas de edges.json (static + type-only + dynamic), total ${total}"]\n`;
+  m += '    LB2["Etiqueta = conteo exacto de aristas entre grupos de capas"]\n';
+  m += '  end\n';
+  for (const [g, label] of Object.entries(groupLabels)) m += `  ${g}["${ascii(label)}"]\n`;
+  for (const [k, cnt] of [...agg.entries()].sort()) {
+    const [gA, gB] = k.split('>');
+    m += `  ${gA} -->|"${cnt}"| ${gB}\n`;
+  }
+  writeFileSync(join(OUT, 'L1-layers.mmd'), m);
+  Object.assign(l1Stats, { grupos: Object.keys(L1_GROUPS).length, pares: agg.size, total });
+  console.log(`L1-layers.mmd: grupos=${Object.keys(L1_GROUPS).length} pares=${agg.size} total-aristas=${total}`);
+}
+
+// ══════════════ 10) L2-<dominio>.mmd — un diagrama por dominio funcional (≤ 25 nodos) ══════════════
+// Regla Muro M8: excluir tests; si un dominio supera 25 nodos, el script falla
+// (ningún dominio funcional actual lo supera; la partición en partes sería el
+// siguiente paso determinista y requiere decisión de trazabilidad de aristas).
+const L2_DOMAINS = ['auth', 'pos', 'caja', 'inventario', 'clientes', 'proveedores', 'reportes', 'empleados', 'offline', 'auditoria', 'legal', 'notificaciones'];
+const l2Stats = {};
+{
+  for (const dom of L2_DOMAINS) {
+    const files = nodes.nodes.filter((n) => n.domain === dom && n.layer !== 'test').map((n) => n.path).sort();
+    if (files.length > 25) {
+      throw new Error(`dominio ${dom}: ${files.length} nodos > 25 — aplicar regla Muro M8 (partes deterministas) antes de regenerar`);
+    }
+    const domSet = new Set(files);
+    let m = '---\ntitle: "L2 - Dominio ' + ascii(dom) + ` (${files.length} archivos, aristas intra-dominio de import)"\n---\nflowchart LR\n`;
+    m += '  subgraph Leyenda["Leyenda"]\n';
+    m += '    L2A["Solido = import estatico | Punteado = type-only/dynamic"]\n';
+    m += '    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]\n';
+    m += '    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]\n';
+    m += '  end\n';
+    for (const p of files) m += `  ${idOf(p)}["${ascii(short(p))} - ${ascii(layerOf.get(p))}"]\n`;
+    const intra = edges.edges.filter((e) => e.is_internal && e.resolved && domSet.has(e.source) && domSet.has(e.resolved));
+    const styles = [];
+    let idx = 0;
+    for (const e of intra) {
+      const arrow = e.kind === 'static' ? '-->' : '-.->';
+      m += `  ${idOf(e.source)} ${arrow}|"${ascii(e.kind)} ${ascii(e.evidence.split('/').pop())}"| ${idOf(e.resolved)}\n`;
+      if (violationOf(e)) styles.push(`linkStyle ${idx} stroke:${RED},stroke-width:2.5px;`);
+      idx++;
+    }
+    if (styles.length) m += styles.map((s) => '  ' + s).join('\n') + '\n';
+    writeFileSync(join(OUT, `L2-${dom}.mmd`), m);
+    l2Stats[dom] = { nodos: files.length, aristas: idx };
+    console.log(`L2-${dom}.mmd: nodos=${files.length} aristas-intra=${idx}`);
+  }
+}
+
+// ══════════════ 11) L3-<flujo>.mmd — frontend -> RPC -> tabla -> estado RLS ══════════════
+// Selección determinista de RPCs: union de rpc_directa (operation=write, rpc no
+// nulo) de las entidades del flujo en write-path-matrix.json. Aristas FE->RPC
+// desde edges.json (kind=supabase-rpc); RPC->tabla desde backend-inventory.json
+// (rpc_to_table); estado RLS desde backend-inventory.json (tables).
+const L3_FLOWS = {
+  dinero: ['sales', 'cash_sessions', 'cash_movements'],
+  stock: ['products', 'inventory_batches', 'inventory_movements'],
+  permisos: ['employees', 'admin_profiles', 'daily_passes'],
+};
+const l3Stats = {};
+{
+  const tableInfo = new Map(backend.tables.map((t) => [t.name, t]));
+  for (const [flow, entNames] of Object.entries(L3_FLOWS)) {
+    const rpcSet = new Set();
+    for (const entName of entNames) {
+      const ent = writePath.entities.find((e) => e.entity === entName);
+      if (!ent) throw new Error(`L3 ${flow}: entidad ${entName} ausente en write-path-matrix.json`);
+      for (const r of ent.rpc_directa || []) if (r.operation === 'write' && r.rpc) rpcSet.add(r.rpc);
+    }
+    const rpcs = [...rpcSet].sort();
+    const feEdges = edges.edges.filter((e) => e.kind === 'supabase-rpc' && rpcSet.has(e.to) && !e.is_test);
+    const feFiles = [...new Set(feEdges.map((e) => e.source))].sort();
+    const rpcTableEdges = backend.rpc_to_table.filter((r) => rpcSet.has(r.rpc));
+    const tables = [...new Set(rpcTableEdges.map((r) => r.table))].sort();
+    for (const rpc of rpcs) {
+      if (!feEdges.some((e) => e.to === rpc)) throw new Error(`L3 ${flow}: RPC ${rpc} sin arista supabase-rpc en edges.json`);
+    }
+    for (const t of tables) {
+      if (!tableInfo.has(t)) throw new Error(`L3 ${flow}: tabla ${t} ausente en backend-inventory.json`);
+    }
+    let m = '---\ntitle: "L3 - Flujo ' + ascii(flow) + ' (frontend -> RPC -> tabla -> RLS; entidades: ' + entNames.join(', ') + ')"\n---\nflowchart LR\n';
+    m += '  subgraph Leyenda["Leyenda"]\n';
+    m += '    L3A["Punteado FE-RPC = llamada runtime supabase.rpc()"]\n';
+    m += '    L3B["Solido RPC-tabla = escritura | Punteado = solo lectura"]\n';
+    m += '    L3C["Etiqueta de tabla = estado RLS (ON/OFF + n politicas, backend-inventory.json)"]\n';
+    m += '  end\n';
+    m += '  subgraph FE["Frontend"]\n';
+    for (const f of feFiles) m += `    ${idOf(f)}["${ascii(short(f))} - ${ascii(layerOf.get(f) || 'other')}"]\n`;
+    m += '  end\n  subgraph RPCS["RPC"]\n';
+    for (const r of rpcs) m += `    r_${r.replace(/[^a-zA-Z0-9]/g, '_')}["${ascii(r)}"]\n`;
+    m += '  end\n  subgraph TABLAS["Tablas + RLS"]\n';
+    for (const t of tables) {
+      const info = tableInfo.get(t);
+      const rls = info.rls_enabled ? 'RLS ON' : 'RLS OFF';
+      m += `    t_${t.replace(/[^a-zA-Z0-9]/g, '_')}[("${ascii(t)} - ${rls}, ${info.policy_count} politicas")]\n`;
+    }
+    m += '  end\n';
+    for (const e of feEdges) {
+      m += `  ${idOf(e.source)} -.->|"${ascii(e.evidence.split('/').pop())}"| r_${e.to.replace(/[^a-zA-Z0-9]/g, '_')}\n`;
+    }
+    const byPair = new Map();
+    for (const r of rpcTableEdges) {
+      const k = `${r.rpc}|${r.table}`;
+      if (!byPair.has(k)) byPair.set(k, new Set());
+      byPair.get(k).add(r.operation);
+    }
+    for (const [k, ops] of [...byPair.entries()].sort()) {
+      const [rpc, table] = k.split('|');
+      const opList = [...ops].sort();
+      const arrow = ops.has('write') ? '-->' : '-.->';
+      m += `  r_${rpc.replace(/[^a-zA-Z0-9]/g, '_')} ${arrow}|"${opList.join('+')}"| t_${table.replace(/[^a-zA-Z0-9]/g, '_')}\n`;
+    }
+    writeFileSync(join(OUT, `L3-${flow}.mmd`), m);
+    l3Stats[flow] = { rpcs: rpcs.length, fe: feFiles.length, tablas: tables.length, aristas_fe_rpc: feEdges.length, rpc_tabla: byPair.size };
+    console.log(`L3-${flow}.mmd: rpcs=${rpcs.length} fe=${feFiles.length} tablas=${tables.length} aristas-fe-rpc=${feEdges.length} rpc-tabla=${byPair.size}`);
+  }
+}
+
+// ══════════════ 12) diagrams.md — índice generado (sin diagramas a mano) ══════════════
+{
+  // Recounts independientes para el índice (misma base que los bloques 1-7).
+  const tableKinds = new Set(['table_ref', 'table_const', 'adapter_binding']);
+  const rpcKinds = new Set(['rpc_ref', 'rpc_ref_dynamic', 'rpc_call_dynamic']);
+  const trefs = persist.references.filter((r) => tableKinds.has(r.kind) && !r.is_test);
+  const rrefs = persist.references.filter((r) => rpcKinds.has(r.kind) && !r.is_test);
+  const dedupTables = new Set(trefs.map((r) => `${r.file}|${r.target}`));
+  const dedupRpcs = new Set(rrefs.map((r) => `${r.file}|${r.target}`));
+  const views = nodes.nodes.filter((n) => n.layer === 'view');
+  const viewSet = new Set(views.map((n) => n.path));
+  const incomingViews = edges.edges.filter(
+    (e) => e.is_internal && e.resolved && viewSet.has(e.resolved) && !e.source.includes('__tests__') && !e.source.includes('.test.'),
+  );
+  const violCount = edges.edges.filter((e) => violationOf(e)).length;
+  const layerPairs = new Set();
+  for (const e of edges.edges) {
+    if (e.kind === 'dynamic' || !e.is_internal || !e.resolved) continue;
+    const sl = layerOf.get(e.source);
+    const tl = layerOf.get(e.resolved);
+    if (!sl || !tl || sl === 'test' || tl === 'test') continue;
+    layerPairs.add(`${sl}>${tl}>${isTypeOnly(e.kind) ? 'type-only' : 'static'}`);
+  }
+
+  const lines = [];
+  lines.push('# Índice de diagramas — Tienda Barrio Pro');
+  lines.push('');
+  lines.push('> GENERADO por `docs/architecture/scripts/gen-diagrams.mjs` — no editar a mano.');
+  lines.push(`> Generated: ${GENERATED_AT} · Fuentes: \`edges.json\`, \`nodes.json\`, \`backend-inventory.json\`, \`persistence-matrix.json\`, \`write-path-matrix.json\`, \`cycles-by-component.json\`.`);
+  lines.push('> Regeneración: `node docs/architecture/scripts/gen-diagrams.mjs` y luego `mmdc -i docs/architecture/diagrams/<nombre>.mmd -o docs/architecture/diagrams/<nombre>.svg -b transparent` por cada `.mmd`.');
+  lines.push('');
+  lines.push('## Leyenda obligatoria (todos los diagramas)');
+  lines.push('');
+  lines.push('- Sólido (`-->`) = import estático / escritura / interacción directa confirmada.');
+  lines.push('- Punteado (`-.->`) = llamada runtime / RPC / type-only / dynamic / suscripción (según la leyenda interna de cada diagrama).');
+  lines.push('- Rojo (`stroke:#dc2626`) = violación de capas (F-003 reverse / F-004 bypass / F-005 cliente Supabase).');
+  lines.push('- Etiquetas siempre entrecomilladas (Muro M8: los paréntesis sin comillas rompen `mmdc`).');
+  lines.push('');
+  lines.push('## Transversales (7 pares .mmd/.svg)');
+  lines.push('');
+  lines.push('| Diagrama | Fuente de datos | Contenido verificado |');
+  lines.push('|---|---|---|');
+  lines.push(`| \`diagrams/layers\` | edges.json + nodes.json | ${layerPairs.size} flechas agregadas por par de capas y tipo (static/type-only), F-003/F-004/F-005 marcadas |`);
+  lines.push(`| \`diagrams/violations\` | edges.json + nodes.json | ${violCount} aristas de violación (F-003 rojo, F-004 ámbar, F-005 azul) |`);
+  lines.push(`| \`diagrams/view-reachability\` | edges.json | ${views.length} vistas, ${incomingViews.length} aristas entrantes desde no-tests (F-017) |`);
+  lines.push(`| \`diagrams/persistence\` | persistence-matrix.json | ${new Set(trefs.map((r) => r.target)).size} tablas, ${dedupTables.size} aristas deduplicadas con conteo (F-006) |`);
+  lines.push(`| \`diagrams/persistence-rpcs\` | persistence-matrix.json | ${new Set(rrefs.map((r) => r.target)).size} RPCs, ${dedupRpcs.size} aristas deduplicadas (F-007/F-011) |`);
+  lines.push(`| \`diagrams/write-paths\` | write-path-matrix.json | ${writePath.entities.length} entidades × caminos de escritura + CREATE_SALE + solo-local |`);
+  lines.push(`| \`diagrams/cycles\` | cycles-by-component.json | ${cyclesData.components.length} SCCs no triviales, ${cyclesData.summary.cycles_enumerated} ciclos elementales |`);
+  lines.push('');
+  lines.push('## Niveles L0–L3 (generados en Fase 5)');
+  lines.push('');
+  lines.push('### L0 — Contexto del sistema (`diagrams/L0-context.mmd`)');
+  lines.push('');
+  lines.push(`8 nodos (límite ≤ 8): Operador, PWA/SPA, Supabase Auth, Supabase Postgres, Supabase RPC, Supabase Realtime, IndexedDB, localStorage.`);
+  lines.push(`Conteos embebidos: ${l0Stats.tablas} tablas (RLS ON ${l0Stats.rls_on}/${l0Stats.tablas}), ${backend.summary.functions_public} funciones RPC (${l0Stats.rpcs_invocadas} invocadas desde frontend), ${l0Stats.rpc_tabla} aristas rpc-a-tabla, ${backend.summary.rpc_to_rpc_edges} aristas rpc-a-rpc (no representadas en L0 por legibilidad).`);
+  lines.push('');
+  lines.push('### L1 — Capas agregadas (`diagrams/L1-layers.mmd`)');
+  lines.push('');
+  lines.push(`${l1Stats.grupos} grupos de capas (límite ≤ 15 nodos), ${l1Stats.pares} flechas agregadas — una por par de grupos con conteo exacto desde edges.json.`);
+  lines.push(`Invariantes: suma de conteos = ${l1Stats.total} = \`edges.summary.internal\`; toda capa de nodes.json pertenece a exactamente un grupo (aserción del script).`);
+  lines.push('');
+  lines.push('### L2 — Dominios funcionales (12 diagramas)');
+  lines.push('');
+  lines.push('| Dominio | Archivo | Archivos (nodos, ≤ 25) | Aristas intra-dominio |');
+  lines.push('|---|---|---|---|');
+  for (const dom of L2_DOMAINS) {
+    lines.push(`| ${dom} | \`diagrams/L2-${dom}.mmd\` | ${l2Stats[dom].nodos} | ${l2Stats[dom].aristas} |`);
+  }
+  lines.push('');
+  lines.push('Base de aristas L2: imports internos (static/type-only/dynamic) con ambos extremos dentro del dominio; tests excluidos (Muro M8); violaciones de capa pintadas en rojo.');
+  lines.push('');
+  lines.push('Excluidos de L2 (documentado, no omisión):');
+  const infraCount = nodes.nodes.filter((n) => n.domain === 'infraestructura').length;
+  const migCount = nodes.nodes.filter((n) => n.domain === 'backend_migration').length;
+  lines.push(`- \`infraestructura\` (${infraCount} nodos): código compartido transversal (lib/, utils/, types/, cliente Supabase) — no es dominio funcional; su estructura se representa en L1 y \`diagrams/layers\`.`);
+  lines.push(`- \`backend_migration\` (${migCount} nodos): migraciones SQL — no son código de runtime; su efecto se verifica vía \`backend-inventory.json\` y el bucket de huérfanos de \`findings.json\`.`);
+  lines.push('');
+  lines.push('### L3 — Flujos críticos (3 diagramas)');
+  lines.push('');
+  lines.push('| Flujo | Entidades (write-path-matrix) | RPCs write | Archivos frontend | Tablas | Aristas FE→RPC | Aristas RPC→tabla |');
+  lines.push('|---|---|---|---|---|---|---|');
+  for (const [flow, entNames] of Object.entries(L3_FLOWS)) {
+    const s = l3Stats[flow];
+    lines.push(`| ${flow} | ${entNames.join(', ')} | ${s.rpcs} | ${s.fe} | ${s.tablas} | ${s.aristas_fe_rpc} | ${s.rpc_tabla} |`);
+  }
+  lines.push('');
+  lines.push('Selección determinista de RPCs: unión de `rpc_directa` (operación write, rpc no nulo) de las entidades del flujo. Aristas FE→RPC desde `edges.json` (`supabase-rpc`); RPC→tabla desde `backend-inventory.json` (`rpc_to_table`); estado RLS por tabla desde `backend-inventory.json` (`tables[].rls_enabled` / `policy_count`).');
+  lines.push('');
+  lines.push('## Trazabilidad');
+  lines.push('');
+  lines.push('Cada arista de estos diagramas es trazable contra las fuentes JSON citadas (chequeos automáticos en `verify-architecture-map.mjs`, sección de diagramas: existencia de cada arista individual y coincidencia de conteos agregados).');
+  lines.push('');
+  const md = lines.join('\n');
+  writeFileSync(join(ROOT, 'docs/architecture/diagrams.md'), md);
+  console.log(`diagrams.md escrito (${Buffer.byteLength(md)} bytes)`);
+}
+
+console.log('\nOK - 24 .mmd escritos en docs/architecture/diagrams/ (7 transversales + L0 + L1 + 12 L2 + 3 L3)');

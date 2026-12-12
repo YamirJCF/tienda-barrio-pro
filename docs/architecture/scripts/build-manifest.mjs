@@ -65,6 +65,7 @@ const scriptPaths = [
   'docs/architecture/scripts/measure-coverage.mjs',
   'docs/architecture/scripts/verify-edge-sample.mjs',
   'docs/architecture/scripts/gen-diagrams.mjs',
+  'docs/architecture/scripts/gen-persistence-md.mjs',
   'docs/architecture/scripts/build-write-path-matrix.mjs',
   'docs/architecture/scripts/cycles-by-component.mjs',
   'docs/architecture/scripts/extract-findings.mjs',
@@ -104,6 +105,20 @@ const secondaryEdges = fs.existsSync(path.join(OUT, 'edges-secondary-check.json'
 const findingsDoc = fs.existsSync(path.join(OUT, 'findings.json'))
   ? JSON.parse(fs.readFileSync(path.join(OUT, 'findings.json'), 'utf8'))
   : null;
+
+const diagramsDir = path.join(OUT, 'diagrams');
+const diagramFiles = fs.existsSync(diagramsDir) ? fs.readdirSync(diagramsDir) : [];
+const diagramStats = {
+  mmd: diagramFiles.filter((f) => f.endsWith('.mmd')).length,
+  svg: diagramFiles.filter((f) => f.endsWith('.svg')).length,
+  byLevel: {
+    transversal: diagramFiles.filter((f) => f.endsWith('.mmd') && !/^(L0|L1|L2|L3)-/.test(f)).length,
+    L0: diagramFiles.filter((f) => /^L0-.*\.mmd$/.test(f)).length,
+    L1: diagramFiles.filter((f) => /^L1-.*\.mmd$/.test(f)).length,
+    L2: diagramFiles.filter((f) => /^L2-.*\.mmd$/.test(f)).length,
+    L3: diagramFiles.filter((f) => /^L3-.*\.mmd$/.test(f)).length,
+  },
+};
 
 let baseCommit = 'desconocido';
 let branch = 'desconocido';
@@ -173,6 +188,9 @@ const manifest = {
     findings_production_orphans: findingsDoc?.orphan_nodes?.totals?.production_orphan ?? null,
     findings_production_unreachable: findingsDoc?.orphan_nodes?.totals?.production_unreachable ?? null,
     findings_reconciliation: findingsDoc?.reconciliation_status ? 'OK' : null,
+    diagrams_mmd_total: diagramStats.mmd,
+    diagrams_svg_total: diagramStats.svg,
+    diagrams_by_level: diagramStats.byLevel,
   },
   artifacts,
   referenced_files: referenced,
@@ -191,6 +209,7 @@ const manifest = {
     'node docs/architecture/scripts/build-write-path-matrix.mjs --verify',
     'node docs/architecture/scripts/cycles-by-component.mjs',
     'node docs/architecture/scripts/extract-findings.mjs',
+    'node docs/architecture/scripts/gen-persistence-md.mjs',
     'node docs/architecture/scripts/build-manifest.mjs',
     'node docs/architecture/scripts/verify-architecture-map.mjs',
   ],

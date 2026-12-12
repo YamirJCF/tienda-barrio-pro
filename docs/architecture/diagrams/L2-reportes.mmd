@@ -1,0 +1,37 @@
+---
+title: "L2 - Dominio reportes (13 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_history_HistoryItemCard_vue["components/history/HistoryItemCard.vue - domain_component"]
+  n_frontend_src_components_history_SaleDetailModal_vue["components/history/SaleDetailModal.vue - domain_component"]
+  n_frontend_src_components_history_ShiftForensicDetailModal_vue["components/history/ShiftForensicDetailModal.vue - domain_component"]
+  n_frontend_src_components_reports_AuditHistoryTab_vue["components/reports/AuditHistoryTab.vue - domain_component"]
+  n_frontend_src_components_reports_ClientLedgerWidget_vue["components/reports/ClientLedgerWidget.vue - domain_component"]
+  n_frontend_src_components_reports_FinancialDashboardTab_vue["components/reports/FinancialDashboardTab.vue - domain_component"]
+  n_frontend_src_components_reports_InventoryHealthWidget_vue["components/reports/InventoryHealthWidget.vue - domain_component"]
+  n_frontend_src_composables_useHistory_ts["composables/useHistory.ts - composable"]
+  n_frontend_src_stores_financial_ts["stores/financial.ts - store"]
+  n_frontend_src_stores_reports_ts["stores/reports.ts - store"]
+  n_frontend_src_utils_historyShortcutParser_ts["utils/historyShortcutParser.ts - utility"]
+  n_frontend_src_views_DashboardView_vue["views/DashboardView.vue - view"]
+  n_frontend_src_views_ReportsHubView_vue["views/ReportsHubView.vue - view"]
+  n_frontend_src_components_history_HistoryItemCard_vue -.->|"type-only HistoryItemCard.vue:3"| n_frontend_src_composables_useHistory_ts
+  n_frontend_src_components_reports_AuditHistoryTab_vue -->|"static AuditHistoryTab.vue:3"| n_frontend_src_composables_useHistory_ts
+  n_frontend_src_components_reports_AuditHistoryTab_vue -->|"static AuditHistoryTab.vue:6"| n_frontend_src_components_history_HistoryItemCard_vue
+  n_frontend_src_components_reports_AuditHistoryTab_vue -->|"static AuditHistoryTab.vue:7"| n_frontend_src_components_history_SaleDetailModal_vue
+  n_frontend_src_components_reports_AuditHistoryTab_vue -->|"static AuditHistoryTab.vue:8"| n_frontend_src_components_history_ShiftForensicDetailModal_vue
+  n_frontend_src_components_reports_ClientLedgerWidget_vue -.->|"type-only ClientLedgerWidget.vue:6"| n_frontend_src_stores_financial_ts
+  n_frontend_src_components_reports_FinancialDashboardTab_vue -->|"static FinancialDashboardTab.vue:4"| n_frontend_src_stores_financial_ts
+  n_frontend_src_components_reports_FinancialDashboardTab_vue -->|"static FinancialDashboardTab.vue:6"| n_frontend_src_components_reports_InventoryHealthWidget_vue
+  n_frontend_src_components_reports_FinancialDashboardTab_vue -->|"static FinancialDashboardTab.vue:7"| n_frontend_src_components_reports_ClientLedgerWidget_vue
+  n_frontend_src_components_reports_InventoryHealthWidget_vue -.->|"type-only InventoryHealthWidget.vue:6"| n_frontend_src_stores_financial_ts
+  n_frontend_src_composables_useHistory_ts -->|"static useHistory.ts:8"| n_frontend_src_utils_historyShortcutParser_ts
+  n_frontend_src_utils_historyShortcutParser_ts -.->|"type-only historyShortcutParser.ts:1"| n_frontend_src_composables_useHistory_ts
+  n_frontend_src_views_DashboardView_vue -->|"static DashboardView.vue:32"| n_frontend_src_stores_reports_ts
+  n_frontend_src_views_ReportsHubView_vue -->|"static ReportsHubView.vue:5"| n_frontend_src_components_reports_FinancialDashboardTab_vue
+  n_frontend_src_views_ReportsHubView_vue -->|"static ReportsHubView.vue:6"| n_frontend_src_components_reports_AuditHistoryTab_vue

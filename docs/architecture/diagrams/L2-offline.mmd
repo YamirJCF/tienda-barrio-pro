@@ -1,0 +1,21 @@
+---
+title: "L2 - Dominio offline (9 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_composables_useDataSource_ts["composables/useDataSource.ts - composable"]
+  n_frontend_src_composables_useNetworkStatus_ts["composables/useNetworkStatus.ts - composable"]
+  n_frontend_src_data_repositories_localStorageAdapter_ts["data/repositories/localStorageAdapter.ts - repository"]
+  n_frontend_src_data_sources_IndexedDBDataSource_ts["data/sources/IndexedDBDataSource.ts - data_source"]
+  n_frontend_src_data_syncQueue_ts["data/syncQueue.ts - sync_queue"]
+  n_frontend_src_services_syncInterceptor_ts["services/syncInterceptor.ts - service"]
+  n_frontend_src_services_systemCacheManager_ts["services/systemCacheManager.ts - service"]
+  n_frontend_src_utils_offlineGuards_ts["utils/offlineGuards.ts - utility"]
+  n_frontend_src_utils_storage_ts["utils/storage.ts - utility"]
+  n_frontend_src_composables_useDataSource_ts -->|"static useDataSource.ts:16"| n_frontend_src_data_syncQueue_ts
+  n_frontend_src_data_syncQueue_ts -->|"static syncQueue.ts:21"| n_frontend_src_services_systemCacheManager_ts
+  n_frontend_src_services_syncInterceptor_ts -->|"static syncInterceptor.ts:13"| n_frontend_src_data_syncQueue_ts

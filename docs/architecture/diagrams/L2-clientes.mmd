@@ -1,0 +1,26 @@
+---
+title: "L2 - Dominio clientes (6 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_ClientFormModal_vue["components/ClientFormModal.vue - domain_component"]
+  n_frontend_src_data_repositories_clientRepository_ts["data/repositories/clientRepository.ts - repository"]
+  n_frontend_src_data_serializers_clientsSerializer_ts["data/serializers/clientsSerializer.ts - serializer"]
+  n_frontend_src_stores_clients_ts["stores/clients.ts - store"]
+  n_frontend_src_views_ClientDetailView_vue["views/ClientDetailView.vue - view"]
+  n_frontend_src_views_ClientListView_vue["views/ClientListView.vue - view"]
+  n_frontend_src_components_ClientFormModal_vue -->|"static ClientFormModal.vue:3"| n_frontend_src_stores_clients_ts
+  n_frontend_src_stores_clients_ts -->|"static clients.ts:5"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_stores_clients_ts -->|"static clients.ts:13"| n_frontend_src_data_serializers_clientsSerializer_ts
+  n_frontend_src_views_ClientDetailView_vue -->|"static ClientDetailView.vue:4"| n_frontend_src_stores_clients_ts
+  n_frontend_src_views_ClientDetailView_vue -.->|"type-only ClientDetailView.vue:8"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_views_ClientDetailView_vue -->|"static ClientDetailView.vue:14"| n_frontend_src_components_ClientFormModal_vue
+  n_frontend_src_views_ClientListView_vue -->|"static ClientListView.vue:4"| n_frontend_src_stores_clients_ts
+  n_frontend_src_views_ClientListView_vue -.->|"type-only ClientListView.vue:7"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_views_ClientListView_vue -->|"static ClientListView.vue:9"| n_frontend_src_components_ClientFormModal_vue
+  linkStyle 4 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 7 stroke:#dc2626,stroke-width:2.5px;

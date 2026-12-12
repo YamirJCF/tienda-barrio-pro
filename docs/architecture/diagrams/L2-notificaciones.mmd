@@ -1,0 +1,18 @@
+---
+title: "L2 - Dominio notificaciones (5 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_NotificationSecurityWidget_vue["components/NotificationSecurityWidget.vue - domain_component"]
+  n_frontend_src_components_ToastNotification_vue["components/ToastNotification.vue - domain_component"]
+  n_frontend_src_composables_useNotifications_ts["composables/useNotifications.ts - composable"]
+  n_frontend_src_stores_notificationsStore_ts["stores/notificationsStore.ts - store"]
+  n_frontend_src_views_NotificationCenterView_vue["views/NotificationCenterView.vue - view"]
+  n_frontend_src_components_ToastNotification_vue -->|"static ToastNotification.vue:2"| n_frontend_src_composables_useNotifications_ts
+  n_frontend_src_views_NotificationCenterView_vue -->|"static NotificationCenterView.vue:8"| n_frontend_src_stores_notificationsStore_ts
+  n_frontend_src_views_NotificationCenterView_vue -->|"static NotificationCenterView.vue:12"| n_frontend_src_composables_useNotifications_ts
+  n_frontend_src_views_NotificationCenterView_vue -->|"static NotificationCenterView.vue:13"| n_frontend_src_components_NotificationSecurityWidget_vue

@@ -1,0 +1,105 @@
+---
+title: "L3 - Flujo dinero (frontend -> RPC -> tabla -> RLS; entidades: sales, cash_sessions, cash_movements)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L3A["Punteado FE-RPC = llamada runtime supabase.rpc()"]
+    L3B["Solido RPC-tabla = escritura | Punteado = solo lectura"]
+    L3C["Etiqueta de tabla = estado RLS (ON/OFF + n politicas, backend-inventory.json)"]
+  end
+  subgraph FE["Frontend"]
+    n_frontend_src_data_repositories_cashRepository_ts["data/repositories/cashRepository.ts - repository"]
+    n_frontend_src_data_repositories_expenseRepository_ts["data/repositories/expenseRepository.ts - repository"]
+    n_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts - repository"]
+    n_frontend_src_data_syncQueue_ts["data/syncQueue.ts - sync_queue"]
+    n_frontend_src_stores_cashRegister_ts["stores/cashRegister.ts - store"]
+  end
+  subgraph RPCS["RPC"]
+    r_abrir_caja["abrir_caja"]
+    r_cerrar_caja["cerrar_caja"]
+    r_rpc_anular_venta["rpc_anular_venta"]
+    r_rpc_check_and_force_close_shifts["rpc_check_and_force_close_shifts"]
+    r_rpc_force_sale["rpc_force_sale"]
+    r_rpc_procesar_reembolso_item["rpc_procesar_reembolso_item"]
+    r_rpc_procesar_venta_v3["rpc_procesar_venta_v3"]
+    r_rpc_reconciliar_cierre_forzado["rpc_reconciliar_cierre_forzado"]
+    r_rpc_registrar_gasto_v2["rpc_registrar_gasto_v2"]
+  end
+  subgraph TABLAS["Tablas + RLS"]
+    t_admin_profiles[("admin_profiles - RLS ON, 2 politicas")]
+    t_audit_logs[("audit_logs - RLS ON, 1 politicas")]
+    t_cash_movements[("cash_movements - RLS ON, 2 politicas")]
+    t_cash_sessions[("cash_sessions - RLS ON, 3 politicas")]
+    t_client_ledger[("client_ledger - RLS ON, 1 politicas")]
+    t_clients[("clients - RLS ON, 1 politicas")]
+    t_employees[("employees - RLS ON, 3 politicas")]
+    t_inventory_movements[("inventory_movements - RLS ON, 1 politicas")]
+    t_notifications[("notifications - RLS ON, 4 politicas")]
+    t_products[("products - RLS ON, 4 politicas")]
+    t_sale_item_batches[("sale_item_batches - RLS ON, 2 politicas")]
+    t_sale_items[("sale_items - RLS ON, 2 politicas")]
+    t_sales[("sales - RLS ON, 2 politicas")]
+    t_system_parameters[("system_parameters - RLS ON, 1 politicas")]
+  end
+  n_frontend_src_data_repositories_cashRepository_ts -.->|"cashRepository.ts:386"| r_abrir_caja
+  n_frontend_src_data_repositories_cashRepository_ts -.->|"cashRepository.ts:386"| r_cerrar_caja
+  n_frontend_src_data_repositories_cashRepository_ts -.->|"cashRepository.ts:621"| r_rpc_reconciliar_cierre_forzado
+  n_frontend_src_data_repositories_cashRepository_ts -.->|"cashRepository.ts:524"| r_rpc_registrar_gasto_v2
+  n_frontend_src_data_repositories_expenseRepository_ts -.->|"expenseRepository.ts:198"| r_rpc_registrar_gasto_v2
+  n_frontend_src_data_repositories_saleRepository_ts -.->|"saleRepository.ts:545"| r_rpc_anular_venta
+  n_frontend_src_data_repositories_saleRepository_ts -.->|"saleRepository.ts:513"| r_rpc_force_sale
+  n_frontend_src_data_repositories_saleRepository_ts -.->|"saleRepository.ts:716"| r_rpc_procesar_reembolso_item
+  n_frontend_src_data_repositories_saleRepository_ts -.->|"saleRepository.ts:343"| r_rpc_procesar_venta_v3
+  n_frontend_src_data_syncQueue_ts -.->|"syncQueue.ts:621"| r_rpc_procesar_venta_v3
+  n_frontend_src_stores_cashRegister_ts -.->|"cashRegister.ts:140"| r_rpc_check_and_force_close_shifts
+  r_abrir_caja -->|"read+write"| t_cash_sessions
+  r_cerrar_caja -->|"write"| t_audit_logs
+  r_cerrar_caja -.->|"read"| t_cash_movements
+  r_cerrar_caja -->|"read+write"| t_cash_sessions
+  r_cerrar_caja -.->|"read"| t_employees
+  r_cerrar_caja -->|"write"| t_notifications
+  r_cerrar_caja -.->|"read"| t_system_parameters
+  r_rpc_anular_venta -->|"write"| t_audit_logs
+  r_rpc_anular_venta -->|"read+write"| t_cash_movements
+  r_rpc_anular_venta -.->|"read"| t_cash_sessions
+  r_rpc_anular_venta -->|"write"| t_client_ledger
+  r_rpc_anular_venta -->|"read+write"| t_clients
+  r_rpc_anular_venta -.->|"read"| t_employees
+  r_rpc_anular_venta -->|"write"| t_inventory_movements
+  r_rpc_anular_venta -.->|"read"| t_sale_items
+  r_rpc_anular_venta -->|"read+write"| t_sales
+  r_rpc_check_and_force_close_shifts -->|"write"| t_audit_logs
+  r_rpc_check_and_force_close_shifts -.->|"read"| t_cash_movements
+  r_rpc_check_and_force_close_shifts -->|"read+write"| t_cash_sessions
+  r_rpc_check_and_force_close_shifts -.->|"read"| t_employees
+  r_rpc_check_and_force_close_shifts -->|"write"| t_notifications
+  r_rpc_force_sale -.->|"read"| t_admin_profiles
+  r_rpc_force_sale -->|"write"| t_audit_logs
+  r_rpc_force_sale -->|"write"| t_inventory_movements
+  r_rpc_force_sale -.->|"read"| t_products
+  r_rpc_procesar_reembolso_item -->|"read+write"| t_cash_movements
+  r_rpc_procesar_reembolso_item -.->|"read"| t_cash_sessions
+  r_rpc_procesar_reembolso_item -.->|"read"| t_employees
+  r_rpc_procesar_reembolso_item -->|"write"| t_inventory_movements
+  r_rpc_procesar_reembolso_item -->|"write"| t_notifications
+  r_rpc_procesar_reembolso_item -.->|"read"| t_products
+  r_rpc_procesar_reembolso_item -->|"read+write"| t_sale_items
+  r_rpc_procesar_reembolso_item -.->|"read"| t_sales
+  r_rpc_procesar_venta_v3 -->|"write"| t_audit_logs
+  r_rpc_procesar_venta_v3 -->|"write"| t_cash_movements
+  r_rpc_procesar_venta_v3 -->|"read+write"| t_cash_sessions
+  r_rpc_procesar_venta_v3 -->|"write"| t_client_ledger
+  r_rpc_procesar_venta_v3 -->|"read+write"| t_clients
+  r_rpc_procesar_venta_v3 -.->|"read"| t_employees
+  r_rpc_procesar_venta_v3 -->|"write"| t_inventory_movements
+  r_rpc_procesar_venta_v3 -.->|"read"| t_products
+  r_rpc_procesar_venta_v3 -->|"write"| t_sale_item_batches
+  r_rpc_procesar_venta_v3 -->|"read+write"| t_sale_items
+  r_rpc_procesar_venta_v3 -->|"read+write"| t_sales
+  r_rpc_reconciliar_cierre_forzado -->|"write"| t_audit_logs
+  r_rpc_reconciliar_cierre_forzado -.->|"read"| t_cash_movements
+  r_rpc_reconciliar_cierre_forzado -->|"read+write"| t_cash_sessions
+  r_rpc_reconciliar_cierre_forzado -.->|"read"| t_employees
+  r_rpc_registrar_gasto_v2 -->|"read+write"| t_cash_movements
+  r_rpc_registrar_gasto_v2 -.->|"read"| t_cash_sessions
+  r_rpc_registrar_gasto_v2 -.->|"read"| t_employees

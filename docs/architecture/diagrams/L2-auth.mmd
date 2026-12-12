@@ -1,0 +1,74 @@
+---
+title: "L2 - Dominio auth (22 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_GlobalAccessRequestModal_vue["components/GlobalAccessRequestModal.vue - domain_component"]
+  n_frontend_src_components_PinChallengeModal_vue["components/PinChallengeModal.vue - domain_component"]
+  n_frontend_src_components_PinKeypad_vue["components/PinKeypad.vue - domain_component"]
+  n_frontend_src_components_PinUnlockModal_vue["components/PinUnlockModal.vue - domain_component"]
+  n_frontend_src_components_UserProfileSidebar_vue["components/UserProfileSidebar.vue - domain_component"]
+  n_frontend_src_components_security_ChangePasswordModal_vue["components/security/ChangePasswordModal.vue - domain_component"]
+  n_frontend_src_composables_useDeviceFingerprint_ts["composables/useDeviceFingerprint.ts - composable"]
+  n_frontend_src_composables_useRateLimiter_ts["composables/useRateLimiter.ts - composable"]
+  n_frontend_src_composables_useSessionGuard_ts["composables/useSessionGuard.ts - composable"]
+  n_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts - repository"]
+  n_frontend_src_stores_auth_ts["stores/auth.ts - store"]
+  n_frontend_src_stores_devices_ts["stores/devices.ts - store"]
+  n_frontend_src_utils_authTokenInterceptor_ts["utils/authTokenInterceptor.ts - utility"]
+  n_frontend_src_views_CheckEmailView_vue["views/CheckEmailView.vue - view"]
+  n_frontend_src_views_DailyWaitingRoom_vue["views/DailyWaitingRoom.vue - view"]
+  n_frontend_src_views_ForgotPasswordView_vue["views/ForgotPasswordView.vue - view"]
+  n_frontend_src_views_GatekeeperPending_vue["views/GatekeeperPending.vue - view"]
+  n_frontend_src_views_LoginView_vue["views/LoginView.vue - view"]
+  n_frontend_src_views_RegisterStoreView_vue["views/RegisterStoreView.vue - view"]
+  n_frontend_src_views_auth_AuthCallbackView_vue["views/auth/AuthCallbackView.vue - view"]
+  n_frontend_src_views_auth_UpdatePasswordView_vue["views/auth/UpdatePasswordView.vue - view"]
+  n_frontend_src_views_auth_WaitingRoomView_vue["views/auth/WaitingRoomView.vue - view"]
+  n_frontend_src_components_GlobalAccessRequestModal_vue -->|"static GlobalAccessRequestModal.vue:15"| n_frontend_src_stores_devices_ts
+  n_frontend_src_components_PinChallengeModal_vue -->|"static PinChallengeModal.vue:35"| n_frontend_src_components_PinKeypad_vue
+  n_frontend_src_components_PinChallengeModal_vue -->|"static PinChallengeModal.vue:36"| n_frontend_src_stores_auth_ts
+  n_frontend_src_components_PinChallengeModal_vue -->|"static PinChallengeModal.vue:37"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_components_PinChallengeModal_vue -->|"static PinChallengeModal.vue:38"| n_frontend_src_composables_useDeviceFingerprint_ts
+  n_frontend_src_components_PinUnlockModal_vue -->|"static PinUnlockModal.vue:35"| n_frontend_src_components_PinKeypad_vue
+  n_frontend_src_components_PinUnlockModal_vue -->|"static PinUnlockModal.vue:36"| n_frontend_src_stores_auth_ts
+  n_frontend_src_components_security_ChangePasswordModal_vue -->|"static ChangePasswordModal.vue:10"| n_frontend_src_stores_auth_ts
+  n_frontend_src_components_UserProfileSidebar_vue -->|"static UserProfileSidebar.vue:8"| n_frontend_src_stores_auth_ts
+  n_frontend_src_components_UserProfileSidebar_vue -->|"static UserProfileSidebar.vue:10"| n_frontend_src_components_security_ChangePasswordModal_vue
+  n_frontend_src_composables_useSessionGuard_ts -->|"static useSessionGuard.ts:13"| n_frontend_src_stores_auth_ts
+  n_frontend_src_composables_useSessionGuard_ts -.->|"type-only useSessionGuard.ts:17"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_data_repositories_authRepository_ts -.->|"type-only authRepository.ts:3"| n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_auth_ts -->|"static auth.ts:5"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_stores_auth_ts -->|"static auth.ts:26"| n_frontend_src_composables_useDeviceFingerprint_ts
+  n_frontend_src_stores_devices_ts -->|"static devices.ts:3"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_stores_devices_ts -->|"static devices.ts:6"| n_frontend_src_stores_auth_ts
+  n_frontend_src_utils_authTokenInterceptor_ts -->|"static authTokenInterceptor.ts:15"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_auth_AuthCallbackView_vue -->|"static AuthCallbackView.vue:27"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_auth_UpdatePasswordView_vue -->|"static UpdatePasswordView.vue:72"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_auth_WaitingRoomView_vue -->|"static WaitingRoomView.vue:116"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_auth_WaitingRoomView_vue -->|"static WaitingRoomView.vue:125"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_CheckEmailView_vue -->|"static CheckEmailView.vue:10"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_DailyWaitingRoom_vue -->|"static DailyWaitingRoom.vue:14"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_DailyWaitingRoom_vue -->|"static DailyWaitingRoom.vue:15"| n_frontend_src_stores_devices_ts
+  n_frontend_src_views_ForgotPasswordView_vue -->|"static ForgotPasswordView.vue:17"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_GatekeeperPending_vue -->|"static GatekeeperPending.vue:17"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_GatekeeperPending_vue -->|"static GatekeeperPending.vue:18"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_GatekeeperPending_vue -->|"static GatekeeperPending.vue:19"| n_frontend_src_composables_useDeviceFingerprint_ts
+  n_frontend_src_views_LoginView_vue -->|"static LoginView.vue:5"| n_frontend_src_stores_auth_ts
+  n_frontend_src_views_LoginView_vue -->|"static LoginView.vue:6"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_LoginView_vue -->|"static LoginView.vue:7"| n_frontend_src_composables_useRateLimiter_ts
+  n_frontend_src_views_LoginView_vue -->|"static LoginView.vue:11"| n_frontend_src_components_PinKeypad_vue
+  n_frontend_src_views_LoginView_vue -->|"static LoginView.vue:12"| n_frontend_src_views_GatekeeperPending_vue
+  n_frontend_src_views_RegisterStoreView_vue -->|"static RegisterStoreView.vue:4"| n_frontend_src_stores_auth_ts
+  linkStyle 3 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 11 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 12 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 17 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 20 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 22 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 27 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 30 stroke:#dc2626,stroke-width:2.5px;

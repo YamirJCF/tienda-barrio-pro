@@ -1,0 +1,43 @@
+---
+title: "L2 - Dominio pos (15 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_ForceSaleModal_vue["components/ForceSaleModal.vue - domain_component"]
+  n_frontend_src_components_WeightCalculatorModal_vue["components/WeightCalculatorModal.vue - domain_component"]
+  n_frontend_src_components_pos_POSNumpad_vue["components/pos/POSNumpad.vue - domain_component"]
+  n_frontend_src_components_sales_CheckoutModal_vue["components/sales/CheckoutModal.vue - domain_component"]
+  n_frontend_src_components_sales_PersonalWithdrawalModal_vue["components/sales/PersonalWithdrawalModal.vue - domain_component"]
+  n_frontend_src_components_sales_RefundModal_vue["components/sales/RefundModal.vue - domain_component"]
+  n_frontend_src_composables_useNumpad_ts["composables/useNumpad.ts - composable"]
+  n_frontend_src_composables_usePOS_ts["composables/usePOS.ts - composable"]
+  n_frontend_src_composables_useSaleProcessor_ts["composables/useSaleProcessor.ts - composable"]
+  n_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts - repository"]
+  n_frontend_src_data_serializers_cartSerializer_ts["data/serializers/cartSerializer.ts - serializer"]
+  n_frontend_src_data_serializers_salesSerializer_ts["data/serializers/salesSerializer.ts - serializer"]
+  n_frontend_src_stores_cart_ts["stores/cart.ts - store"]
+  n_frontend_src_stores_sales_ts["stores/sales.ts - store"]
+  n_frontend_src_views_POSView_vue["views/POSView.vue - view"]
+  n_frontend_src_components_ForceSaleModal_vue -.->|"type-only ForceSaleModal.vue:63"| n_frontend_src_composables_useSaleProcessor_ts
+  n_frontend_src_components_sales_RefundModal_vue -->|"static RefundModal.vue:284"| n_frontend_src_data_repositories_saleRepository_ts
+  n_frontend_src_composables_usePOS_ts -->|"static usePOS.ts:2"| n_frontend_src_stores_cart_ts
+  n_frontend_src_composables_usePOS_ts -.->|"type-only usePOS.ts:7"| n_frontend_src_stores_cart_ts
+  n_frontend_src_composables_useSaleProcessor_ts -->|"static useSaleProcessor.ts:16"| n_frontend_src_stores_cart_ts
+  n_frontend_src_composables_useSaleProcessor_ts -->|"static useSaleProcessor.ts:17"| n_frontend_src_stores_sales_ts
+  n_frontend_src_stores_sales_ts -->|"static sales.ts:14"| n_frontend_src_data_repositories_saleRepository_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:4"| n_frontend_src_stores_cart_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:7"| n_frontend_src_stores_sales_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:15"| n_frontend_src_composables_useNumpad_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:16"| n_frontend_src_composables_usePOS_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:17"| n_frontend_src_composables_useSaleProcessor_ts
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:23"| n_frontend_src_components_sales_CheckoutModal_vue
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:24"| n_frontend_src_components_sales_PersonalWithdrawalModal_vue
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:25"| n_frontend_src_components_sales_RefundModal_vue
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:27"| n_frontend_src_components_WeightCalculatorModal_vue
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:28"| n_frontend_src_components_ForceSaleModal_vue
+  n_frontend_src_views_POSView_vue -->|"static POSView.vue:32"| n_frontend_src_components_pos_POSNumpad_vue
+  linkStyle 1 stroke:#dc2626,stroke-width:2.5px;

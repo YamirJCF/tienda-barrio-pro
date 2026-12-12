@@ -1,0 +1,27 @@
+---
+title: "L2 - Dominio caja (7 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_ForcedCloseAuditModal_vue["components/ForcedCloseAuditModal.vue - domain_component"]
+  n_frontend_src_components_cash_OwnShiftMovementsTab_vue["components/cash/OwnShiftMovementsTab.vue - domain_component"]
+  n_frontend_src_components_cash_ShiftExpensesTab_vue["components/cash/ShiftExpensesTab.vue - domain_component"]
+  n_frontend_src_data_repositories_cashRepository_ts["data/repositories/cashRepository.ts - repository"]
+  n_frontend_src_data_repositories_expenseRepository_ts["data/repositories/expenseRepository.ts - repository"]
+  n_frontend_src_stores_cashRegister_ts["stores/cashRegister.ts - store"]
+  n_frontend_src_views_CashControlView_vue["views/CashControlView.vue - view"]
+  n_frontend_src_components_cash_OwnShiftMovementsTab_vue -->|"static OwnShiftMovementsTab.vue:5"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_components_cash_ShiftExpensesTab_vue -->|"static ShiftExpensesTab.vue:5"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_components_cash_ShiftExpensesTab_vue -->|"static ShiftExpensesTab.vue:6"| n_frontend_src_stores_cashRegister_ts
+  n_frontend_src_data_repositories_expenseRepository_ts -->|"static expenseRepository.ts:11"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_stores_cashRegister_ts -->|"static cashRegister.ts:5"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_views_CashControlView_vue -->|"static CashControlView.vue:4"| n_frontend_src_stores_cashRegister_ts
+  n_frontend_src_views_CashControlView_vue -->|"static CashControlView.vue:8"| n_frontend_src_components_ForcedCloseAuditModal_vue
+  n_frontend_src_views_CashControlView_vue -->|"static CashControlView.vue:12"| n_frontend_src_components_cash_ShiftExpensesTab_vue
+  n_frontend_src_views_CashControlView_vue -->|"static CashControlView.vue:13"| n_frontend_src_components_cash_OwnShiftMovementsTab_vue
+  linkStyle 0 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 1 stroke:#dc2626,stroke-width:2.5px;

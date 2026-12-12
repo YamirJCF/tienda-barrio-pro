@@ -1,0 +1,24 @@
+---
+title: "L0 - Contexto del sistema (generado desde backend-inventory.json + edges.json)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    LG1["Solido = interaccion directa | Punteado = runtime (suscripciones / almacen local)"]
+    LG2["Conteos verificables contra backend-inventory.json y edges.json"]
+  end
+  op["Operador (Owner / Empleado)"]
+  spa["PWA/SPA Vue 3 - tienda-de-barrio (Android-first)"]
+  auth["Supabase Auth (GoTrue) - sesion + PIN"]
+  db[("Supabase Postgres - 32 tablas, RLS ON en 32/32")]
+  rpc["Supabase RPC - 101 funciones publicas, 71 invocadas desde frontend"]
+  rt["Supabase Realtime - postgres_changes (inventory/devices/presence)"]
+  idb[("IndexedDB - 2 stores: tienda-cache-db + tienda-sync-db")]
+  ls[("localStorage - 61 aristas de acceso runtime")]
+  op --> spa
+  spa --> auth
+  spa -->|"76 aristas supabase-rpc"| rpc
+  spa -->|"35 aristas supabase-from (.from directo)"| db
+  rpc -->|"358 aristas rpc-a-tabla"| db
+  spa -.->|"suscripciones"| rt
+  spa -.->|"cache offline + sync queue"| idb
+  spa -.->|"sesion/config/fallback"| ls

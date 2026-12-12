@@ -1,0 +1,19 @@
+---
+title: "L2 - Dominio legal (4 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_legal_LegalComplianceGate_vue["components/legal/LegalComplianceGate.vue - domain_component"]
+  n_frontend_src_data_repositories_legalRepository_ts["data/repositories/legalRepository.ts - repository"]
+  n_frontend_src_views_PlatformLegalAdminView_vue["views/PlatformLegalAdminView.vue - view"]
+  n_frontend_src_views_PrivacyPolicyView_vue["views/PrivacyPolicyView.vue - view"]
+  n_frontend_src_components_legal_LegalComplianceGate_vue -.->|"type-only LegalComplianceGate.vue:17"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_views_PlatformLegalAdminView_vue -->|"static PlatformLegalAdminView.vue:5"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_views_PrivacyPolicyView_vue -->|"static PrivacyPolicyView.vue:5"| n_frontend_src_data_repositories_legalRepository_ts
+  linkStyle 0 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 1 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 2 stroke:#dc2626,stroke-width:2.5px;

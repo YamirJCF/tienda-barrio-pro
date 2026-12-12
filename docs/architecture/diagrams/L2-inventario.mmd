@@ -1,0 +1,54 @@
+---
+title: "L2 - Dominio inventario (15 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_ProductFormModal_vue["components/ProductFormModal.vue - domain_component"]
+  n_frontend_src_components_ProductSearchModal_vue["components/ProductSearchModal.vue - domain_component"]
+  n_frontend_src_components_inventory_BatchShelfSelector_vue["components/inventory/BatchShelfSelector.vue - domain_component"]
+  n_frontend_src_components_inventory_InventorySearchBar_vue["components/inventory/InventorySearchBar.vue - domain_component"]
+  n_frontend_src_components_inventory_ProductBatchesTab_vue["components/inventory/ProductBatchesTab.vue - domain_component"]
+  n_frontend_src_components_inventory_ProductKardexTab_vue["components/inventory/ProductKardexTab.vue - domain_component"]
+  n_frontend_src_composables_useInventoryFilter_ts["composables/useInventoryFilter.ts - composable"]
+  n_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts - repository"]
+  n_frontend_src_data_serializers_inventorySerializer_ts["data/serializers/inventorySerializer.ts - serializer"]
+  n_frontend_src_stores_batches_ts["stores/batches.ts - store"]
+  n_frontend_src_stores_inventory_ts["stores/inventory.ts - store"]
+  n_frontend_src_utils_inventoryShortcutParser_ts["utils/inventoryShortcutParser.ts - utility"]
+  n_frontend_src_views_InventoryCountView_vue["views/InventoryCountView.vue - view"]
+  n_frontend_src_views_InventoryView_vue["views/InventoryView.vue - view"]
+  n_frontend_src_views_StockEntryView_vue["views/StockEntryView.vue - view"]
+  n_frontend_src_components_inventory_BatchShelfSelector_vue -.->|"type-only BatchShelfSelector.vue:71"| n_frontend_src_stores_batches_ts
+  n_frontend_src_components_inventory_ProductBatchesTab_vue -->|"static ProductBatchesTab.vue:374"| n_frontend_src_stores_batches_ts
+  n_frontend_src_components_inventory_ProductBatchesTab_vue -->|"static ProductBatchesTab.vue:375"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_components_inventory_ProductBatchesTab_vue -->|"static ProductBatchesTab.vue:386"| n_frontend_src_components_inventory_BatchShelfSelector_vue
+  n_frontend_src_components_inventory_ProductKardexTab_vue -->|"static ProductKardexTab.vue:168"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_components_inventory_ProductKardexTab_vue -->|"static ProductKardexTab.vue:174"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_components_ProductFormModal_vue -->|"static ProductFormModal.vue:3"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_components_ProductFormModal_vue -->|"static ProductFormModal.vue:13"| n_frontend_src_components_inventory_ProductBatchesTab_vue
+  n_frontend_src_components_ProductFormModal_vue -->|"static ProductFormModal.vue:14"| n_frontend_src_components_inventory_ProductKardexTab_vue
+  n_frontend_src_components_ProductSearchModal_vue -->|"static ProductSearchModal.vue:3"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_composables_useInventoryFilter_ts -->|"static useInventoryFilter.ts:2"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_composables_useInventoryFilter_ts -->|"static useInventoryFilter.ts:4"| n_frontend_src_utils_inventoryShortcutParser_ts
+  n_frontend_src_data_repositories_productRepository_ts -.->|"type-only productRepository.ts:22"| n_frontend_src_stores_batches_ts
+  n_frontend_src_stores_inventory_ts -->|"static inventory.ts:6"| n_frontend_src_stores_batches_ts
+  n_frontend_src_stores_inventory_ts -->|"static inventory.ts:8"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_stores_inventory_ts -->|"static inventory.ts:17"| n_frontend_src_data_serializers_inventorySerializer_ts
+  n_frontend_src_views_InventoryCountView_vue -->|"static InventoryCountView.vue:462"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_views_InventoryCountView_vue -.->|"type-only InventoryCountView.vue:465"| n_frontend_src_stores_batches_ts
+  n_frontend_src_views_InventoryCountView_vue -->|"static InventoryCountView.vue:466"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_views_InventoryCountView_vue -->|"static InventoryCountView.vue:481"| n_frontend_src_components_inventory_BatchShelfSelector_vue
+  n_frontend_src_views_InventoryView_vue -->|"static InventoryView.vue:4"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_views_InventoryView_vue -->|"static InventoryView.vue:7"| n_frontend_src_composables_useInventoryFilter_ts
+  n_frontend_src_views_InventoryView_vue -->|"static InventoryView.vue:8"| n_frontend_src_components_ProductFormModal_vue
+  n_frontend_src_views_InventoryView_vue -->|"static InventoryView.vue:19"| n_frontend_src_components_inventory_InventorySearchBar_vue
+  n_frontend_src_views_StockEntryView_vue -->|"static StockEntryView.vue:318"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_views_StockEntryView_vue -.->|"type-only StockEntryView.vue:323"| n_frontend_src_data_repositories_productRepository_ts
+  linkStyle 5 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 12 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 18 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 25 stroke:#dc2626,stroke-width:2.5px;

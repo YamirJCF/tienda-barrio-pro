@@ -1,0 +1,17 @@
+---
+title: "L2 - Dominio empleados (4 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_EmployeeFormModal_vue["components/EmployeeFormModal.vue - domain_component"]
+  n_frontend_src_data_repositories_employeeRepository_ts["data/repositories/employeeRepository.ts - repository"]
+  n_frontend_src_stores_employees_ts["stores/employees.ts - store"]
+  n_frontend_src_views_EmployeeManagerView_vue["views/EmployeeManagerView.vue - view"]
+  n_frontend_src_components_EmployeeFormModal_vue -->|"static EmployeeFormModal.vue:3"| n_frontend_src_stores_employees_ts
+  n_frontend_src_stores_employees_ts -->|"static employees.ts:4"| n_frontend_src_data_repositories_employeeRepository_ts
+  n_frontend_src_views_EmployeeManagerView_vue -->|"static EmployeeManagerView.vue:4"| n_frontend_src_stores_employees_ts
+  n_frontend_src_views_EmployeeManagerView_vue -->|"static EmployeeManagerView.vue:8"| n_frontend_src_components_EmployeeFormModal_vue

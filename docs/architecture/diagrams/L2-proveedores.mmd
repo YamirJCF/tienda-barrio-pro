@@ -1,0 +1,23 @@
+---
+title: "L2 - Dominio proveedores (6 archivos, aristas intra-dominio de import)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L2A["Solido = import estatico | Punteado = type-only/dynamic"]
+    L2B["Rojo = violacion de capa (F-003/F-004/F-005)"]
+    L2C["Solo aristas entre archivos del dominio (tests excluidos, Muro M8)"]
+  end
+  n_frontend_src_components_suppliers_PayInvoiceModal_vue["components/suppliers/PayInvoiceModal.vue - domain_component"]
+  n_frontend_src_components_suppliers_SupplierDirectoryTab_vue["components/suppliers/SupplierDirectoryTab.vue - domain_component"]
+  n_frontend_src_components_suppliers_SupplierPayablesTab_vue["components/suppliers/SupplierPayablesTab.vue - domain_component"]
+  n_frontend_src_stores_payables_ts["stores/payables.ts - store"]
+  n_frontend_src_stores_suppliers_ts["stores/suppliers.ts - store"]
+  n_frontend_src_views_SuppliersView_vue["views/SuppliersView.vue - view"]
+  n_frontend_src_components_suppliers_PayInvoiceModal_vue -->|"static PayInvoiceModal.vue:212"| n_frontend_src_stores_payables_ts
+  n_frontend_src_components_suppliers_SupplierDirectoryTab_vue -->|"static SupplierDirectoryTab.vue:273"| n_frontend_src_stores_suppliers_ts
+  n_frontend_src_components_suppliers_SupplierPayablesTab_vue -->|"static SupplierPayablesTab.vue:342"| n_frontend_src_stores_payables_ts
+  n_frontend_src_components_suppliers_SupplierPayablesTab_vue -->|"static SupplierPayablesTab.vue:343"| n_frontend_src_stores_suppliers_ts
+  n_frontend_src_components_suppliers_SupplierPayablesTab_vue -->|"static SupplierPayablesTab.vue:346"| n_frontend_src_components_suppliers_PayInvoiceModal_vue
+  n_frontend_src_views_SuppliersView_vue -->|"static SuppliersView.vue:77"| n_frontend_src_stores_suppliers_ts
+  n_frontend_src_views_SuppliersView_vue -->|"static SuppliersView.vue:80"| n_frontend_src_components_suppliers_SupplierDirectoryTab_vue
+  n_frontend_src_views_SuppliersView_vue -->|"static SuppliersView.vue:81"| n_frontend_src_components_suppliers_SupplierPayablesTab_vue

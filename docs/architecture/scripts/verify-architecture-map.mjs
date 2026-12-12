@@ -277,6 +277,508 @@ if (!fs.existsSync(manifestPath)) {
       ? { pass: true, detail: `${mmd.length} .mmd + ${mmd.length} .svg` }
       : { pass: false, detail: `sin svg: ${missingSvg.join(',')}` };
   });
+
+  // Helpers de parseo del formato generado por gen-diagrams.mjs (Fase 5)
+  const asciiV = (s) => String(s)
+    .replace(/·/g, ' - ')
+    .replace(/→/g, '->')
+    .replace(/↔/g, '<->')
+    .replace(/—/g, '-')
+    .replace(/–/g, '-')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/["`<>{}|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const idOfV = (p) => 'n_' + p.replace(/[^a-zA-Z0-9]/g, '_');
+  const isTypeOnlyV = (k) => k === 'type-only' || k === 'type_only';
+  const layerOfV = new Map(nodes.nodes.map((n) => [n.path, n.layer]));
+  const backend = readJson('docs/architecture/backend-inventory.json');
+
+  function parseMmd(file) {
+    const txt = fs.readFileSync(path.join(OUT, 'diagrams', file), 'utf8');
+    const nodeLabels = new Map(); // id -> { label, sub }
+    const arrows = []; // { from, to, dashed, label, sub }
+    let sub = null;
+    let inLeyenda = false;
+    for (const raw of txt.split('\n')) {
+      const line = raw.trim();
+      if (!line) continue;
+      let m = line.match(/^subgraph\s+([A-Za-z0-9_]+)/);
+      if (m) { sub = m[1]; inLeyenda = /leyenda/i.test(m[1]); continue; }
+      if (line === 'end') { sub = null; inLeyenda = false; continue; }
+      if (inLeyenda) continue;
+      m = line.match(/^([A-Za-z0-9_]+)\s*(-->|-\.->)\s*\|"([^"]*)"\|\s*([A-Za-z0-9_]+)$/);
+      if (m) { arrows.push({ from: m[1], to: m[4], dashed: m[2] === '-.->', label: m[3], sub }); continue; }
+      m = line.match(/^([A-Za-z0-9_]+)\s*(-->|-\.->)\s*([A-Za-z0-9_]+)$/);
+      if (m) { arrows.push({ from: m[1], to: m[3], dashed: m[2] === '-.->', label: null, sub }); continue; }
+      m = line.match(/^([A-Za-z0-9_]+)\s*[\[(]\(?"([^"]*)"/);
+      if (m) { nodeLabels.set(m[1], { label: m[2], sub }); continue; }
+    }
+    return { nodeLabels, arrows };
+  }
+  // ── Fase 5: trazabilidad de diagramas (.mmd) contra fuentes JSON ──
+  const cyclesV = readJson('docs/architecture/cycles-by-component.json');
+  const sanV = (s) => String(s).replace(/[^a-zA-Z0-9]/g, '_');
+  const arrowKeyV = (a) => `${a.from}${a.dashed ? '-.->' : '-->'}${a.to}|${a.label ?? ''}`;
+  const EXPECTED_MMD = [
+    'layers.mmd', 'violations.mmd', 'view-reachability.mmd', 'persistence.mmd',
+    'persistence-rpcs.mmd', 'write-paths.mmd', 'cycles.mmd',
+    'L0-context.mmd', 'L1-layers.mmd',
+    'L2-auth.mmd', 'L2-pos.mmd', 'L2-caja.mmd', 'L2-inventario.mmd', 'L2-clientes.mmd',
+    'L2-proveedores.mmd', 'L2-reportes.mmd', 'L2-empleados.mmd', 'L2-offline.mmd',
+    'L2-auditoria.mmd', 'L2-legal.mmd', 'L2-notificaciones.mmd',
+    'L3-dinero.mmd', 'L3-stock.mmd', 'L3-permisos.mmd',
+  ];
+  check('diagrams: conjunto exacto de 24 .mmd', () => {
+    const actual = fs.readdirSync(diagDir).filter((f) => f.endsWith('.mmd'));
+    const missing = EXPECTED_MMD.filter((f) => !actual.includes(f));
+    const extra = actual.filter((f) => !EXPECTED_MMD.includes(f));
+    return missing.length === 0 && extra.length === 0
+      ? { pass: true, detail: `${EXPECTED_MMD.length} .mmd exactos (7 transversales + L0 + L1 + 12 L2 + 3 L3)` }
+      : { pass: false, detail: `faltan=[${missing.join(',')}] extras=[${extra.join(',')}]` };
+  });
+  check('diagrams.md: indice GENERADO por gen-diagrams.mjs', () => {
+    const txt = fs.readFileSync(path.join(OUT, 'diagrams.md'), 'utf8');
+    return txt.includes('GENERADO por') && txt.includes('gen-diagrams.mjs')
+      ? { pass: true, detail: 'marcador GENERADO presente' }
+      : { pass: false, detail: 'falta marcador GENERADO' };
+  });
+  check('persistence-matrix.md: GENERADO + 17 entidades + rutas 2.a-2.d', () => {
+    const txt = fs.readFileSync(path.join(OUT, 'persistence-matrix.md'), 'utf8');
+    const rows = txt.split('\n').filter((l) => /^\| [a-z]/.test(l));
+    const okGen = txt.includes('GENERADO por') && txt.includes('gen-persistence-md.mjs');
+    const okSecs = ['### 2.a ', '### 2.b ', '### 2.c ', '### 2.d '].every((s) => txt.includes(s));
+    return okGen && rows.length === 17 && okSecs
+      ? { pass: true, detail: `${rows.length} entidades, secciones 2.a-2.d` }
+      : { pass: false, detail: `gen=${okGen} filas=${rows.length} secs=${okSecs}` };
+  });
+  // L0-context.mmd
+  {
+    const inv = backend.summary;
+    const rlsOn = backend.tables.filter((t) => t.rls_enabled).length;
+    const idbNames = [...new Set(edges.edges.filter((e) => e.kind === 'indexeddb').map((e) => e.db_name))].sort();
+    const lsCount = edges.edges.filter((e) => e.kind === 'local-storage').length;
+    const rpcCount = edges.edges.filter((e) => e.kind === 'supabase-rpc').length;
+    const fromCount = edges.edges.filter((e) => e.kind === 'supabase-from').length;
+    const { nodeLabels, arrows } = parseMmd('L0-context.mmd');
+    check('L0: 8 nodos del contexto', () => {
+      const exp = ['op', 'spa', 'auth', 'db', 'rpc', 'rt', 'idb', 'ls'];
+      const missing = exp.filter((id) => !nodeLabels.has(id));
+      const extra = [...nodeLabels.keys()].filter((id) => !exp.includes(id));
+      return missing.length === 0 && extra.length === 0
+        ? { pass: true, detail: '8 nodos exactos' }
+        : { pass: false, detail: `faltan=[${missing}] extras=[${extra}]` };
+    });
+    check('L0: conteos embebidos reconcilian con backend-inventory + edges', () => {
+      const db = nodeLabels.get('db')?.label || '';
+      const rpc = nodeLabels.get('rpc')?.label || '';
+      const idb = nodeLabels.get('idb')?.label || '';
+      const ls = nodeLabels.get('ls')?.label || '';
+      const ok = db.includes(`${inv.tables} tablas, RLS ON en ${rlsOn}/${inv.tables}`)
+        && rpc.includes(`${inv.functions_public} funciones publicas, ${inv.frontend_rpcs_invoked} invocadas`)
+        && idb.includes(`${idbNames.length} stores: ${idbNames.join(' + ')}`)
+        && ls.includes(`${lsCount} aristas de acceso runtime`);
+      return ok
+        ? { pass: true, detail: `${inv.tables} tablas (RLS ${rlsOn}), ${inv.functions_public} funcs, ${idbNames.join('+')}, ${lsCount} ls` }
+        : { pass: false, detail: `db="${db}" | rpc="${rpc}" | idb="${idb}" | ls="${ls}"` };
+    });
+    check('L0: 8 aristas con conteos exactos', () => {
+      const exp = new Set([
+        'op-->spa|', 'spa-->auth|',
+        `spa-->rpc|${rpcCount} aristas supabase-rpc`,
+        `spa-->db|${fromCount} aristas supabase-from (.from directo)`,
+        `rpc-->db|${inv.rpc_to_table_edges} aristas rpc-a-tabla`,
+        'spa-.->rt|suscripciones',
+        'spa-.->idb|cache offline + sync queue',
+        'spa-.->ls|sesion/config/fallback',
+      ]);
+      const got = new Set(arrows.map(arrowKeyV));
+      const missing = [...exp].filter((k) => !got.has(k));
+      const extra = [...got].filter((k) => !exp.has(k));
+      return missing.length === 0 && extra.length === 0 && arrows.length === 8
+        ? { pass: true, detail: `8 aristas (rpc=${rpcCount}, from=${fromCount}, rpc-tabla=${inv.rpc_to_table_edges})` }
+        : { pass: false, detail: `faltan=[${missing.join(' ; ')}] extras=[${extra.join(' ; ')}] n=${arrows.length}` };
+    });
+  }
+  // L1-layers.mmd
+  {
+    const L1_GROUPS_V = {
+      UI: ['view', 'domain_component', 'shared_component', 'root_component', 'router'],
+      ESTADO: ['store', 'composable'],
+      DATOS: ['repository', 'serializer', 'data_source', 'data_client', 'sync_queue', 'data_interface'],
+      SERVICIOS: ['service', 'worker'],
+      INFRA: ['utility', 'library', 'type_definition', 'global_styles', 'initialization', 'entry_point'],
+      TEST: ['test'],
+      MIGRACIONES: ['supabase_migration'],
+    };
+    const groupOfLayerV = new Map();
+    for (const [g, ls] of Object.entries(L1_GROUPS_V)) for (const l of ls) groupOfLayerV.set(l, g);
+    const agg = new Map();
+    let total = 0;
+    for (const e of edges.edges) {
+      if (!e.is_internal || !e.resolved) continue;
+      const gA = groupOfLayerV.get(layerOfV.get(e.source));
+      const gB = groupOfLayerV.get(layerOfV.get(e.resolved));
+      if (!gA || !gB) continue;
+      const k = `${gA}>${gB}`;
+      agg.set(k, (agg.get(k) || 0) + 1);
+      total++;
+    }
+    const { nodeLabels, arrows } = parseMmd('L1-layers.mmd');
+    check('L1: 7 grupos de capas como nodos (limite 15)', () => {
+      const exp = Object.keys(L1_GROUPS_V);
+      const missing = exp.filter((g) => !nodeLabels.has(g));
+      const extra = [...nodeLabels.keys()].filter((g) => !exp.includes(g));
+      return missing.length === 0 && extra.length === 0 && nodeLabels.size <= 15
+        ? { pass: true, detail: `${nodeLabels.size} nodos` }
+        : { pass: false, detail: `faltan=[${missing}] extras=[${extra}]` };
+    });
+    check('L1: conteo por par == recalculado y suma == edges.summary.internal', () => {
+      const got = new Map(arrows.map((a) => [`${a.from}>${a.to}`, Number(a.label)]));
+      const mism = [...agg.entries()].filter(([k, c]) => got.get(k) !== c);
+      const gotSum = [...got.values()].reduce((x, y) => x + (Number.isFinite(y) ? y : 0), 0);
+      const setOk = got.size === agg.size && [...agg.keys()].every((k) => got.has(k));
+      return total === edges.summary.internal && mism.length === 0 && setOk && gotSum === edges.summary.internal
+        ? { pass: true, detail: `${agg.size} pares, suma=${total} = internal` }
+        : { pass: false, detail: `total=${total}/${edges.summary.internal} mism=${mism.length} setOk=${setOk} gotSum=${gotSum}` };
+    });
+    check('L1: todas las flechas solidas con etiqueta entera', () => {
+      const bad = arrows.filter((a) => a.dashed || !/^\d+$/.test(a.label || ''));
+      return bad.length === 0
+        ? { pass: true, detail: `${arrows.length} flechas solidas con conteo entero` }
+        : { pass: false, detail: `${bad.length} anomalas: ${bad.slice(0, 3).map(arrowKeyV).join(' ; ')}` };
+    });
+  }
+  // L2-<dominio>.mmd ×12
+  {
+    const L2_DOMAINS_V = ['auth', 'pos', 'caja', 'inventario', 'clientes', 'proveedores', 'reportes', 'empleados', 'offline', 'auditoria', 'legal', 'notificaciones'];
+    const fails = [];
+    let totalNodes = 0;
+    let totalArrows = 0;
+    for (const dom of L2_DOMAINS_V) {
+      const files = nodes.nodes.filter((n) => n.domain === dom && n.layer !== 'test').map((n) => n.path).sort();
+      if (files.length > 25) { fails.push(`${dom}: ${files.length} nodos > 25 (M8)`); continue; }
+      const domSet = new Set(files);
+      const { nodeLabels, arrows } = parseMmd(`L2-${dom}.mmd`);
+      totalNodes += files.length;
+      totalArrows += arrows.length;
+      const expNodes = new Set(files.map(idOfV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      if (missingN.length || extraN.length) fails.push(`${dom}: nodos faltan=${missingN.length} extras=${extraN.length}`);
+      const intra = edges.edges.filter((e) => e.is_internal && e.resolved && domSet.has(e.source) && domSet.has(e.resolved));
+      const expA = new Set(intra.map((e) => `${idOfV(e.source)}${e.kind === 'static' ? '-->' : '-.->'}${idOfV(e.resolved)}|${asciiV(e.kind)} ${asciiV(e.evidence.split('/').pop())}`));
+      const gotA = new Set(arrows.map(arrowKeyV));
+      if (gotA.size !== expA.size || arrows.length !== intra.length || ![...expA].every((k) => gotA.has(k))) {
+        fails.push(`${dom}: aristas exp=${expA.size}/${intra.length} got=${gotA.size}/${arrows.length}`);
+      }
+    }
+    check('L2: 12 dominios con nodos y aristas intra-dominio exactos (M8)', () => fails.length === 0
+      ? { pass: true, detail: `12 dominios, ${totalNodes} nodos, ${totalArrows} aristas` }
+      : { pass: false, detail: fails.join(' | ') });
+  }
+  // L3-<flujo>.mmd ×3
+  {
+    const L3_FLOWS_V = {
+      dinero: ['sales', 'cash_sessions', 'cash_movements'],
+      stock: ['products', 'inventory_batches', 'inventory_movements'],
+      permisos: ['employees', 'admin_profiles', 'daily_passes'],
+    };
+    const tableInfoV = new Map(backend.tables.map((t) => [t.name, t]));
+    const fails = [];
+    let totFeRpc = 0;
+    let totRpcTabla = 0;
+    for (const [flow, entNames] of Object.entries(L3_FLOWS_V)) {
+      const rpcSet = new Set();
+      for (const entName of entNames) {
+        const ent = writePath.entities.find((e) => e.entity === entName);
+        if (!ent) { fails.push(`${flow}: entidad ${entName} ausente en write-path-matrix`); continue; }
+        for (const r of ent.rpc_directa || []) if (r.operation === 'write' && r.rpc) rpcSet.add(r.rpc);
+      }
+      const rpcs = [...rpcSet].sort();
+      const feEdges = edges.edges.filter((e) => e.kind === 'supabase-rpc' && rpcSet.has(e.to) && !e.is_test);
+      const rpcTableEdges = backend.rpc_to_table.filter((r) => rpcSet.has(r.rpc));
+      const tables = [...new Set(rpcTableEdges.map((r) => r.table))].sort();
+      const { nodeLabels, arrows } = parseMmd(`L3-${flow}.mmd`);
+      totFeRpc += feEdges.length;
+      for (const rpc of rpcs) if (!nodeLabels.has(`r_${sanV(rpc)}`)) fails.push(`${flow}: RPC ${rpc} sin nodo`);
+      for (const t of tables) {
+        const info = tableInfoV.get(t);
+        if (!info) { fails.push(`${flow}: tabla ${t} ausente en backend-inventory`); continue; }
+        const lbl = nodeLabels.get(`t_${sanV(t)}`)?.label || '';
+        const expLbl = `${asciiV(t)} - ${info.rls_enabled ? 'RLS ON' : 'RLS OFF'}, ${info.policy_count} politicas`;
+        if (lbl !== expLbl) fails.push(`${flow}: etiqueta ${t}="${lbl}" esperada="${expLbl}"`);
+      }
+      const expFe = new Set(feEdges.map((e) => `${idOfV(e.source)}-.->r_${sanV(e.to)}|${asciiV(e.evidence.split('/').pop())}`));
+      const gotFe = arrows.filter((a) => a.to.startsWith('r_'));
+      const gotFeKeys = new Set(gotFe.map(arrowKeyV));
+      if (gotFe.some((a) => !a.dashed)) fails.push(`${flow}: arista FE-RPC no punteada`);
+      if (gotFeKeys.size !== expFe.size || gotFe.length !== feEdges.length || ![...expFe].every((k) => gotFeKeys.has(k))) {
+        fails.push(`${flow}: FE-RPC exp=${expFe.size}/${feEdges.length} got=${gotFeKeys.size}/${gotFe.length}`);
+      }
+      const byPair = new Map();
+      for (const r of rpcTableEdges) {
+        const k = `${r.rpc}|${r.table}`;
+        if (!byPair.has(k)) byPair.set(k, new Set());
+        byPair.get(k).add(r.operation);
+      }
+      const expRt = new Set([...byPair.entries()].sort().map(([k, ops]) => {
+        const [rpc, t] = k.split('|');
+        return `r_${sanV(rpc)}${ops.has('write') ? '-->' : '-.->'}t_${sanV(t)}|${[...ops].sort().join('+')}`;
+      }));
+      const gotRt = arrows.filter((a) => a.from.startsWith('r_'));
+      const gotRtKeys = new Set(gotRt.map(arrowKeyV));
+      if (gotRtKeys.size !== expRt.size || gotRt.length !== byPair.size || ![...expRt].every((k) => gotRtKeys.has(k))) {
+        fails.push(`${flow}: RPC-tabla exp=${expRt.size}/${byPair.size} got=${gotRtKeys.size}/${gotRt.length}`);
+      }
+      totRpcTabla += byPair.size;
+    }
+    check('L3: 3 flujos FE->RPC->tabla con estado RLS exacto', () => fails.length === 0
+      ? { pass: true, detail: `dinero/stock/permisos, ${totFeRpc} FE-RPC, ${totRpcTabla} RPC-tabla` }
+      : { pass: false, detail: fails.join(' | ') });
+  }
+  // Transversales: violationOf (espejo de gen-diagrams.mjs) + layers + violations
+  {
+    const BYPASS_SRC = new Set(['view', 'domain_component', 'shared_component', 'root_component', 'composable', 'utility']);
+    const DATA_UP = new Set(['repository', 'sync_queue']);
+    const UPPER = new Set(['store', 'composable']);
+    const F005_ALLOWED_SRC = new Set(['repository', 'sync_queue', 'service', 'test', 'supabase_migration', 'data_client']);
+    const violationOfV = (e) => {
+      if (!e.is_internal || !e.resolved) return null;
+      const sl = layerOfV.get(e.source);
+      const tl = layerOfV.get(e.resolved);
+      if (!sl || !tl) return null;
+      if (sl === 'test' || tl === 'test' || sl === 'supabase_migration' || tl === 'supabase_migration') return null;
+      if (e.kind === 'dynamic') return null;
+      if (DATA_UP.has(sl) && UPPER.has(tl)) return 'reverse';
+      if (BYPASS_SRC.has(sl) && tl === 'repository') return 'bypass';
+      if ((tl === 'data_client' || tl === 'library') && !F005_ALLOWED_SRC.has(sl)) {
+        if (sl === 'library' && tl === 'data_client') return 'client_bridge';
+        return 'client';
+      }
+      return null;
+    };
+    // layers.mmd
+    {
+      const agg = new Map();
+      for (const e of edges.edges) {
+        if (e.kind === 'dynamic' || !e.is_internal || !e.resolved) continue;
+        const sl = layerOfV.get(e.source);
+        const tl = layerOfV.get(e.resolved);
+        if (!sl || !tl || sl === 'test' || tl === 'test') continue;
+        const kindNorm = isTypeOnlyV(e.kind) ? 'type-only' : 'static';
+        const k = `${sl}>${tl}|${kindNorm}`;
+        if (!agg.has(k)) agg.set(k, { count: 0, viol: new Set() });
+        const a = agg.get(k);
+        a.count++;
+        const v = violationOfV(e);
+        if (v) a.viol.add(v);
+      }
+      const expA = new Set([...agg.entries()].sort().map(([k, a]) => {
+        const [pair, kind] = k.split('|');
+        const [sl, tl] = pair.split('>');
+        const tags = [];
+        if (a.viol.has('reverse')) tags.push('F-003 REVERSE');
+        if (a.viol.has('bypass')) tags.push('F-004 BYPASS');
+        if (a.viol.has('client')) tags.push('F-005 CLIENTE');
+        if (a.viol.has('client_bridge')) tags.push('F-005 PUENTE');
+        if (kind === 'type-only') tags.push('type-only');
+        const label = tags.length ? `${a.count} ${tags.join(' + ')}` : `${a.count}`;
+        return `${sl}${kind === 'type-only' ? '-.->' : '-->'}${tl}|${label}`;
+      }));
+      const { arrows } = parseMmd('layers.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      check('layers.mmd: pares por capa con conteo y tags de violacion exactos', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === agg.size
+          ? { pass: true, detail: `${agg.size} flechas por par de capas y tipo` }
+          : { pass: false, detail: `faltan=${missing.length} extras=${extra.length} n=${arrows.length}/${agg.size}` };
+      });
+    }
+    // violations.mmd
+    {
+      const viol = edges.edges.filter((e) => violationOfV(e));
+      const expA = new Set(viol.map((e) => {
+        const v = violationOfV(e);
+        const tag = v === 'reverse' ? 'F003 reverse' : v === 'bypass' ? 'F004 bypass' : 'F005 cliente';
+        const t = isTypeOnlyV(e.kind);
+        return `${idOfV(e.source)}${t ? '-.->' : '-->'}${idOfV(e.resolved)}|${tag} - ${t ? 'type-only' : 'static'} - ${asciiV(e.evidence.split('/').pop())}`;
+      }));
+      const used = new Set();
+      for (const e of viol) { used.add(e.source); used.add(e.resolved); }
+      const expNodes = new Set([...used].map(idOfV));
+      const { nodeLabels, arrows } = parseMmd('violations.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('violations.mmd: aristas F-003/F-004/F-005 exactas', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === viol.length
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${viol.length} aristas de violacion, ${expNodes.size} nodos` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${viol.length} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+  }
+  // view-reachability.mmd + persistence.mmd + persistence-rpcs.mmd
+  {
+    // view-reachability.mmd
+    {
+      const views = nodes.nodes.filter((n) => n.layer === 'view').map((n) => n.path).sort();
+      const viewSet = new Set(views);
+      const incoming = edges.edges.filter(
+        (e) => e.is_internal && e.resolved && viewSet.has(e.resolved) && !e.source.includes('__tests__') && !e.source.includes('.test.')
+      );
+      const nodeIdV = (p) => (viewSet.has(p) ? 'v_' : 'r_') + sanV(p);
+      const expA = new Set(incoming.map((e) => {
+        const ev = asciiV(e.evidence.split('/').pop());
+        const dashed = e.kind === 'dynamic' || isTypeOnlyV(e.kind);
+        const kindLbl = e.kind === 'dynamic' ? 'dynamic' : isTypeOnlyV(e.kind) ? 'type-only' : 'static';
+        return `${nodeIdV(e.source)}${dashed ? '-.->' : '-->'}${nodeIdV(e.resolved)}|${kindLbl} - ${ev}`;
+      }));
+      const srcs = [...new Set(incoming.map((e) => e.source))].filter((s) => !viewSet.has(s));
+      const expNodes = new Set([...srcs.map(nodeIdV), ...views.map(nodeIdV)]);
+      const { nodeLabels, arrows } = parseMmd('view-reachability.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('view-reachability.mmd: aristas entrantes a vistas exactas (F-017)', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === incoming.length
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${views.length} vistas, ${incoming.length} aristas entrantes` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${incoming.length} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+    // persistence.mmd
+    {
+      const tableKinds = new Set(['table_ref', 'table_const', 'adapter_binding']);
+      const trefs = persist.references.filter((r) => tableKinds.has(r.kind) && !r.is_test);
+      const edgeAgg = new Map();
+      for (const r of trefs) {
+        const k = `${r.file}|${r.target}`;
+        edgeAgg.set(k, (edgeAgg.get(k) || 0) + 1);
+      }
+      const expA = new Set([...edgeAgg.entries()].sort().map(([k, cnt]) => {
+        const [f, t] = k.split('|');
+        return `f_${sanV(f)}-->t_${sanV(t)}|x${cnt}`;
+      }));
+      const expNodes = new Set([
+        ...[...new Set(trefs.map((r) => r.file))].map((f) => `f_${sanV(f)}`),
+        ...[...new Set(trefs.map((r) => r.target))].map((t) => `t_${sanV(t)}`),
+      ]);
+      const { nodeLabels, arrows } = parseMmd('persistence.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('persistence.mmd: aristas frontend-tabla deduplicadas con conteo', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === edgeAgg.size
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${edgeAgg.size} aristas dedup de ${trefs.length} refs` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${edgeAgg.size} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+    // persistence-rpcs.mmd
+    {
+      const rpcKinds = new Set(['rpc_ref', 'rpc_ref_dynamic', 'rpc_call_dynamic']);
+      const rrefs = persist.references.filter((r) => rpcKinds.has(r.kind) && !r.is_test);
+      const edgeAgg = new Map();
+      for (const r of rrefs) {
+        const k = `${r.file}|${r.target}`;
+        edgeAgg.set(k, (edgeAgg.get(k) || 0) + 1);
+      }
+      const expA = new Set([...edgeAgg.entries()].sort().map(([k, cnt]) => {
+        const [f, r] = k.split('|');
+        return `f_${sanV(f)}-->r_${sanV(r)}|x${cnt}`;
+      }));
+      const expNodes = new Set([
+        ...[...new Set(rrefs.map((r) => r.file))].map((f) => `f_${sanV(f)}`),
+        ...[...new Set(rrefs.map((r) => r.target))].map((r) => `r_${sanV(r)}`),
+      ]);
+      const { nodeLabels, arrows } = parseMmd('persistence-rpcs.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('persistence-rpcs.mmd: invocaciones RPC deduplicadas con conteo', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === edgeAgg.size
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${edgeAgg.size} aristas dedup de ${rrefs.length} refs` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${edgeAgg.size} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+  }
+  // write-paths.mmd + cycles.mmd
+  {
+    // write-paths.mmd
+    {
+      const expA = new Set();
+      const expNodes = new Set(['RPC', 'ADP', 'FRM', 'OFF', 'LOC']);
+      let nArrows = 0;
+      for (const ent of writePath.entities) {
+        const eid = 'e_' + sanV(ent.entity);
+        expNodes.add(eid);
+        const rw = (ent.rpc_directa || []).filter((r) => r.operation === 'write').length;
+        const aw = (ent.crud_adapter || []).filter((r) => r.operation === 'write').length;
+        const fw = (ent.from_directo || []).filter((r) => r.operation === 'write').length;
+        if (rw) { expA.add(`RPC-->${eid}|x${rw}`); nArrows++; }
+        if (aw) { expA.add(`ADP-->${eid}|x${aw}`); nArrows++; }
+        if (fw) { expA.add(`FRM-->${eid}|x${fw}`); nArrows++; }
+        if (ent.offline_sync) { expA.add(`OFF-->${eid}|CREATE_SALE`); nArrows++; }
+        if (ent.escritura_solo_local?.disponible) { expA.add(`LOC-->${eid}|alcanzable`); nArrows++; }
+      }
+      const { nodeLabels, arrows } = parseMmd('write-paths.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('write-paths.mmd: caminos de escritura por entidad exactos', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === nArrows
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${writePath.entities.length} entidades, ${nArrows} aristas` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${nArrows} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+    // cycles.mmd
+    {
+      const expA = new Set();
+      const expNodes = new Set();
+      for (const comp of cyclesV.components) {
+        const compSet = new Set(comp.node_list);
+        for (const n of comp.node_list) expNodes.add(idOfV(n));
+        const seen = new Set();
+        for (const e of edges.edges) {
+          if (e.kind === 'dynamic' || !e.is_internal || !e.resolved) continue;
+          if (!compSet.has(e.source) || !compSet.has(e.resolved)) continue;
+          const t = isTypeOnlyV(e.kind);
+          const key = `${e.source}|${e.resolved}|${t ? 't' : 's'}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          expA.add(`${idOfV(e.source)}${t ? '-.->' : '-->'}${idOfV(e.resolved)}|`);
+        }
+      }
+      const { nodeLabels, arrows } = parseMmd('cycles.mmd');
+      const gotA = new Set(arrows.map(arrowKeyV));
+      const missingN = [...expNodes].filter((id) => !nodeLabels.has(id));
+      const extraN = [...nodeLabels.keys()].filter((id) => !expNodes.has(id));
+      check('cycles.mmd: aristas de los SCCs no triviales exactas', () => {
+        const missing = [...expA].filter((k) => !gotA.has(k));
+        const extra = [...gotA].filter((k) => !expA.has(k));
+        return missing.length === 0 && extra.length === 0 && arrows.length === expA.size
+          && missingN.length === 0 && extraN.length === 0
+          ? { pass: true, detail: `${cyclesV.components.length} SCCs, ${expNodes.size} nodos, ${expA.size} aristas` }
+          : { pass: false, detail: `faltanA=${missing.length} extrasA=${extra.length} n=${arrows.length}/${expA.size} nodos faltan=${missingN.length} extras=${extraN.length}` };
+      });
+    }
+  }
 }
 
 // ── Informe ──

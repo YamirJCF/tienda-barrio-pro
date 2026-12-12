@@ -1,0 +1,64 @@
+---
+title: "L3 - Flujo permisos (frontend -> RPC -> tabla -> RLS; entidades: employees, admin_profiles, daily_passes)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L3A["Punteado FE-RPC = llamada runtime supabase.rpc()"]
+    L3B["Solido RPC-tabla = escritura | Punteado = solo lectura"]
+    L3C["Etiqueta de tabla = estado RLS (ON/OFF + n politicas, backend-inventory.json)"]
+  end
+  subgraph FE["Frontend"]
+    n_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts - repository"]
+    n_frontend_src_data_repositories_employeeRepository_ts["data/repositories/employeeRepository.ts - repository"]
+  end
+  subgraph RPCS["RPC"]
+    r_actualizar_pin_empleado["actualizar_pin_empleado"]
+    r_crear_empleado["crear_empleado"]
+    r_request_employee_access["request_employee_access"]
+    r_rpc_actualizar_permisos_empleado["rpc_actualizar_permisos_empleado"]
+    r_rpc_gestionar_dispositivo["rpc_gestionar_dispositivo"]
+    r_solicitar_pase_diario["solicitar_pase_diario"]
+    r_toggle_empleado_activo["toggle_empleado_activo"]
+  end
+  subgraph TABLAS["Tablas + RLS"]
+    t_admin_profiles[("admin_profiles - RLS ON, 2 politicas")]
+    t_audit_logs[("audit_logs - RLS ON, 1 politicas")]
+    t_audit_seguridad[("audit_seguridad - RLS ON, 1 politicas")]
+    t_cash_sessions[("cash_sessions - RLS ON, 3 politicas")]
+    t_daily_passes[("daily_passes - RLS ON, 3 politicas")]
+    t_employees[("employees - RLS ON, 3 politicas")]
+    t_notifications[("notifications - RLS ON, 4 politicas")]
+    t_stores[("stores - RLS ON, 2 politicas")]
+  end
+  n_frontend_src_data_repositories_authRepository_ts -.->|"authRepository.ts:457"| r_request_employee_access
+  n_frontend_src_data_repositories_authRepository_ts -.->|"authRepository.ts:568"| r_rpc_gestionar_dispositivo
+  n_frontend_src_data_repositories_authRepository_ts -.->|"authRepository.ts:611"| r_solicitar_pase_diario
+  n_frontend_src_data_repositories_employeeRepository_ts -.->|"employeeRepository.ts:227"| r_actualizar_pin_empleado
+  n_frontend_src_data_repositories_employeeRepository_ts -.->|"employeeRepository.ts:180"| r_crear_empleado
+  n_frontend_src_data_repositories_employeeRepository_ts -.->|"employeeRepository.ts:143"| r_rpc_actualizar_permisos_empleado
+  n_frontend_src_data_repositories_employeeRepository_ts -.->|"employeeRepository.ts:257"| r_toggle_empleado_activo
+  r_actualizar_pin_empleado -->|"write"| t_audit_logs
+  r_actualizar_pin_empleado -->|"read+write"| t_employees
+  r_crear_empleado -.->|"read"| t_admin_profiles
+  r_crear_empleado -->|"write"| t_audit_logs
+  r_crear_empleado -->|"read+write"| t_employees
+  r_request_employee_access -.->|"read"| t_cash_sessions
+  r_request_employee_access -->|"read+write"| t_daily_passes
+  r_request_employee_access -.->|"read"| t_employees
+  r_request_employee_access -->|"write"| t_notifications
+  r_request_employee_access -.->|"read"| t_stores
+  r_rpc_actualizar_permisos_empleado -->|"write"| t_audit_logs
+  r_rpc_actualizar_permisos_empleado -->|"read+write"| t_employees
+  r_rpc_gestionar_dispositivo -->|"write"| t_audit_logs
+  r_rpc_gestionar_dispositivo -->|"write"| t_audit_seguridad
+  r_rpc_gestionar_dispositivo -.->|"read"| t_cash_sessions
+  r_rpc_gestionar_dispositivo -->|"read+write"| t_daily_passes
+  r_rpc_gestionar_dispositivo -.->|"read"| t_employees
+  r_solicitar_pase_diario -.->|"read"| t_cash_sessions
+  r_solicitar_pase_diario -->|"read+write"| t_daily_passes
+  r_solicitar_pase_diario -.->|"read"| t_employees
+  r_solicitar_pase_diario -->|"write"| t_notifications
+  r_toggle_empleado_activo -.->|"read"| t_admin_profiles
+  r_toggle_empleado_activo -->|"write"| t_audit_logs
+  r_toggle_empleado_activo -->|"write"| t_daily_passes
+  r_toggle_empleado_activo -->|"read+write"| t_employees

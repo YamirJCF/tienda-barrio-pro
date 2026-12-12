@@ -1,0 +1,89 @@
+---
+title: "L3 - Flujo stock (frontend -> RPC -> tabla -> RLS; entidades: products, inventory_batches, inventory_movements)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    L3A["Punteado FE-RPC = llamada runtime supabase.rpc()"]
+    L3B["Solido RPC-tabla = escritura | Punteado = solo lectura"]
+    L3C["Etiqueta de tabla = estado RLS (ON/OFF + n politicas, backend-inventory.json)"]
+  end
+  subgraph FE["Frontend"]
+    n_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts - repository"]
+    n_frontend_src_stores_batches_ts["stores/batches.ts - store"]
+  end
+  subgraph RPCS["RPC"]
+    r_rpc_actualizar_precio_lote["rpc_actualizar_precio_lote"]
+    r_rpc_actualizar_producto_catalogo["rpc_actualizar_producto_catalogo"]
+    r_rpc_aplicar_inventariado_fisico["rpc_aplicar_inventariado_fisico"]
+    r_rpc_registrar_contra_movimiento["rpc_registrar_contra_movimiento"]
+    r_rpc_registrar_entrada["rpc_registrar_entrada"]
+    r_rpc_registrar_entrada_masiva["rpc_registrar_entrada_masiva"]
+    r_rpc_registrar_movimiento_inventario["rpc_registrar_movimiento_inventario"]
+    r_rpc_registrar_salida_logistica["rpc_registrar_salida_logistica"]
+    r_rpc_soft_delete_product["rpc_soft_delete_product"]
+  end
+  subgraph TABLAS["Tablas + RLS"]
+    t_audit_logs[("audit_logs - RLS ON, 1 politicas")]
+    t_audit_precios[("audit_precios - RLS ON, 1 politicas")]
+    t_cash_sessions[("cash_sessions - RLS ON, 3 politicas")]
+    t_employees[("employees - RLS ON, 3 politicas")]
+    t_inventory_batches[("inventory_batches - RLS ON, 1 politicas")]
+    t_inventory_movement_batches[("inventory_movement_batches - RLS ON, 1 politicas")]
+    t_inventory_movements[("inventory_movements - RLS ON, 1 politicas")]
+    t_notifications[("notifications - RLS ON, 4 politicas")]
+    t_product_price_history[("product_price_history - RLS ON, 2 politicas")]
+    t_products[("products - RLS ON, 4 politicas")]
+    t_suppliers[("suppliers - RLS ON, 2 politicas")]
+  end
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:1057"| r_rpc_actualizar_precio_lote
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:1101"| r_rpc_actualizar_producto_catalogo
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:969"| r_rpc_aplicar_inventariado_fisico
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:1015"| r_rpc_registrar_contra_movimiento
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:778"| r_rpc_registrar_entrada
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:874"| r_rpc_registrar_entrada_masiva
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:733"| r_rpc_registrar_movimiento_inventario
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:815"| r_rpc_registrar_salida_logistica
+  n_frontend_src_data_repositories_productRepository_ts -.->|"productRepository.ts:480"| r_rpc_soft_delete_product
+  n_frontend_src_stores_batches_ts -.->|"batches.ts:135"| r_rpc_actualizar_precio_lote
+  r_rpc_actualizar_precio_lote -->|"write"| t_audit_logs
+  r_rpc_actualizar_precio_lote -.->|"read"| t_employees
+  r_rpc_actualizar_precio_lote -->|"read+write"| t_inventory_batches
+  r_rpc_actualizar_precio_lote -.->|"read"| t_products
+  r_rpc_actualizar_producto_catalogo -.->|"read"| t_audit_precios
+  r_rpc_actualizar_producto_catalogo -.->|"read"| t_employees
+  r_rpc_actualizar_producto_catalogo -->|"read+write"| t_products
+  r_rpc_aplicar_inventariado_fisico -.->|"read"| t_cash_sessions
+  r_rpc_aplicar_inventariado_fisico -.->|"read"| t_employees
+  r_rpc_aplicar_inventariado_fisico -->|"read+write"| t_inventory_batches
+  r_rpc_aplicar_inventariado_fisico -->|"write"| t_inventory_movement_batches
+  r_rpc_aplicar_inventariado_fisico -->|"write"| t_inventory_movements
+  r_rpc_aplicar_inventariado_fisico -->|"write"| t_notifications
+  r_rpc_aplicar_inventariado_fisico -.->|"read"| t_products
+  r_rpc_registrar_contra_movimiento -.->|"read"| t_employees
+  r_rpc_registrar_contra_movimiento -->|"read+write"| t_inventory_movements
+  r_rpc_registrar_contra_movimiento -->|"write"| t_notifications
+  r_rpc_registrar_contra_movimiento -.->|"read"| t_products
+  r_rpc_registrar_entrada_masiva -.->|"read"| t_employees
+  r_rpc_registrar_entrada_masiva -->|"write"| t_inventory_batches
+  r_rpc_registrar_entrada_masiva -->|"write"| t_inventory_movements
+  r_rpc_registrar_entrada_masiva -->|"write"| t_product_price_history
+  r_rpc_registrar_entrada_masiva -->|"read+write"| t_products
+  r_rpc_registrar_entrada_masiva -.->|"read"| t_suppliers
+  r_rpc_registrar_entrada -.->|"read"| t_employees
+  r_rpc_registrar_entrada -->|"write"| t_inventory_movements
+  r_rpc_registrar_entrada -->|"write"| t_product_price_history
+  r_rpc_registrar_entrada -->|"read+write"| t_products
+  r_rpc_registrar_entrada -.->|"read"| t_suppliers
+  r_rpc_registrar_movimiento_inventario -.->|"read"| t_employees
+  r_rpc_registrar_movimiento_inventario -->|"write"| t_inventory_movements
+  r_rpc_registrar_movimiento_inventario -.->|"read"| t_products
+  r_rpc_registrar_salida_logistica -.->|"read"| t_employees
+  r_rpc_registrar_salida_logistica -->|"read+write"| t_inventory_batches
+  r_rpc_registrar_salida_logistica -->|"write"| t_inventory_movement_batches
+  r_rpc_registrar_salida_logistica -->|"read+write"| t_inventory_movements
+  r_rpc_registrar_salida_logistica -->|"write"| t_notifications
+  r_rpc_registrar_salida_logistica -.->|"read"| t_products
+  r_rpc_registrar_salida_logistica -.->|"read"| t_suppliers
+  r_rpc_soft_delete_product -->|"write"| t_audit_logs
+  r_rpc_soft_delete_product -.->|"read"| t_employees
+  r_rpc_soft_delete_product -->|"read+write"| t_products

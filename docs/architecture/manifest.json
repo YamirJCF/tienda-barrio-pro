@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-12T13:49:09-05:00",
-  "base_commit": "d4b5747",
+  "generated_at": "2026-12-12T14:31:13-05:00",
+  "base_commit": "4135b85",
   "origin_master_sha": "ec2a78159460e94186ae6d04e9dc043901f12ec8",
   "branch": "architecture-map",
   "tools": {
@@ -57,7 +57,16 @@
     "findings_f005_points": 23,
     "findings_production_orphans": 1,
     "findings_production_unreachable": 1,
-    "findings_reconciliation": "OK"
+    "findings_reconciliation": "OK",
+    "diagrams_mmd_total": 24,
+    "diagrams_svg_total": 24,
+    "diagrams_by_level": {
+      "transversal": 7,
+      "L0": 1,
+      "L1": 1,
+      "L2": 12,
+      "L3": 3
+    }
   },
   "artifacts": {
     "docs/architecture/.gitattributes": {
@@ -87,8 +96,178 @@
     },
     "docs/architecture/diagrams.md": {
       "role": "artifact",
-      "sha256": "b1d0c1e30083d1c7d279c06ecfb812c3c6e15d2fd188fddb62282b4f4cda6f4f",
-      "bytes": 10801
+      "sha256": "ab8720a290edd2543fac305b70da5807c7f4dc82f17da9abbd36d6d26e45469e",
+      "bytes": 4945
+    },
+    "docs/architecture/diagrams/L0-context.mmd": {
+      "role": "artifact",
+      "sha256": "7f258520faa7dd3241d41fb23b9b05fefddb19a76b5c5582b84069e3588cd3c1",
+      "bytes": 1064
+    },
+    "docs/architecture/diagrams/L0-context.svg": {
+      "role": "artifact",
+      "sha256": "c7b3556a0676a23d9bc3a52b5aa33b614f0a17fe87ca0d2146fed341b7558754",
+      "bytes": 212042
+    },
+    "docs/architecture/diagrams/L1-layers.mmd": {
+      "role": "artifact",
+      "sha256": "9c4de0b24ae478f8ead0094ce7fe2c2ce82275b81c48e4801c275ba28f81f037",
+      "bytes": 1158
+    },
+    "docs/architecture/diagrams/L1-layers.svg": {
+      "role": "artifact",
+      "sha256": "20b33cb22beb327087c30413acaccac346f0b2e5499a7f37daa83dae0ffa4fee",
+      "bytes": 236814
+    },
+    "docs/architecture/diagrams/L2-auditoria.mmd": {
+      "role": "artifact",
+      "sha256": "8771082408eb798aafa0780777141c7ace18a8a473b1f0bd8e3471f9d7a078d3",
+      "bytes": 805
+    },
+    "docs/architecture/diagrams/L2-auditoria.svg": {
+      "role": "artifact",
+      "sha256": "6306051514f420f93e473351ea415d4740342c6c237ac8615480a42322db49cf",
+      "bytes": 200671
+    },
+    "docs/architecture/diagrams/L2-auth.mmd": {
+      "role": "artifact",
+      "sha256": "27ab5ed920285cc536f36d3b36352a1595b462073d5e96fd1c19310f7ea8b1a8",
+      "bytes": 6979
+    },
+    "docs/architecture/diagrams/L2-auth.svg": {
+      "role": "artifact",
+      "sha256": "e551f974912b7a00e53c887ec0482d3806bf561a3c0e93ab45f28a75e7cafabb",
+      "bytes": 273400
+    },
+    "docs/architecture/diagrams/L2-caja.mmd": {
+      "role": "artifact",
+      "sha256": "a227b82c2e10efea835b7e84078d25adb80013aaaee40a4b134e79c7b28cabc7",
+      "bytes": 2350
+    },
+    "docs/architecture/diagrams/L2-caja.svg": {
+      "role": "artifact",
+      "sha256": "d276583f2b06cb36f8ef167659586f8fac92f469a65f71bd5e7aeefa54bc26ad",
+      "bytes": 216673
+    },
+    "docs/architecture/diagrams/L2-clientes.mmd": {
+      "role": "artifact",
+      "sha256": "7140aed912fec97f1db4f14bc2a498868187977250eb818382bec4da56db142b",
+      "bytes": 2069
+    },
+    "docs/architecture/diagrams/L2-clientes.svg": {
+      "role": "artifact",
+      "sha256": "aa218bbaf71640341dc75f61f60f4b0f4cce0208a25c0d3a70ba64c416a91abd",
+      "bytes": 217199
+    },
+    "docs/architecture/diagrams/L2-empleados.mmd": {
+      "role": "artifact",
+      "sha256": "9b319ac62d0d2225f9943cdb6b6a0434700ea03339e743abcc5140c755a0c235",
+      "bytes": 1210
+    },
+    "docs/architecture/diagrams/L2-empleados.svg": {
+      "role": "artifact",
+      "sha256": "3eeb3d2c9bb14ad161021780ba9b4e23d2e8c537cfc5dc69b94b7ca139825d6b",
+      "bytes": 205375
+    },
+    "docs/architecture/diagrams/L2-inventario.mmd": {
+      "role": "artifact",
+      "sha256": "e75a295f85665e849085f62da639a2e7e71042efa3d481c9831b934bacb45bfc",
+      "bytes": 5432
+    },
+    "docs/architecture/diagrams/L2-inventario.svg": {
+      "role": "artifact",
+      "sha256": "c4251f2bc134c78029292f4c1d5d8ebdffb5cafefc79bd372f59e92d0030c8b1",
+      "bytes": 255208
+    },
+    "docs/architecture/diagrams/L2-legal.mmd": {
+      "role": "artifact",
+      "sha256": "0f026059b607750e004dfa753818923a97318ec0bc48cde27a2eadc574cdad12",
+      "bytes": 1318
+    },
+    "docs/architecture/diagrams/L2-legal.svg": {
+      "role": "artifact",
+      "sha256": "892a18a3a4d752b62694923ded9446bcc83809fbc12e301bcafd38eabd8ec5fe",
+      "bytes": 204597
+    },
+    "docs/architecture/diagrams/L2-notificaciones.mmd": {
+      "role": "artifact",
+      "sha256": "ceb2600865559bcf9f0c8745168399afac2037057ce2a96dabd66c89466de269",
+      "bytes": 1409
+    },
+    "docs/architecture/diagrams/L2-notificaciones.svg": {
+      "role": "artifact",
+      "sha256": "44e52c73e3636d5a6fc11fd62a3ca611581128d1ae52a7cbea52a1e5fbb0d9fc",
+      "bytes": 206340
+    },
+    "docs/architecture/diagrams/L2-offline.mmd": {
+      "role": "artifact",
+      "sha256": "42ff6cffcc854f2ce8141dc8f9559b68b26409331acceb8446923adff824cbae",
+      "bytes": 1468
+    },
+    "docs/architecture/diagrams/L2-offline.svg": {
+      "role": "artifact",
+      "sha256": "783efae4649d1da90be54dcceaba9808d0c666b8994108e4ffd535b1c1a9b4d6",
+      "bytes": 206541
+    },
+    "docs/architecture/diagrams/L2-pos.mmd": {
+      "role": "artifact",
+      "sha256": "ab0db9332e043dd938d581bc96cc271b3e3cca60f08f0e361416b24f1ca1863b",
+      "bytes": 3775
+    },
+    "docs/architecture/diagrams/L2-pos.svg": {
+      "role": "artifact",
+      "sha256": "deaa3b431de2681ac5110c68b9299f1996ec29a217659f24f1350c264fca7664",
+      "bytes": 237669
+    },
+    "docs/architecture/diagrams/L2-proveedores.mmd": {
+      "role": "artifact",
+      "sha256": "a82101b1ebd10c00e719b8351e2a7466782c1573e86f3240ea5f167f9174043e",
+      "bytes": 2020
+    },
+    "docs/architecture/diagrams/L2-proveedores.svg": {
+      "role": "artifact",
+      "sha256": "faf29b585f66d1a5e1a447d8841785111e5ba4d263c44bf8cecabfe56acdaa46",
+      "bytes": 213113
+    },
+    "docs/architecture/diagrams/L2-reportes.mmd": {
+      "role": "artifact",
+      "sha256": "25baf4c9025dca0f975f0394ff1e13b2456d1215e7c83e123d560b151ce358de",
+      "bytes": 3755
+    },
+    "docs/architecture/diagrams/L2-reportes.svg": {
+      "role": "artifact",
+      "sha256": "fb46f6b58ae8615d4060b608851b83b19db4d67ae665397c07e0aa6030e14796",
+      "bytes": 229068
+    },
+    "docs/architecture/diagrams/L3-dinero.mmd": {
+      "role": "artifact",
+      "sha256": "60e9882223181863de0e70a7783f93245acd58e353136ad7d96c7755da08effd",
+      "bytes": 6197
+    },
+    "docs/architecture/diagrams/L3-dinero.svg": {
+      "role": "artifact",
+      "sha256": "94f34fd144c205b832a10e0e1513646b5b9cd4832360546de7f7ed118f3bb903",
+      "bytes": 371717
+    },
+    "docs/architecture/diagrams/L3-permisos.mmd": {
+      "role": "artifact",
+      "sha256": "057a3618b23c15dbcc8e82613d11cbb866c33db0529934ad2292584d34da62e7",
+      "bytes": 3764
+    },
+    "docs/architecture/diagrams/L3-permisos.svg": {
+      "role": "artifact",
+      "sha256": "4aaff052a86e59d705454a8e92ad87b857d1082aef2e152f4870bea8675ad66f",
+      "bytes": 278254
+    },
+    "docs/architecture/diagrams/L3-stock.mmd": {
+      "role": "artifact",
+      "sha256": "443557f0a7ce3b7bb901cc4039b77d72156e2b6aaad46c78b4a7ba3a49eda8b7",
+      "bytes": 5828
+    },
+    "docs/architecture/diagrams/L3-stock.svg": {
+      "role": "artifact",
+      "sha256": "3c32498846f0a7c36dbdf97a11b178c6c85a55955386924d6ea50c068e08f0b3",
+      "bytes": 341470
     },
     "docs/architecture/diagrams/cycles.mmd": {
       "role": "artifact",
@@ -182,8 +361,8 @@
     },
     "docs/architecture/findings.md": {
       "role": "artifact",
-      "sha256": "a93a62e82ab700b2012641f9aa73afbc8be317ba50d7ae8b5d7323ccb237e2e5",
-      "bytes": 40689
+      "sha256": "ab3741fe79e1b17a5f2aa99af210ce51c42ab3e909a9de7ace489160b841ab0e",
+      "bytes": 40812
     },
     "docs/architecture/layer-classification.json": {
       "role": "artifact",
@@ -199,6 +378,11 @@
       "role": "artifact",
       "sha256": "29ae19da4260c4052901062af596a747decd9bfaff9a4b0700f64b6a107ffd24",
       "bytes": 68482
+    },
+    "docs/architecture/persistence-matrix.md": {
+      "role": "artifact",
+      "sha256": "41ae018b80073c933c1557b9b786dfd811a10618d0490223110745c2fafb9d73",
+      "bytes": 13466
     },
     "docs/architecture/unresolved.json": {
       "role": "artifact",
@@ -252,8 +436,13 @@
     },
     "docs/architecture/scripts/gen-diagrams.mjs": {
       "role": "artifact",
-      "sha256": "772ad63869e5db3b332839169c7a43aa2550bc70798444b2e96ded6a71fb2379",
-      "bytes": 18743
+      "sha256": "822c4b162cb31cf016385798ecca2eed2452333e1c3616480fdd250233f3fe70",
+      "bytes": 38902
+    },
+    "docs/architecture/scripts/gen-persistence-md.mjs": {
+      "role": "artifact",
+      "sha256": "701a621d3a995cad42446b37e08fd9789e61caf7e3d2804dc4843c70ec784c1e",
+      "bytes": 16080
     },
     "docs/architecture/scripts/build-write-path-matrix.mjs": {
       "role": "artifact",
@@ -272,13 +461,13 @@
     },
     "docs/architecture/scripts/verify-architecture-map.mjs": {
       "role": "artifact",
-      "sha256": "73fdaaa4d976b0143caf745234d7cad9a64d4a0a14a9c02d8b4c126a28be7d63",
-      "bytes": 19955
+      "sha256": "f6333f175f09865159a035e64db967e887cc3a155a91b678c05620eb2d1b9fd9",
+      "bytes": 48523
     },
     "docs/architecture/scripts/build-manifest.mjs": {
       "role": "artifact",
-      "sha256": "a01551e79bf91eac08e4c4504ce1e9c9db01e30d17808c30b44c85e973c2c9f8",
-      "bytes": 10144
+      "sha256": "ab663095c06f947fb86cfddc9f6e64500a7f9864c14f1d962ced99f707337218",
+      "bytes": 11059
     }
   },
   "referenced_files": {
@@ -306,6 +495,7 @@
     "node docs/architecture/scripts/build-write-path-matrix.mjs --verify",
     "node docs/architecture/scripts/cycles-by-component.mjs",
     "node docs/architecture/scripts/extract-findings.mjs",
+    "node docs/architecture/scripts/gen-persistence-md.mjs",
     "node docs/architecture/scripts/build-manifest.mjs",
     "node docs/architecture/scripts/verify-architecture-map.mjs"
   ],
@@ -315,7 +505,7 @@
       "exit_code": 0,
       "runs": 2,
       "identical": true,
-      "summary": "Total: 83 comprobaciones, 83 OK, 0 FAIL"
+      "summary": "Total: 137 comprobaciones, 137 OK, 0 FAIL"
     },
     "write_path_matrix_verify": {
       "command": "node docs/architecture/scripts/build-write-path-matrix.mjs --verify",

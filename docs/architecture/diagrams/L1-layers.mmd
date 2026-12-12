@@ -1,0 +1,38 @@
+---
+title: "L1 - Capas agregadas del frontend (una flecha por par de capas, conteo exacto desde edges.json)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    LB1["Base: aristas internas resueltas de edges.json (static + type-only + dynamic), total 889"]
+    LB2["Etiqueta = conteo exacto de aristas entre grupos de capas"]
+  end
+  UI["UI (vistas, componentes, router)"]
+  ESTADO["Estado (stores, composables)"]
+  DATOS["Datos (repos, serializers, sync, cliente)"]
+  SERVICIOS["Servicios (services, workers)"]
+  INFRA["Infra (utils, libs, types, init)"]
+  TEST["Tests"]
+  MIGRACIONES["Migraciones Supabase"]
+  DATOS -->|"35"| DATOS
+  DATOS -->|"10"| ESTADO
+  DATOS -->|"29"| INFRA
+  DATOS -->|"4"| SERVICIOS
+  ESTADO -->|"31"| DATOS
+  ESTADO -->|"54"| ESTADO
+  ESTADO -->|"42"| INFRA
+  ESTADO -->|"4"| SERVICIOS
+  INFRA -->|"6"| DATOS
+  INFRA -->|"3"| ESTADO
+  INFRA -->|"10"| INFRA
+  INFRA -->|"2"| UI
+  SERVICIOS -->|"2"| DATOS
+  SERVICIOS -->|"3"| INFRA
+  TEST -->|"54"| DATOS
+  TEST -->|"87"| ESTADO
+  TEST -->|"12"| INFRA
+  TEST -->|"5"| SERVICIOS
+  TEST -->|"64"| UI
+  UI -->|"27"| DATOS
+  UI -->|"197"| ESTADO
+  UI -->|"34"| INFRA
+  UI -->|"174"| UI
