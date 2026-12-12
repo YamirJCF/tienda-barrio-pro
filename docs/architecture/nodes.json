@@ -1,0 +1,4412 @@
+{
+  "generated_at": "2026-12-11T19:28:17.445Z",
+  "total_nodes": 306,
+  "layers": {
+    "root_component": 1,
+    "domain_component": 38,
+    "shared_component": 14,
+    "composable": 18,
+    "data_interface": 1,
+    "repository": 12,
+    "serializer": 6,
+    "data_source": 1,
+    "data_client": 1,
+    "sync_queue": 1,
+    "global_styles": 1,
+    "initialization": 1,
+    "library": 1,
+    "entry_point": 1,
+    "router": 1,
+    "service": 3,
+    "store": 17,
+    "type_definition": 4,
+    "utility": 10,
+    "view": 25,
+    "worker": 1,
+    "test": 47,
+    "supabase_migration": 101
+  },
+  "nodes": [
+    {
+      "id": "frontend/src/App.vue",
+      "layer": "root_component",
+      "layer_label": "Root Component",
+      "path": "frontend/src/App.vue",
+      "type": "vue_sfc",
+      "size_bytes": 9778,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/BottomNav.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/BottomNav.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4788,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/cash/OwnShiftMovementsTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/cash/OwnShiftMovementsTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7840,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/cash/ShiftExpensesTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/cash/ShiftExpensesTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 16431,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ClientFormModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ClientFormModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 14052,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/common/ConflictResolver.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/common/ConflictResolver.vue",
+      "type": "vue_sfc",
+      "size_bytes": 11461,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/common/GlobalNetworkHandler.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/common/GlobalNetworkHandler.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3841,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "are always listened to, regardless of route changes or component lifecycle"
+    },
+    {
+      "id": "frontend/src/components/common/OfflineBanner.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/common/OfflineBanner.vue",
+      "type": "vue_sfc",
+      "size_bytes": 2506,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/common/SyncIndicator.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/common/SyncIndicator.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3846,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/CriticalAlertModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/CriticalAlertModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4647,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Casos de uso: PIN fallidos múltiples, stock crítico, errores de sincronización"
+    },
+    {
+      "id": "frontend/src/components/EmployeeFormModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/EmployeeFormModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 9961,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ForcedCloseAuditModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ForcedCloseAuditModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 10941,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Canal físico a contar obligatoriamente ('efectivo')."
+    },
+    {
+      "id": "frontend/src/components/ForceSaleModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ForceSaleModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 6616,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/GlobalAccessRequestModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/GlobalAccessRequestModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 8439,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Ignorar → isModalMinimized = true (client only — no server call)"
+    },
+    {
+      "id": "frontend/src/components/history/HistoryItemCard.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/history/HistoryItemCard.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3047,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/history/SaleDetailModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/history/SaleDetailModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 15453,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Ref: FRD F4.3, AC-12, UX-ADR-008"
+    },
+    {
+      "id": "frontend/src/components/history/ShiftForensicDetailModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/history/ShiftForensicDetailModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 15645,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/inventory/BatchShelfSelector.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/inventory/BatchShelfSelector.vue",
+      "type": "vue_sfc",
+      "size_bytes": 5167,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/inventory/InventorySearchBar.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/inventory/InventorySearchBar.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3250,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/inventory/ProductBatchesTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/inventory/ProductBatchesTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 27480,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/inventory/ProductKardexTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/inventory/ProductKardexTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 16857,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/legal/LegalComplianceGate.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/legal/LegalComplianceGate.vue",
+      "type": "vue_sfc",
+      "size_bytes": 14184,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/NotificationSecurityWidget.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/NotificationSecurityWidget.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7074,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/PinChallengeModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/PinChallengeModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 6581,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Loading Overlay"
+    },
+    {
+      "id": "frontend/src/components/PinKeypad.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/PinKeypad.vue",
+      "type": "vue_sfc",
+      "size_bytes": 5332,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Dark mode support"
+    },
+    {
+      "id": "frontend/src/components/PinUnlockModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/PinUnlockModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4721,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/pos/POSNumpad.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/pos/POSNumpad.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4175,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ProductFormModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ProductFormModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 25686,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ProductSearchModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ProductSearchModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 11780,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/reports/AuditHistoryTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/reports/AuditHistoryTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 21143,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/reports/ClientLedgerWidget.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/reports/ClientLedgerWidget.vue",
+      "type": "vue_sfc",
+      "size_bytes": 5802,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/reports/FinancialDashboardTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/reports/FinancialDashboardTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 22992,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/reports/InventoryHealthWidget.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/reports/InventoryHealthWidget.vue",
+      "type": "vue_sfc",
+      "size_bytes": 8240,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/sales/CheckoutModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/sales/CheckoutModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 44147,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Override BaseModal content overflow for checkout layout"
+    },
+    {
+      "id": "frontend/src/components/sales/PersonalWithdrawalModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/sales/PersonalWithdrawalModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7855,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/sales/RefundModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/sales/RefundModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 19587,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/security/ChangePasswordModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/security/ChangePasswordModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7190,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Flow: Current password → New password → Confirm → supabase.auth.updateUser"
+    },
+    {
+      "id": "frontend/src/components/suppliers/PayInvoiceModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/suppliers/PayInvoiceModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 15234,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/suppliers/SupplierDirectoryTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/suppliers/SupplierDirectoryTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 16141,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/suppliers/SupplierPayablesTab.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/suppliers/SupplierPayablesTab.vue",
+      "type": "vue_sfc",
+      "size_bytes": 21393,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ToastNotification.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/ToastNotification.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3200,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Toast animations"
+    },
+    {
+      "id": "frontend/src/components/ui/BaseButton.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseButton.vue",
+      "type": "vue_sfc",
+      "size_bytes": 2891,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ui/BaseDropdown.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseDropdown.vue",
+      "type": "vue_sfc",
+      "size_bytes": 6682,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ui/BaseEmptyState.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseEmptyState.vue",
+      "type": "vue_sfc",
+      "size_bytes": 2686,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "BaseEmptyState - Componente reutilizable para estados vacíos. Reemplaza los bloques ad-hoc de \"No hay datos\" en las vistas. Incluye detección automática de modo offline. Uso: <BaseEmptyState title=\"Sin productos\" description=\"Agrega tu primer producto.\" :icon=\"Package\" action-label=\"Crear Producto\" @action=\"openModal\" />"
+    },
+    {
+      "id": "frontend/src/components/ui/BaseInput.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseInput.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3892,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ui/BaseListSkeleton.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseListSkeleton.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3294,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "<BaseListSkeleton v-if=\"store.isLoading\" :count=\"6\" type=\"card\" />"
+    },
+    {
+      "id": "frontend/src/components/ui/BaseModal.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/BaseModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 3816,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Encapsulates: Teleport, Transition, overlay, drag handle, and animations."
+    },
+    {
+      "id": "frontend/src/components/ui/FormInputCurrency.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/FormInputCurrency.vue",
+      "type": "vue_sfc",
+      "size_bytes": 2591,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ui/NoPermissionOverlay.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/NoPermissionOverlay.vue",
+      "type": "vue_sfc",
+      "size_bytes": 1430,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Displays a full-screen overlay when user lacks permission."
+    },
+    {
+      "id": "frontend/src/components/ui/Skeleton.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/Skeleton.vue",
+      "type": "vue_sfc",
+      "size_bytes": 790,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/ui/StatCard.vue",
+      "layer": "shared_component",
+      "layer_label": "Shared Component",
+      "path": "frontend/src/components/ui/StatCard.vue",
+      "type": "vue_sfc",
+      "size_bytes": 2833,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Updated to use Lucide icons and Nu-Style aesthetics."
+    },
+    {
+      "id": "frontend/src/components/UserProfileSidebar.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/UserProfileSidebar.vue",
+      "type": "vue_sfc",
+      "size_bytes": 26507,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/components/WeightCalculatorModal.vue",
+      "layer": "domain_component",
+      "layer_label": "Domain Component",
+      "path": "frontend/src/components/WeightCalculatorModal.vue",
+      "type": "vue_sfc",
+      "size_bytes": 11643,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/composables/useAsyncAction.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useAsyncAction.ts",
+      "type": "typescript",
+      "size_bytes": 2996,
+      "exports": [
+        {
+          "name": "useAsyncAction",
+          "kind": "named"
+        }
+      ],
+      "description": "@default true"
+    },
+    {
+      "id": "frontend/src/composables/useCriticalAlerts.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useCriticalAlerts.ts",
+      "type": "typescript",
+      "size_bytes": 3750,
+      "exports": [
+        {
+          "name": "useCriticalAlerts",
+          "kind": "default"
+        },
+        {
+          "name": "CriticalAlert",
+          "kind": "named"
+        },
+        {
+          "name": "useCriticalAlerts",
+          "kind": "named"
+        }
+      ],
+      "description": "Centraliza la lógica de mostrar alertas que requieren acción del usuario"
+    },
+    {
+      "id": "frontend/src/composables/useCurrencyFormat.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useCurrencyFormat.ts",
+      "type": "typescript",
+      "size_bytes": 2279,
+      "exports": [
+        {
+          "name": "useCurrencyFormat",
+          "kind": "named"
+        }
+      ],
+      "description": "Centralizes the formatCurrency function that was duplicated across multiple files."
+    },
+    {
+      "id": "frontend/src/composables/useDataIntegrity.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useDataIntegrity.ts",
+      "type": "typescript",
+      "size_bytes": 7977,
+      "exports": [
+        {
+          "name": "useDataIntegrity",
+          "kind": "default"
+        },
+        {
+          "name": "IntegrityCheckResult",
+          "kind": "named"
+        },
+        {
+          "name": "checkDataIntegrity",
+          "kind": "named"
+        },
+        {
+          "name": "repairNegativeStock",
+          "kind": "named"
+        },
+        {
+          "name": "useDataIntegrity",
+          "kind": "named"
+        }
+      ],
+      "description": "de que la aplicación intente leerlos. Previene crashes por datos corruptos."
+    },
+    {
+      "id": "frontend/src/composables/useDataSource.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useDataSource.ts",
+      "type": "typescript",
+      "size_bytes": 5875,
+      "exports": [
+        {
+          "name": "useDataSource",
+          "kind": "default"
+        },
+        {
+          "name": "useDataSource",
+          "kind": "named"
+        }
+      ],
+      "description": "@see sync_protocol_spec.md"
+    },
+    {
+      "id": "frontend/src/composables/useDeviceFingerprint.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useDeviceFingerprint.ts",
+      "type": "typescript",
+      "size_bytes": 2750,
+      "exports": [
+        {
+          "name": "useDeviceFingerprint",
+          "kind": "default"
+        },
+        {
+          "name": "useDeviceFingerprint",
+          "kind": "named"
+        }
+      ],
+      "description": "Sin dependencias externas."
+    },
+    {
+      "id": "frontend/src/composables/useHeartbeat.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useHeartbeat.ts",
+      "type": "typescript",
+      "size_bytes": 3787,
+      "exports": [
+        {
+          "name": "useHeartbeat",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/composables/useHistory.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useHistory.ts",
+      "type": "typescript",
+      "size_bytes": 31631,
+      "exports": [
+        {
+          "name": "HistoryType",
+          "kind": "named"
+        },
+        {
+          "name": "DatePreset",
+          "kind": "named"
+        },
+        {
+          "name": "HistoryItem",
+          "kind": "named"
+        },
+        {
+          "name": "HistorySummary",
+          "kind": "named"
+        },
+        {
+          "name": "useHistory",
+          "kind": "named"
+        }
+      ],
+      "description": "For 'custom', uses externally provided dates."
+    },
+    {
+      "id": "frontend/src/composables/useInventoryFilter.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useInventoryFilter.ts",
+      "type": "typescript",
+      "size_bytes": 9145,
+      "exports": [
+        {
+          "name": "InventorySortOption",
+          "kind": "named"
+        },
+        {
+          "name": "ComparisonRule",
+          "kind": "named"
+        },
+        {
+          "name": "resetInventorySortBaseline",
+          "kind": "named"
+        },
+        {
+          "name": "useInventoryFilter",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/composables/useNetworkStatus.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useNetworkStatus.ts",
+      "type": "typescript",
+      "size_bytes": 1402,
+      "exports": [
+        {
+          "name": "useNetworkStatus",
+          "kind": "named"
+        }
+      ],
+      "description": "Provides reactive network status with event listeners"
+    },
+    {
+      "id": "frontend/src/composables/useNotifications.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useNotifications.ts",
+      "type": "typescript",
+      "size_bytes": 2140,
+      "exports": [
+        {
+          "name": "NotificationType",
+          "kind": "named"
+        },
+        {
+          "name": "Notification",
+          "kind": "named"
+        },
+        {
+          "name": "useNotifications",
+          "kind": "named"
+        }
+      ],
+      "description": "Handles success, error, info, and warning messages"
+    },
+    {
+      "id": "frontend/src/composables/useNumpad.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useNumpad.ts",
+      "type": "typescript",
+      "size_bytes": 947,
+      "exports": [
+        {
+          "name": "useNumpad",
+          "kind": "named"
+        }
+      ],
+      "description": "@param modeActive - Whether any special mode (QTY/PROD) is active"
+    },
+    {
+      "id": "frontend/src/composables/usePOS.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/usePOS.ts",
+      "type": "typescript",
+      "size_bytes": 5654,
+      "exports": [
+        {
+          "name": "usePOS",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/composables/useQuantityFormat.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useQuantityFormat.ts",
+      "type": "typescript",
+      "size_bytes": 2144,
+      "exports": [
+        {
+          "name": "useQuantityFormat",
+          "kind": "named"
+        }
+      ],
+      "description": "- Stock (g): 0 decimales (gramos siempre enteros)"
+    },
+    {
+      "id": "frontend/src/composables/useRateLimiter.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useRateLimiter.ts",
+      "type": "typescript",
+      "size_bytes": 5047,
+      "exports": [
+        {
+          "name": "useRateLimiter",
+          "kind": "default"
+        },
+        {
+          "name": "useRateLimiter",
+          "kind": "named"
+        }
+      ],
+      "description": "@see SPEC-005: auth-unificada-iam.md Section 7"
+    },
+    {
+      "id": "frontend/src/composables/useRelativeTime.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useRelativeTime.ts",
+      "type": "typescript",
+      "size_bytes": 1807,
+      "exports": [
+        {
+          "name": "formatRelativeTime",
+          "kind": "named"
+        },
+        {
+          "name": "useRelativeTime",
+          "kind": "named"
+        }
+      ],
+      "description": "FRD: 01_REQUIREMENTS/notifications.md v1.1"
+    },
+    {
+      "id": "frontend/src/composables/useSaleProcessor.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useSaleProcessor.ts",
+      "type": "typescript",
+      "size_bytes": 12737,
+      "exports": [
+        {
+          "name": "ForceSaleItemInfo",
+          "kind": "named"
+        },
+        {
+          "name": "useSaleProcessor",
+          "kind": "named"
+        }
+      ],
+      "description": "@module composables/useSaleProcessor"
+    },
+    {
+      "id": "frontend/src/composables/useSessionGuard.ts",
+      "layer": "composable",
+      "layer_label": "Composable",
+      "path": "frontend/src/composables/useSessionGuard.ts",
+      "type": "typescript",
+      "size_bytes": 8977,
+      "exports": [
+        {
+          "name": "useSessionGuard",
+          "kind": "default"
+        },
+        {
+          "name": "handleSessionStatusTransition",
+          "kind": "named"
+        },
+        {
+          "name": "useSessionGuard",
+          "kind": "named"
+        }
+      ],
+      "description": "- Manejador unificado de errores 400 / P0001 (STORE_ACCESS_DENIED)"
+    },
+    {
+      "id": "frontend/src/data/interfaces/DataSource.ts",
+      "layer": "data_interface",
+      "layer_label": "Data Interface",
+      "path": "frontend/src/data/interfaces/DataSource.ts",
+      "type": "typescript",
+      "size_bytes": 2178,
+      "exports": [
+        {
+          "name": "LocalDataSource",
+          "kind": "named"
+        },
+        {
+          "name": "RemoteDataSource",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/interfaces/DataSource"
+    },
+    {
+      "id": "frontend/src/data/repositories/auditRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/auditRepository.ts",
+      "type": "typescript",
+      "size_bytes": 11239,
+      "exports": [
+        {
+          "name": "SecurityEventType",
+          "kind": "named"
+        },
+        {
+          "name": "AuditSeverity",
+          "kind": "named"
+        },
+        {
+          "name": "EvidenceHubDomain",
+          "kind": "named"
+        },
+        {
+          "name": "AuditLog",
+          "kind": "named"
+        },
+        {
+          "name": "EvidenceHubEvent",
+          "kind": "named"
+        },
+        {
+          "name": "EvidenceHubParams",
+          "kind": "named"
+        },
+        {
+          "name": "AUDIT_EVENT_CATALOG",
+          "kind": "named"
+        },
+        {
+          "name": "auditRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "Unified Federated Evidence Hub (100% Admin-only via RPC, { data, count })"
+    },
+    {
+      "id": "frontend/src/data/repositories/authRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/authRepository.ts",
+      "type": "typescript",
+      "size_bytes": 26279,
+      "exports": [
+        {
+          "name": "LoginResponse",
+          "kind": "named"
+        },
+        {
+          "name": "RegisterResponse",
+          "kind": "named"
+        },
+        {
+          "name": "AccessRequestResponse",
+          "kind": "named"
+        },
+        {
+          "name": "isNetworkTransportError",
+          "kind": "named"
+        },
+        {
+          "name": "SessionVerificationResult",
+          "kind": "named"
+        },
+        {
+          "name": "authRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "Registra una nueva tienda (Admin) usando Supabase Auth Nativo con consentimiento legal versionado (SDD-029)"
+    },
+    {
+      "id": "frontend/src/data/repositories/cashRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/cashRepository.ts",
+      "type": "typescript",
+      "size_bytes": 27949,
+      "exports": [
+        {
+          "name": "cashRepository",
+          "kind": "default"
+        },
+        {
+          "name": "CashControlEvent",
+          "kind": "named"
+        },
+        {
+          "name": "AdminExpectedCashSummary",
+          "kind": "named"
+        },
+        {
+          "name": "StoreCashStatus",
+          "kind": "named"
+        },
+        {
+          "name": "OwnShiftPaymentMethodFilter",
+          "kind": "named"
+        },
+        {
+          "name": "OwnShiftMovement",
+          "kind": "named"
+        },
+        {
+          "name": "OwnShiftMovementsResponse",
+          "kind": "named"
+        },
+        {
+          "name": "MultichannelCashHistoryItem",
+          "kind": "named"
+        },
+        {
+          "name": "ShiftForensicReport",
+          "kind": "named"
+        },
+        {
+          "name": "SessionOpexExpense",
+          "kind": "named"
+        },
+        {
+          "name": "SessionOpexExpensesResponse",
+          "kind": "named"
+        },
+        {
+          "name": "PendingForcedSessionDTO",
+          "kind": "named"
+        },
+        {
+          "name": "CashRepository",
+          "kind": "named"
+        },
+        {
+          "name": "cashRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/cashRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/clientRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/clientRepository.ts",
+      "type": "typescript",
+      "size_bytes": 25186,
+      "exports": [
+        {
+          "name": "clientRepository",
+          "kind": "default"
+        },
+        {
+          "name": "ClientStatementMovement",
+          "kind": "named"
+        },
+        {
+          "name": "ClientStatement",
+          "kind": "named"
+        },
+        {
+          "name": "ClientRepositoryError",
+          "kind": "named"
+        },
+        {
+          "name": "clientMapper",
+          "kind": "named"
+        },
+        {
+          "name": "ClientDebtFilter",
+          "kind": "named"
+        },
+        {
+          "name": "ClientOrderBy",
+          "kind": "named"
+        },
+        {
+          "name": "ClientPageParams",
+          "kind": "named"
+        },
+        {
+          "name": "PaginatedClientsResult",
+          "kind": "named"
+        },
+        {
+          "name": "ClientRepository",
+          "kind": "named"
+        },
+        {
+          "name": "clientRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/clientRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/employeeRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/employeeRepository.ts",
+      "type": "typescript",
+      "size_bytes": 11118,
+      "exports": [
+        {
+          "name": "employeeRepository",
+          "kind": "default"
+        },
+        {
+          "name": "employeeMapper",
+          "kind": "named"
+        },
+        {
+          "name": "EmployeeRepository",
+          "kind": "named"
+        },
+        {
+          "name": "employeeRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/employeeRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/expenseRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/expenseRepository.ts",
+      "type": "typescript",
+      "size_bytes": 9624,
+      "exports": [
+        {
+          "name": "expenseRepository",
+          "kind": "default"
+        },
+        {
+          "name": "Expense",
+          "kind": "named"
+        },
+        {
+          "name": "ExpenseRepository",
+          "kind": "named"
+        },
+        {
+          "name": "expenseRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/expenseRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/legalRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/legalRepository.ts",
+      "type": "typescript",
+      "size_bytes": 9940,
+      "exports": [
+        {
+          "name": "legalRepository",
+          "kind": "default"
+        },
+        {
+          "name": "LegalDocumentType",
+          "kind": "named"
+        },
+        {
+          "name": "LegalChangeLevel",
+          "kind": "named"
+        },
+        {
+          "name": "LegalComplianceStatus",
+          "kind": "named"
+        },
+        {
+          "name": "ActiveLegalDocument",
+          "kind": "named"
+        },
+        {
+          "name": "ActiveLegalCatalog",
+          "kind": "named"
+        },
+        {
+          "name": "StoreLegalStatus",
+          "kind": "named"
+        },
+        {
+          "name": "LegalAcceptanceResult",
+          "kind": "named"
+        },
+        {
+          "name": "LegalVersionRecord",
+          "kind": "named"
+        },
+        {
+          "name": "LegalRepositoryError",
+          "kind": "named"
+        },
+        {
+          "name": "legalRepository",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/data/repositories/localStorageAdapter.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/localStorageAdapter.ts",
+      "type": "typescript",
+      "size_bytes": 2137,
+      "exports": [
+        {
+          "name": "localStorageAdapter",
+          "kind": "named"
+        },
+        {
+          "name": "getStorageAdapter",
+          "kind": "named"
+        }
+      ],
+      "description": "This is the default storage backend for the application."
+    },
+    {
+      "id": "frontend/src/data/repositories/productRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/productRepository.ts",
+      "type": "typescript",
+      "size_bytes": 46467,
+      "exports": [
+        {
+          "name": "productRepository",
+          "kind": "default"
+        },
+        {
+          "name": "productMapper",
+          "kind": "named"
+        },
+        {
+          "name": "InventoryMovementHistory",
+          "kind": "named"
+        },
+        {
+          "name": "KardexActorOption",
+          "kind": "named"
+        },
+        {
+          "name": "LogisticExitType",
+          "kind": "named"
+        },
+        {
+          "name": "LogisticExitParams",
+          "kind": "named"
+        },
+        {
+          "name": "LogisticExitResult",
+          "kind": "named"
+        },
+        {
+          "name": "BulkStockEntryItem",
+          "kind": "named"
+        },
+        {
+          "name": "BulkStockEntryParams",
+          "kind": "named"
+        },
+        {
+          "name": "BulkStockEntryResult",
+          "kind": "named"
+        },
+        {
+          "name": "StoreActiveBatchesStatus",
+          "kind": "named"
+        },
+        {
+          "name": "PhysicalInventoryCountItem",
+          "kind": "named"
+        },
+        {
+          "name": "PhysicalInventoryCountResult",
+          "kind": "named"
+        },
+        {
+          "name": "MovementHistoryFilters",
+          "kind": "named"
+        },
+        {
+          "name": "POSProductPageParams",
+          "kind": "named"
+        },
+        {
+          "name": "PaginatedPOSProductsResult",
+          "kind": "named"
+        },
+        {
+          "name": "ProductRepository",
+          "kind": "named"
+        },
+        {
+          "name": "productRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/productRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/saleRepository.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/saleRepository.ts",
+      "type": "typescript",
+      "size_bytes": 33254,
+      "exports": [
+        {
+          "name": "saleRepository",
+          "kind": "default"
+        },
+        {
+          "name": "RefundCandidateFifoBatch",
+          "kind": "named"
+        },
+        {
+          "name": "RefundCandidateItem",
+          "kind": "named"
+        },
+        {
+          "name": "RefundCandidateSale",
+          "kind": "named"
+        },
+        {
+          "name": "ProcessRefundPayload",
+          "kind": "named"
+        },
+        {
+          "name": "ProcessRefundResult",
+          "kind": "named"
+        },
+        {
+          "name": "saleMapper",
+          "kind": "named"
+        },
+        {
+          "name": "SaleRepository",
+          "kind": "named"
+        },
+        {
+          "name": "saleRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/saleRepository"
+    },
+    {
+      "id": "frontend/src/data/repositories/supabaseAdapter.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/supabaseAdapter.ts",
+      "type": "typescript",
+      "size_bytes": 15989,
+      "exports": [
+        {
+          "name": "createSupabaseRepository",
+          "kind": "default"
+        },
+        {
+          "name": "EntityRepository",
+          "kind": "named"
+        },
+        {
+          "name": "RepositoryMappers",
+          "kind": "named"
+        },
+        {
+          "name": "createSupabaseRepository",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/repositories/supabaseAdapter"
+    },
+    {
+      "id": "frontend/src/data/repositories/types.ts",
+      "layer": "repository",
+      "layer_label": "Repository",
+      "path": "frontend/src/data/repositories/types.ts",
+      "type": "typescript",
+      "size_bytes": 547,
+      "exports": [
+        {
+          "name": "StorageAdapter",
+          "kind": "named"
+        },
+        {
+          "name": "PersistConfig",
+          "kind": "named"
+        }
+      ],
+      "description": "Allows swapping localStorage for other backends (e.g., Supabase)."
+    },
+    {
+      "id": "frontend/src/data/serializers/cartSerializer.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/cartSerializer.ts",
+      "type": "typescript",
+      "size_bytes": 1599,
+      "exports": [
+        {
+          "name": "CartState",
+          "kind": "named"
+        },
+        {
+          "name": "serializeCartItem",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeCartItem",
+          "kind": "named"
+        },
+        {
+          "name": "cartSerializer",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/data/serializers/clientsSerializer.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/clientsSerializer.ts",
+      "type": "typescript",
+      "size_bytes": 3800,
+      "exports": [
+        {
+          "name": "ClientsState",
+          "kind": "named"
+        },
+        {
+          "name": "serializeClient",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeClient",
+          "kind": "named"
+        },
+        {
+          "name": "serializeTransaction",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeTransaction",
+          "kind": "named"
+        },
+        {
+          "name": "clientsSerializer",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/data/serializers/decimalSerializer.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/decimalSerializer.ts",
+      "type": "typescript",
+      "size_bytes": 697,
+      "exports": [
+        {
+          "name": "toDecimal",
+          "kind": "named"
+        },
+        {
+          "name": "fromDecimal",
+          "kind": "named"
+        },
+        {
+          "name": "fromDecimalOrZero",
+          "kind": "named"
+        }
+      ],
+      "description": "Returns Decimal(0) if value is undefined/null."
+    },
+    {
+      "id": "frontend/src/data/serializers/index.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/index.ts",
+      "type": "typescript",
+      "size_bytes": 264
+    },
+    {
+      "id": "frontend/src/data/serializers/inventorySerializer.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/inventorySerializer.ts",
+      "type": "typescript",
+      "size_bytes": 2355,
+      "exports": [
+        {
+          "name": "InventoryState",
+          "kind": "named"
+        },
+        {
+          "name": "serializeProduct",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeProduct",
+          "kind": "named"
+        },
+        {
+          "name": "inventorySerializer",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/data/serializers/salesSerializer.ts",
+      "layer": "serializer",
+      "layer_label": "Serializer",
+      "path": "frontend/src/data/serializers/salesSerializer.ts",
+      "type": "typescript",
+      "size_bytes": 4517,
+      "exports": [
+        {
+          "name": "SalesState",
+          "kind": "named"
+        },
+        {
+          "name": "serializeSaleItem",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeSaleItem",
+          "kind": "named"
+        },
+        {
+          "name": "serializeSale",
+          "kind": "named"
+        },
+        {
+          "name": "deserializeSale",
+          "kind": "named"
+        },
+        {
+          "name": "salesSerializer",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/data/sources/IndexedDBDataSource.ts",
+      "layer": "data_source",
+      "layer_label": "Data Source",
+      "path": "frontend/src/data/sources/IndexedDBDataSource.ts",
+      "type": "typescript",
+      "size_bytes": 9238,
+      "exports": [
+        {
+          "name": "StoreName",
+          "kind": "named"
+        },
+        {
+          "name": "getDB",
+          "kind": "named"
+        },
+        {
+          "name": "createIndexedDBDataSource",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/sources/IndexedDBDataSource"
+    },
+    {
+      "id": "frontend/src/data/supabaseClient.ts",
+      "layer": "data_client",
+      "layer_label": "Data Client",
+      "path": "frontend/src/data/supabaseClient.ts",
+      "type": "typescript",
+      "size_bytes": 3869,
+      "exports": [
+        {
+          "name": "getSupabaseClient",
+          "kind": "default"
+        },
+        {
+          "name": "forceOffline",
+          "kind": "named"
+        },
+        {
+          "name": "isAuditMode",
+          "kind": "named"
+        },
+        {
+          "name": "isSupabaseConfigured",
+          "kind": "named"
+        },
+        {
+          "name": "getSupabaseClient",
+          "kind": "named"
+        },
+        {
+          "name": "requireSupabase",
+          "kind": "named"
+        },
+        {
+          "name": "checkSupabaseConnection",
+          "kind": "named"
+        },
+        {
+          "name": "DataSource",
+          "kind": "named"
+        },
+        {
+          "name": "getActiveDataSource",
+          "kind": "named"
+        }
+      ],
+      "description": "@see SPEC: sync_protocol_spec.md"
+    },
+    {
+      "id": "frontend/src/data/syncQueue.ts",
+      "layer": "sync_queue",
+      "layer_label": "Sync Queue",
+      "path": "frontend/src/data/syncQueue.ts",
+      "type": "typescript",
+      "size_bytes": 31377,
+      "exports": [
+        {
+          "name": "sanitizeUuidValue",
+          "kind": "named"
+        },
+        {
+          "name": "TransactionType",
+          "kind": "named"
+        },
+        {
+          "name": "QueueItem",
+          "kind": "named"
+        },
+        {
+          "name": "addToSyncQueue",
+          "kind": "named"
+        },
+        {
+          "name": "processSyncQueue",
+          "kind": "named"
+        },
+        {
+          "name": "getQueueSize",
+          "kind": "named"
+        },
+        {
+          "name": "getPendingMovements",
+          "kind": "named"
+        },
+        {
+          "name": "getPendingSales",
+          "kind": "named"
+        }
+      ],
+      "description": "@module data/syncQueue"
+    },
+    {
+      "id": "frontend/src/index.css",
+      "layer": "global_styles",
+      "layer_label": "Global Styles",
+      "path": "frontend/src/index.css",
+      "type": "other",
+      "size_bytes": 4538,
+      "description": "Mostrador Cálido - Official Semantic Palette"
+    },
+    {
+      "id": "frontend/src/init.ts",
+      "layer": "initialization",
+      "layer_label": "Initialization",
+      "path": "frontend/src/init.ts",
+      "type": "typescript",
+      "size_bytes": 865
+    },
+    {
+      "id": "frontend/src/lib/supabase.ts",
+      "layer": "library",
+      "layer_label": "Library",
+      "path": "frontend/src/lib/supabase.ts",
+      "type": "typescript",
+      "size_bytes": 831,
+      "exports": [
+        {
+          "name": "supabase",
+          "kind": "named"
+        }
+      ],
+      "description": "to ensure shared session state and prevent \"Multiple GoTrueClient\" errors."
+    },
+    {
+      "id": "frontend/src/main.ts",
+      "layer": "entry_point",
+      "layer_label": "Entry Point",
+      "path": "frontend/src/main.ts",
+      "type": "typescript",
+      "size_bytes": 2758
+    },
+    {
+      "id": "frontend/src/router/index.ts",
+      "layer": "router",
+      "layer_label": "Router",
+      "path": "frontend/src/router/index.ts",
+      "type": "typescript",
+      "size_bytes": 14497,
+      "exports": [
+        {
+          "name": "router",
+          "kind": "default"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/services/schemaValidator.ts",
+      "layer": "service",
+      "layer_label": "Service",
+      "path": "frontend/src/services/schemaValidator.ts",
+      "type": "typescript",
+      "size_bytes": 12409,
+      "exports": [
+        {
+          "name": "ValidationResult",
+          "kind": "named"
+        },
+        {
+          "name": "SchemaDriftResult",
+          "kind": "named"
+        },
+        {
+          "name": "sanitizeCamelToSnake",
+          "kind": "named"
+        },
+        {
+          "name": "detectCamelCaseFields",
+          "kind": "named"
+        },
+        {
+          "name": "validateAgainstSchema",
+          "kind": "named"
+        },
+        {
+          "name": "detectSchemaDrift",
+          "kind": "named"
+        },
+        {
+          "name": "getTableFromTransactionType",
+          "kind": "named"
+        }
+      ],
+      "description": "@module services/schemaValidator"
+    },
+    {
+      "id": "frontend/src/services/syncInterceptor.ts",
+      "layer": "service",
+      "layer_label": "Service",
+      "path": "frontend/src/services/syncInterceptor.ts",
+      "type": "typescript",
+      "size_bytes": 12819,
+      "exports": [
+        {
+          "name": "SyncErrorType",
+          "kind": "named"
+        },
+        {
+          "name": "SyncResult",
+          "kind": "named"
+        },
+        {
+          "name": "validatePayloadSchema",
+          "kind": "named"
+        },
+        {
+          "name": "validateRLSRequirements",
+          "kind": "named"
+        },
+        {
+          "name": "SyncEvents",
+          "kind": "named"
+        },
+        {
+          "name": "emitSyncEvent",
+          "kind": "named"
+        }
+      ],
+      "description": "@module services/syncInterceptor"
+    },
+    {
+      "id": "frontend/src/services/systemCacheManager.ts",
+      "layer": "service",
+      "layer_label": "Service",
+      "path": "frontend/src/services/systemCacheManager.ts",
+      "type": "typescript",
+      "size_bytes": 16644,
+      "exports": [
+        {
+          "name": "CacheLevel",
+          "kind": "named"
+        },
+        {
+          "name": "CacheTTLConfig",
+          "kind": "named"
+        },
+        {
+          "name": "CACHE_TTL_CONFIG",
+          "kind": "named"
+        },
+        {
+          "name": "CacheEntry",
+          "kind": "named"
+        },
+        {
+          "name": "FetchSWROptions",
+          "kind": "named"
+        },
+        {
+          "name": "SWRResult",
+          "kind": "named"
+        },
+        {
+          "name": "SystemCacheManager",
+          "kind": "named"
+        },
+        {
+          "name": "systemCacheManager",
+          "kind": "named"
+        }
+      ],
+      "description": "@module services/systemCacheManager"
+    },
+    {
+      "id": "frontend/src/stores/auth.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/auth.ts",
+      "type": "typescript",
+      "size_bytes": 30732,
+      "exports": [
+        {
+          "name": "UserType",
+          "kind": "named"
+        },
+        {
+          "name": "StoreAccount",
+          "kind": "named"
+        },
+        {
+          "name": "CurrentUser",
+          "kind": "named"
+        },
+        {
+          "name": "clearTenantLocalData",
+          "kind": "named"
+        },
+        {
+          "name": "useAuthStore",
+          "kind": "named"
+        }
+      ],
+      "description": "IndexedDB y SystemCacheManager para garantizar un navegador virgen tras logout."
+    },
+    {
+      "id": "frontend/src/stores/batches.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/batches.ts",
+      "type": "typescript",
+      "size_bytes": 6200,
+      "exports": [
+        {
+          "name": "InventoryBatch",
+          "kind": "named"
+        },
+        {
+          "name": "useBatchStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Fetch batches for a specific product, ordered by creation date (FIFO)"
+    },
+    {
+      "id": "frontend/src/stores/cart.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/cart.ts",
+      "type": "typescript",
+      "size_bytes": 14746,
+      "exports": [
+        {
+          "name": "AddItemResult",
+          "kind": "named"
+        },
+        {
+          "name": "useCartStore",
+          "kind": "named"
+        }
+      ],
+      "description": "True if cart contains items that were added via Force Sale override"
+    },
+    {
+      "id": "frontend/src/stores/cashRegister.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/cashRegister.ts",
+      "type": "typescript",
+      "size_bytes": 28439,
+      "exports": [
+        {
+          "name": "useCashRegisterStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/clients.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/clients.ts",
+      "type": "typescript",
+      "size_bytes": 12302,
+      "exports": [
+        {
+          "name": "useClientsStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/config.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/config.ts",
+      "type": "typescript",
+      "size_bytes": 4919,
+      "exports": [
+        {
+          "name": "ALLOWED_POS_PAYMENT_CODES",
+          "kind": "named"
+        },
+        {
+          "name": "PaymentMethod",
+          "kind": "named"
+        },
+        {
+          "name": "TransactionType",
+          "kind": "named"
+        },
+        {
+          "name": "SystemConfig",
+          "kind": "named"
+        },
+        {
+          "name": "useConfigStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Falls back to local storage provided by pinia-plugin-persistedstate if offline"
+    },
+    {
+      "id": "frontend/src/stores/devices.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/devices.ts",
+      "type": "typescript",
+      "size_bytes": 12939,
+      "exports": [
+        {
+          "name": "DeviceRequest",
+          "kind": "named"
+        },
+        {
+          "name": "useDevicesStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/employees.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/employees.ts",
+      "type": "typescript",
+      "size_bytes": 8080,
+      "exports": [
+        {
+          "name": "useEmployeesStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Create Employee (Async + RPC)"
+    },
+    {
+      "id": "frontend/src/stores/financial.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/financial.ts",
+      "type": "typescript",
+      "size_bytes": 12313,
+      "exports": [
+        {
+          "name": "OpexBreakdown",
+          "kind": "named"
+        },
+        {
+          "name": "PersonalConsumptionProfileItem",
+          "kind": "named"
+        },
+        {
+          "name": "PersonalConsumptionsSummary",
+          "kind": "named"
+        },
+        {
+          "name": "FinancialReportPayload",
+          "kind": "named"
+        },
+        {
+          "name": "InventoryHealth",
+          "kind": "named"
+        },
+        {
+          "name": "ClientLedgerSummary",
+          "kind": "named"
+        },
+        {
+          "name": "TopProductUnit",
+          "kind": "named"
+        },
+        {
+          "name": "StagnantProduct",
+          "kind": "named"
+        },
+        {
+          "name": "PeriodType",
+          "kind": "named"
+        },
+        {
+          "name": "useFinancialStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Carga estricta de la serie de tiempo según el periodo seleccionado"
+    },
+    {
+      "id": "frontend/src/stores/inventory.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/inventory.ts",
+      "type": "typescript",
+      "size_bytes": 28239,
+      "exports": [
+        {
+          "name": "useInventoryStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Initialize store by fetching from repository"
+    },
+    {
+      "id": "frontend/src/stores/notificationsStore.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/notificationsStore.ts",
+      "type": "typescript",
+      "size_bytes": 14895,
+      "exports": [
+        {
+          "name": "NotificationType",
+          "kind": "named"
+        },
+        {
+          "name": "NotificationAudience",
+          "kind": "named"
+        },
+        {
+          "name": "NotificationActionType",
+          "kind": "named"
+        },
+        {
+          "name": "NotificationAction",
+          "kind": "named"
+        },
+        {
+          "name": "SystemNotification",
+          "kind": "named"
+        },
+        {
+          "name": "useNotificationsStore",
+          "kind": "named"
+        }
+      ],
+      "description": "FRD: 01_REQUIREMENTS/notifications.md v1.1"
+    },
+    {
+      "id": "frontend/src/stores/payables.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/payables.ts",
+      "type": "typescript",
+      "size_bytes": 8284,
+      "exports": [
+        {
+          "name": "SupplierInvoiceRow",
+          "kind": "named"
+        },
+        {
+          "name": "SupplierInvoice",
+          "kind": "named"
+        },
+        {
+          "name": "PayablesSummary",
+          "kind": "named"
+        },
+        {
+          "name": "FetchInvoicesOptions",
+          "kind": "named"
+        },
+        {
+          "name": "usePayablesStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/preferences.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/preferences.ts",
+      "type": "typescript",
+      "size_bytes": 3549,
+      "exports": [
+        {
+          "name": "ThemeMode",
+          "kind": "named"
+        },
+        {
+          "name": "usePreferencesStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Notificaciones, sonidos, tema global (Claro/Oscuro Mostrador Cálido) y otras configuraciones"
+    },
+    {
+      "id": "frontend/src/stores/presence.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/presence.ts",
+      "type": "typescript",
+      "size_bytes": 4414,
+      "exports": [
+        {
+          "name": "PresenceStatus",
+          "kind": "named"
+        },
+        {
+          "name": "EmployeePresence",
+          "kind": "named"
+        },
+        {
+          "name": "usePresenceStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/reports.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/reports.ts",
+      "type": "typescript",
+      "size_bytes": 5269,
+      "exports": [
+        {
+          "name": "TrafficLight",
+          "kind": "named"
+        },
+        {
+          "name": "MoneyBreakdown",
+          "kind": "named"
+        },
+        {
+          "name": "Alert",
+          "kind": "named"
+        },
+        {
+          "name": "Reminder",
+          "kind": "named"
+        },
+        {
+          "name": "DailySummary",
+          "kind": "named"
+        },
+        {
+          "name": "SmartSupplyItem",
+          "kind": "named"
+        },
+        {
+          "name": "useReportsStore",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/stores/sales.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/sales.ts",
+      "type": "typescript",
+      "size_bytes": 19141,
+      "exports": [
+        {
+          "name": "DailyStats",
+          "kind": "named"
+        },
+        {
+          "name": "useSalesStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Wrapper for repository's forceSale method (FRD-014)"
+    },
+    {
+      "id": "frontend/src/stores/suppliers.ts",
+      "layer": "store",
+      "layer_label": "Store (Pinia)",
+      "path": "frontend/src/stores/suppliers.ts",
+      "type": "typescript",
+      "size_bytes": 9714,
+      "exports": [
+        {
+          "name": "Supplier",
+          "kind": "named"
+        },
+        {
+          "name": "useSuppliersStore",
+          "kind": "named"
+        }
+      ],
+      "description": "Fetch all suppliers for a store (delegates to Admin RPC when Admin; read-only select for inventory staff)"
+    },
+    {
+      "id": "frontend/src/types/database.types.ts",
+      "layer": "type_definition",
+      "layer_label": "Type Definition",
+      "path": "frontend/src/types/database.types.ts",
+      "type": "typescript",
+      "size_bytes": 66847,
+      "exports": [
+        {
+          "name": "Json",
+          "kind": "named"
+        },
+        {
+          "name": "Database",
+          "kind": "named"
+        },
+        {
+          "name": "Tables",
+          "kind": "named"
+        },
+        {
+          "name": "TablesInsert",
+          "kind": "named"
+        },
+        {
+          "name": "TablesUpdate",
+          "kind": "named"
+        },
+        {
+          "name": "Enums",
+          "kind": "named"
+        },
+        {
+          "name": "CompositeTypes",
+          "kind": "named"
+        },
+        {
+          "name": "Constants",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/types/index.ts",
+      "layer": "type_definition",
+      "layer_label": "Type Definition",
+      "path": "frontend/src/types/index.ts",
+      "type": "typescript",
+      "size_bytes": 6075,
+      "exports": [
+        {
+          "name": "MeasurementUnit",
+          "kind": "named"
+        },
+        {
+          "name": "Product",
+          "kind": "named"
+        },
+        {
+          "name": "CartItem",
+          "kind": "named"
+        },
+        {
+          "name": "SaleItem",
+          "kind": "named"
+        },
+        {
+          "name": "Sale",
+          "kind": "named"
+        },
+        {
+          "name": "SalePayload",
+          "kind": "named"
+        },
+        {
+          "name": "SaleResponse",
+          "kind": "named"
+        },
+        {
+          "name": "PaymentTransaction",
+          "kind": "named"
+        },
+        {
+          "name": "Client",
+          "kind": "named"
+        },
+        {
+          "name": "ClientTransaction",
+          "kind": "named"
+        },
+        {
+          "name": "Employee",
+          "kind": "named"
+        },
+        {
+          "name": "EmployeePermissions",
+          "kind": "named"
+        },
+        {
+          "name": "UUID",
+          "kind": "named"
+        },
+        {
+          "name": "CashTransaction",
+          "kind": "named"
+        },
+        {
+          "name": "CashSession",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/types/supabase.ts",
+      "layer": "type_definition",
+      "layer_label": "Type Definition",
+      "path": "frontend/src/types/supabase.ts",
+      "type": "typescript",
+      "size_bytes": 8415,
+      "exports": [
+        {
+          "name": "Json",
+          "kind": "named"
+        },
+        {
+          "name": "Database",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/utils/audit.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/audit.ts",
+      "type": "typescript",
+      "size_bytes": 1276,
+      "exports": [
+        {
+          "name": "initAuditMode",
+          "kind": "named"
+        },
+        {
+          "name": "toggleAuditMode",
+          "kind": "named"
+        }
+      ],
+      "description": "Toggle Audit Mode and reload"
+    },
+    {
+      "id": "frontend/src/utils/authTokenInterceptor.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/authTokenInterceptor.ts",
+      "type": "typescript",
+      "size_bytes": 6386,
+      "exports": [
+        {
+          "name": "InterceptResult",
+          "kind": "named"
+        }
+      ],
+      "description": "@module utils/authTokenInterceptor"
+    },
+    {
+      "id": "frontend/src/utils/crypto.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/crypto.ts",
+      "type": "typescript",
+      "size_bytes": 3578,
+      "description": "@module utils/crypto"
+    },
+    {
+      "id": "frontend/src/utils/currency.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/currency.ts",
+      "type": "typescript",
+      "size_bytes": 1925,
+      "exports": [
+        {
+          "name": "getLegalCashPayable",
+          "kind": "named"
+        },
+        {
+          "name": "getMarginLoss",
+          "kind": "named"
+        },
+        {
+          "name": "roundToNearest50",
+          "kind": "named"
+        },
+        {
+          "name": "formatCurrency",
+          "kind": "named"
+        }
+      ],
+      "description": "@returns The cash payable amount (e.g., 21150)"
+    },
+    {
+      "id": "frontend/src/utils/historyShortcutParser.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/historyShortcutParser.ts",
+      "type": "typescript",
+      "size_bytes": 6199,
+      "exports": [
+        {
+          "name": "PaymentMethodShortcut",
+          "kind": "named"
+        },
+        {
+          "name": "HistoryFilterPatches",
+          "kind": "named"
+        },
+        {
+          "name": "ParseHistoryShortcutsResult",
+          "kind": "named"
+        },
+        {
+          "name": "EmployeeRef",
+          "kind": "named"
+        },
+        {
+          "name": "parseHistoryShortcuts",
+          "kind": "named"
+        }
+      ],
+      "description": "o empleado, dejando únicamente el texto libre de búsqueda."
+    },
+    {
+      "id": "frontend/src/utils/inventoryShortcutParser.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/inventoryShortcutParser.ts",
+      "type": "typescript",
+      "size_bytes": 5387,
+      "exports": [
+        {
+          "name": "ShortcutFilters",
+          "kind": "named"
+        },
+        {
+          "name": "ParseShortcutsResult",
+          "kind": "named"
+        },
+        {
+          "name": "ParseShortcutsOptions",
+          "kind": "named"
+        },
+        {
+          "name": "parseShortcuts",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/utils/logger.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/logger.ts",
+      "type": "typescript",
+      "size_bytes": 765,
+      "exports": [
+        {
+          "name": "logger",
+          "kind": "default"
+        },
+        {
+          "name": "logger",
+          "kind": "named"
+        }
+      ],
+      "description": "@security Resuelve QA Riesgo #1 - Exposición de datos sensibles"
+    },
+    {
+      "id": "frontend/src/utils/offlineGuards.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/offlineGuards.ts",
+      "type": "typescript",
+      "size_bytes": 1749,
+      "exports": [
+        {
+          "name": "OfflineCheckoutLockInput",
+          "kind": "named"
+        },
+        {
+          "name": "getOfflineCheckoutLockReason",
+          "kind": "named"
+        }
+      ],
+      "description": "Cumple FRD-012-01 RN-OFF-08 (turno < 24h) y SDD-013 RN-013-01 / RN-013-11 (cambio de día)."
+    },
+    {
+      "id": "frontend/src/utils/storage.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/storage.ts",
+      "type": "typescript",
+      "size_bytes": 212,
+      "exports": [
+        {
+          "name": "getStorageKey",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/utils/uuid.ts",
+      "layer": "utility",
+      "layer_label": "Utility",
+      "path": "frontend/src/utils/uuid.ts",
+      "type": "typescript",
+      "size_bytes": 983,
+      "exports": [
+        {
+          "name": "generateUUID",
+          "kind": "default"
+        },
+        {
+          "name": "generateUUID",
+          "kind": "named"
+        },
+        {
+          "name": "isValidUUID",
+          "kind": "named"
+        }
+      ],
+      "description": "@module utils/uuid"
+    },
+    {
+      "id": "frontend/src/views/AdminHubView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/AdminHubView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 19199,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/auth/AuthCallbackView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/auth/AuthCallbackView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 8647,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Handles Hash Router conflict: /#/access_token=... or /#access_token=..."
+    },
+    {
+      "id": "frontend/src/views/auth/UpdatePasswordView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/auth/UpdatePasswordView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4828,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/auth/WaitingRoomView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/auth/WaitingRoomView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 10101,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/CashControlView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/CashControlView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 33766,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/CheckEmailView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/CheckEmailView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 4310,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "WO-005: Pausa obligatoria tras registro para validar email (Verificación)."
+    },
+    {
+      "id": "frontend/src/views/ClientDetailView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/ClientDetailView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 34764,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/ClientListView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/ClientListView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 19557,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/DailyWaitingRoom.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/DailyWaitingRoom.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7574,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Timer resets on every \"Reenviar Alerta\" (handlePing) call."
+    },
+    {
+      "id": "frontend/src/views/DashboardView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/DashboardView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 20607,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/EmployeeManagerView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/EmployeeManagerView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 20105,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/ForgotPasswordView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/ForgotPasswordView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 5598,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/GatekeeperPending.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/GatekeeperPending.vue",
+      "type": "vue_sfc",
+      "size_bytes": 7785,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "@see SPEC-005: auth-unificada-iam.md"
+    },
+    {
+      "id": "frontend/src/views/InventoryCountView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/InventoryCountView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 34809,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/InventoryView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/InventoryView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 26353,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/LoginView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/LoginView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 14689,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/NotificationCenterView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/NotificationCenterView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 11805,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "FRD: 01_REQUIREMENTS/notifications.md v1.1"
+    },
+    {
+      "id": "frontend/src/views/PlatformLegalAdminView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/PlatformLegalAdminView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 12468,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/POSView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/POSView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 28815,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/PrivacyPolicyView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/PrivacyPolicyView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 9902,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/RegisterStoreView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/RegisterStoreView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 24901,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/ReportsHubView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/ReportsHubView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 5535,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/StockEntryView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/StockEntryView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 24022,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/SuppliersView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/SuppliersView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 6282,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/views/SystemAuditView.vue",
+      "layer": "view",
+      "layer_label": "View",
+      "path": "frontend/src/views/SystemAuditView.vue",
+      "type": "vue_sfc",
+      "size_bytes": 15234,
+      "exports": [
+        {
+          "name": "",
+          "kind": "component"
+        }
+      ],
+      "description": "Terminal-style monospace for the audit view"
+    },
+    {
+      "id": "frontend/src/vite-env.d.ts",
+      "layer": "type_definition",
+      "layer_label": "Type Definition",
+      "path": "frontend/src/vite-env.d.ts",
+      "type": "typescript",
+      "size_bytes": 462
+    },
+    {
+      "id": "frontend/src/workers/heartbeat.worker.ts",
+      "layer": "worker",
+      "layer_label": "Web Worker",
+      "path": "frontend/src/workers/heartbeat.worker.ts",
+      "type": "typescript",
+      "size_bytes": 753
+    },
+    {
+      "id": "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts",
+      "type": "typescript",
+      "size_bytes": 4204
+    },
+    {
+      "id": "frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts",
+      "type": "typescript",
+      "size_bytes": 6014
+    },
+    {
+      "id": "frontend/src/__tests__/architecture/modal-geometry-fidelity.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/architecture/modal-geometry-fidelity.spec.ts",
+      "type": "typescript",
+      "size_bytes": 5664
+    },
+    {
+      "id": "frontend/src/__tests__/architecture/ux-fitness.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/architecture/ux-fitness.spec.ts",
+      "type": "typescript",
+      "size_bytes": 32644
+    },
+    {
+      "id": "frontend/src/__tests__/clientMapper.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/clientMapper.spec.ts",
+      "type": "typescript",
+      "size_bytes": 1731
+    },
+    {
+      "id": "frontend/src/__tests__/clients/clientLifecycleRpc.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/clients/clientLifecycleRpc.spec.ts",
+      "type": "typescript",
+      "size_bytes": 10671
+    },
+    {
+      "id": "frontend/src/__tests__/components/BatchShelfSelector.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/BatchShelfSelector.spec.ts",
+      "type": "typescript",
+      "size_bytes": 3071
+    },
+    {
+      "id": "frontend/src/__tests__/components/CheckoutModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/CheckoutModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 18901
+    },
+    {
+      "id": "frontend/src/__tests__/components/ClientFormModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/ClientFormModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 6998
+    },
+    {
+      "id": "frontend/src/__tests__/components/PayInvoiceModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/PayInvoiceModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 8378
+    },
+    {
+      "id": "frontend/src/__tests__/components/POSViewKeypadCollapse.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/POSViewKeypadCollapse.spec.ts",
+      "type": "typescript",
+      "size_bytes": 8348
+    },
+    {
+      "id": "frontend/src/__tests__/components/ProductSearchModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/ProductSearchModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 14021
+    },
+    {
+      "id": "frontend/src/__tests__/components/RefundModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/RefundModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 8776
+    },
+    {
+      "id": "frontend/src/__tests__/components/WeightCalculatorModal.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/components/WeightCalculatorModal.spec.ts",
+      "type": "typescript",
+      "size_bytes": 6407
+    },
+    {
+      "id": "frontend/src/__tests__/composables/useInventoryFilter.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/composables/useInventoryFilter.spec.ts",
+      "type": "typescript",
+      "size_bytes": 10035
+    },
+    {
+      "id": "frontend/src/__tests__/composables/useSessionGuard.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/composables/useSessionGuard.spec.ts",
+      "type": "typescript",
+      "size_bytes": 6007
+    },
+    {
+      "id": "frontend/src/__tests__/data/syncQueue.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/data/syncQueue.spec.ts",
+      "type": "typescript",
+      "size_bytes": 15841
+    },
+    {
+      "id": "frontend/src/__tests__/legal/legalConsent.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/legal/legalConsent.spec.ts",
+      "type": "typescript",
+      "size_bytes": 12078
+    },
+    {
+      "id": "frontend/src/__tests__/mocks/supabase.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/mocks/supabase.ts",
+      "type": "typescript",
+      "size_bytes": 998,
+      "exports": [
+        {
+          "name": "mockSupabase",
+          "kind": "named"
+        },
+        {
+          "name": "mockFromReturn",
+          "kind": "named"
+        }
+      ]
+    },
+    {
+      "id": "frontend/src/__tests__/ola1RbacAndChannels.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/ola1RbacAndChannels.spec.ts",
+      "type": "typescript",
+      "size_bytes": 18921
+    },
+    {
+      "id": "frontend/src/__tests__/ola2CashAndExpenses.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/ola2CashAndExpenses.spec.ts",
+      "type": "typescript",
+      "size_bytes": 22750,
+      "description": "Cubre CHK-201 a CHK-210 (caminos felices + ramas de rechazo)."
+    },
+    {
+      "id": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts",
+      "type": "typescript",
+      "size_bytes": 20222
+    },
+    {
+      "id": "frontend/src/__tests__/ola4PosClientsPayables.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/ola4PosClientsPayables.spec.ts",
+      "type": "typescript",
+      "size_bytes": 27049
+    },
+    {
+      "id": "frontend/src/__tests__/ola5InventoryRefundsPnL.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/ola5InventoryRefundsPnL.spec.ts",
+      "type": "typescript",
+      "size_bytes": 17548
+    },
+    {
+      "id": "frontend/src/__tests__/productMapper.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/productMapper.spec.ts",
+      "type": "typescript",
+      "size_bytes": 2679
+    },
+    {
+      "id": "frontend/src/__tests__/saleMapper.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/saleMapper.spec.ts",
+      "type": "typescript",
+      "size_bytes": 2200
+    },
+    {
+      "id": "frontend/src/__tests__/services/systemCacheManager.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/services/systemCacheManager.spec.ts",
+      "type": "typescript",
+      "size_bytes": 7777
+    },
+    {
+      "id": "frontend/src/__tests__/stores/cart.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/cart.spec.ts",
+      "type": "typescript",
+      "size_bytes": 4705
+    },
+    {
+      "id": "frontend/src/__tests__/stores/cashRegister.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/cashRegister.spec.ts",
+      "type": "typescript",
+      "size_bytes": 18664,
+      "description": "@module __tests__/stores/cashRegister.spec.ts"
+    },
+    {
+      "id": "frontend/src/__tests__/stores/clients.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/clients.spec.ts",
+      "type": "typescript",
+      "size_bytes": 2292
+    },
+    {
+      "id": "frontend/src/__tests__/stores/inventory.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/inventory.spec.ts",
+      "type": "typescript",
+      "size_bytes": 13133,
+      "description": "- getProductByPLU: encuentra producto"
+    },
+    {
+      "id": "frontend/src/__tests__/stores/persistenceFactory.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/persistenceFactory.spec.ts",
+      "type": "typescript",
+      "size_bytes": 865
+    },
+    {
+      "id": "frontend/src/__tests__/stores/preferences.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/stores/preferences.spec.ts",
+      "type": "typescript",
+      "size_bytes": 3313
+    },
+    {
+      "id": "frontend/src/__tests__/triad_integrity.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/triad_integrity.spec.ts",
+      "type": "typescript",
+      "size_bytes": 3892,
+      "description": "3. Username persistence for 1-touch daily pass request on midnight rollover (RN-013-01)."
+    },
+    {
+      "id": "frontend/src/__tests__/useHistory.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/useHistory.spec.ts",
+      "type": "typescript",
+      "size_bytes": 9189
+    },
+    {
+      "id": "frontend/src/__tests__/utils/historyShortcutParser.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/utils/historyShortcutParser.spec.ts",
+      "type": "typescript",
+      "size_bytes": 4560
+    },
+    {
+      "id": "frontend/src/__tests__/utils/inventoryShortcutParser.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/utils/inventoryShortcutParser.spec.ts",
+      "type": "typescript",
+      "size_bytes": 5510
+    },
+    {
+      "id": "frontend/src/__tests__/views/CashControlView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/CashControlView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 23163,
+      "description": "+ Consolidación C2 Workspace (/cash-control?tab=shift|expenses|movements) (UX-ADR-002)."
+    },
+    {
+      "id": "frontend/src/__tests__/views/ClientDetailView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/ClientDetailView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 15320
+    },
+    {
+      "id": "frontend/src/__tests__/views/ClientListView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/ClientListView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 7262
+    },
+    {
+      "id": "frontend/src/__tests__/views/InventoryCountView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/InventoryCountView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 10633
+    },
+    {
+      "id": "frontend/src/__tests__/views/InventoryView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/InventoryView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 9241
+    },
+    {
+      "id": "frontend/src/__tests__/views/POSView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/POSView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 11998
+    },
+    {
+      "id": "frontend/src/__tests__/views/ReportsHubView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/ReportsHubView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 22576
+    },
+    {
+      "id": "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts",
+      "type": "typescript",
+      "size_bytes": 19583
+    },
+    {
+      "id": "frontend/src/__tests__/views/StockEntryView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/StockEntryView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 6023
+    },
+    {
+      "id": "frontend/src/__tests__/views/SuppliersView.spec.ts",
+      "layer": "test",
+      "layer_label": "Test",
+      "path": "frontend/src/__tests__/views/SuppliersView.spec.ts",
+      "type": "typescript",
+      "size_bytes": 12831
+    },
+    {
+      "id": "supabase/migrations/20260329000000_init.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260329000000_init.sql",
+      "type": "sql",
+      "size_bytes": 60069
+    },
+    {
+      "id": "supabase/migrations/20260405013107_secure_baseline.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260405013107_secure_baseline.sql",
+      "type": "sql",
+      "size_bytes": 11419
+    },
+    {
+      "id": "supabase/migrations/20260413020114_restore_auth_trigger_and_rls.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413020114_restore_auth_trigger_and_rls.sql",
+      "type": "sql",
+      "size_bytes": 4129
+    },
+    {
+      "id": "supabase/migrations/20260413023500_complete_init_consolidation.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413023500_complete_init_consolidation.sql",
+      "type": "sql",
+      "size_bytes": 26864
+    },
+    {
+      "id": "supabase/migrations/20260413033500_fix_cash_movements_constraint.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413033500_fix_cash_movements_constraint.sql",
+      "type": "sql",
+      "size_bytes": 7894
+    },
+    {
+      "id": "supabase/migrations/20260413040000_restore_analytics_and_config.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413040000_restore_analytics_and_config.sql",
+      "type": "sql",
+      "size_bytes": 29112
+    },
+    {
+      "id": "supabase/migrations/20260413040500_fix_assert_store_access.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413040500_fix_assert_store_access.sql",
+      "type": "sql",
+      "size_bytes": 673
+    },
+    {
+      "id": "supabase/migrations/20260413041000_fix_unit_cost_sale_items.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413041000_fix_unit_cost_sale_items.sql",
+      "type": "sql",
+      "size_bytes": 5255
+    },
+    {
+      "id": "supabase/migrations/20260413042000_restore_get_sale_detail.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413042000_restore_get_sale_detail.sql",
+      "type": "sql",
+      "size_bytes": 2326
+    },
+    {
+      "id": "supabase/migrations/20260413043000_update_audit_logs_schema.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413043000_update_audit_logs_schema.sql",
+      "type": "sql",
+      "size_bytes": 3841
+    },
+    {
+      "id": "supabase/migrations/20260413044000_audit_logs_grants.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260413044000_audit_logs_grants.sql",
+      "type": "sql",
+      "size_bytes": 493
+    },
+    {
+      "id": "supabase/migrations/20260417160127_restore_gatekeeper_history.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260417160127_restore_gatekeeper_history.sql",
+      "type": "sql",
+      "size_bytes": 3971
+    },
+    {
+      "id": "supabase/migrations/20260417161550_fix_employee_rls_scoping.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260417161550_fix_employee_rls_scoping.sql",
+      "type": "sql",
+      "size_bytes": 1400
+    },
+    {
+      "id": "supabase/migrations/20260417164017_fix_trigger_ignore_anonymous.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260417164017_fix_trigger_ignore_anonymous.sql",
+      "type": "sql",
+      "size_bytes": 2964
+    },
+    {
+      "id": "supabase/migrations/20260706173000_fix_trigger_expire_daily_passes.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260706173000_fix_trigger_expire_daily_passes.sql",
+      "type": "sql",
+      "size_bytes": 4070
+    },
+    {
+      "id": "supabase/migrations/20260711170000_reconcile_client_transactions_and_ledger.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260711170000_reconcile_client_transactions_and_ledger.sql",
+      "type": "sql",
+      "size_bytes": 6350
+    },
+    {
+      "id": "supabase/migrations/20260718130000_audit_remediation.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260718130000_audit_remediation.sql",
+      "type": "sql",
+      "size_bytes": 17636
+    },
+    {
+      "id": "supabase/migrations/20260722000000_fifo_inventory_batches.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260722000000_fifo_inventory_batches.sql",
+      "type": "sql",
+      "size_bytes": 14145
+    },
+    {
+      "id": "supabase/migrations/20260723221255_fifo_pricing_tables.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260723221255_fifo_pricing_tables.sql",
+      "type": "sql",
+      "size_bytes": 3582
+    },
+    {
+      "id": "supabase/migrations/20260723223000_fifo_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260723223000_fifo_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 13370
+    },
+    {
+      "id": "supabase/migrations/20260723231757_fifo_fixes_and_batch_edit.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260723231757_fifo_fixes_and_batch_edit.sql",
+      "type": "sql",
+      "size_bytes": 11493
+    },
+    {
+      "id": "supabase/migrations/20260723235000_drop_redundant_trigger.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260723235000_drop_redundant_trigger.sql",
+      "type": "sql",
+      "size_bytes": 276
+    },
+    {
+      "id": "supabase/migrations/20260723235500_fix_rpc_column_names.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260723235500_fix_rpc_column_names.sql",
+      "type": "sql",
+      "size_bytes": 6556
+    },
+    {
+      "id": "supabase/migrations/20260724150000_fix_rpc_registrar_entrada.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260724150000_fix_rpc_registrar_entrada.sql",
+      "type": "sql",
+      "size_bytes": 3214
+    },
+    {
+      "id": "supabase/migrations/20260725000001_add_pin_to_stores.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260725000001_add_pin_to_stores.sql",
+      "type": "sql",
+      "size_bytes": 1053
+    },
+    {
+      "id": "supabase/migrations/20260725220909_forced_close_24h.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260725220909_forced_close_24h.sql",
+      "type": "sql",
+      "size_bytes": 2762
+    },
+    {
+      "id": "supabase/migrations/20260725230001_forced_close_column_and_reconcile_rpc.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260725230001_forced_close_column_and_reconcile_rpc.sql",
+      "type": "sql",
+      "size_bytes": 6545
+    },
+    {
+      "id": "supabase/migrations/20260726000001_comprehensive_financial_report.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726000001_comprehensive_financial_report.sql",
+      "type": "sql",
+      "size_bytes": 6528
+    },
+    {
+      "id": "supabase/migrations/20260726000002_financial_report_indexes.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726000002_financial_report_indexes.sql",
+      "type": "sql",
+      "size_bytes": 1263
+    },
+    {
+      "id": "supabase/migrations/20260726000003_drop_legacy_financial_summary.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726000003_drop_legacy_financial_summary.sql",
+      "type": "sql",
+      "size_bytes": 289
+    },
+    {
+      "id": "supabase/migrations/20260726192000_cuentas_por_pagar.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726192000_cuentas_por_pagar.sql",
+      "type": "sql",
+      "size_bytes": 13290
+    },
+    {
+      "id": "supabase/migrations/20260726194000_secure_rpc_pay_supplier.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726194000_secure_rpc_pay_supplier.sql",
+      "type": "sql",
+      "size_bytes": 2736
+    },
+    {
+      "id": "supabase/migrations/20260726220000_rls_admin_profiles_patch.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726220000_rls_admin_profiles_patch.sql",
+      "type": "sql",
+      "size_bytes": 2623
+    },
+    {
+      "id": "supabase/migrations/20260726221000_create_notifications_table.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726221000_create_notifications_table.sql",
+      "type": "sql",
+      "size_bytes": 1548
+    },
+    {
+      "id": "supabase/migrations/20260726222000_fix_notifications_audience.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726222000_fix_notifications_audience.sql",
+      "type": "sql",
+      "size_bytes": 1534
+    },
+    {
+      "id": "supabase/migrations/20260726223000_fix_notifications_update_check.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726223000_fix_notifications_update_check.sql",
+      "type": "sql",
+      "size_bytes": 1306
+    },
+    {
+      "id": "supabase/migrations/20260726230000_grant_privileges_to_new_tables.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726230000_grant_privileges_to_new_tables.sql",
+      "type": "sql",
+      "size_bytes": 1614
+    },
+    {
+      "id": "supabase/migrations/20260726235000_fix_rpc_fifo_payables.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260726235000_fix_rpc_fifo_payables.sql",
+      "type": "sql",
+      "size_bytes": 9797
+    },
+    {
+      "id": "supabase/migrations/20260727003000_fix_fifo_payables_v2.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260727003000_fix_fifo_payables_v2.sql",
+      "type": "sql",
+      "size_bytes": 9652
+    },
+    {
+      "id": "supabase/migrations/20260727004000_rpc_movimientos_inventario.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260727004000_rpc_movimientos_inventario.sql",
+      "type": "sql",
+      "size_bytes": 2821
+    },
+    {
+      "id": "supabase/migrations/20260727005000_fix_fifo_phantom_movements.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260727005000_fix_fifo_phantom_movements.sql",
+      "type": "sql",
+      "size_bytes": 7684
+    },
+    {
+      "id": "supabase/migrations/20260727010000_update_movement_type_check.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260727010000_update_movement_type_check.sql",
+      "type": "sql",
+      "size_bytes": 453
+    },
+    {
+      "id": "supabase/migrations/20260727013000_cleanup_legacy_movement_types.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20260727013000_cleanup_legacy_movement_types.sql",
+      "type": "sql",
+      "size_bytes": 631
+    },
+    {
+      "id": "supabase/migrations/20261017130000_wave1_multichannel_cash_and_expenses.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017130000_wave1_multichannel_cash_and_expenses.sql",
+      "type": "sql",
+      "size_bytes": 13325
+    },
+    {
+      "id": "supabase/migrations/20261017131000_wave2_inventory_fifo_plu_and_payables.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017131000_wave2_inventory_fifo_plu_and_payables.sql",
+      "type": "sql",
+      "size_bytes": 10236
+    },
+    {
+      "id": "supabase/migrations/20261017132000_wave3_sales_pos_voids_and_clients.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017132000_wave3_sales_pos_voids_and_clients.sql",
+      "type": "sql",
+      "size_bytes": 36082
+    },
+    {
+      "id": "supabase/migrations/20261017133000_wave4_histories_audit_and_smart_reports.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017133000_wave4_histories_audit_and_smart_reports.sql",
+      "type": "sql",
+      "size_bytes": 21188
+    },
+    {
+      "id": "supabase/migrations/20261017134000_wave5_daily_security_devices_and_employees.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017134000_wave5_daily_security_devices_and_employees.sql",
+      "type": "sql",
+      "size_bytes": 30708
+    },
+    {
+      "id": "supabase/migrations/20261017135000_wave6_remediation_debts_and_offline.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261017135000_wave6_remediation_debts_and_offline.sql",
+      "type": "sql",
+      "size_bytes": 24609
+    },
+    {
+      "id": "supabase/migrations/20261021140000_fix_rpc_reconciliar_cierre_forzado.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261021140000_fix_rpc_reconciliar_cierre_forzado.sql",
+      "type": "sql",
+      "size_bytes": 5594
+    },
+    {
+      "id": "supabase/migrations/20261024170000_triad_offline_session_cash_integrity.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261024170000_triad_offline_session_cash_integrity.sql",
+      "type": "sql",
+      "size_bytes": 27919
+    },
+    {
+      "id": "supabase/migrations/20261024174000_fix_get_history_caja_forced_close_and_expenses.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261024174000_fix_get_history_caja_forced_close_and_expenses.sql",
+      "type": "sql",
+      "size_bytes": 5160
+    },
+    {
+      "id": "supabase/migrations/20261026180000_audit_seguridad_concurrency_type.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261026180000_audit_seguridad_concurrency_type.sql",
+      "type": "sql",
+      "size_bytes": 2860
+    },
+    {
+      "id": "supabase/migrations/20261026181000_rpc_actualizar_producto_catalogo.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261026181000_rpc_actualizar_producto_catalogo.sql",
+      "type": "sql",
+      "size_bytes": 8692
+    },
+    {
+      "id": "supabase/migrations/20261031000000_session_continuous_verification_sdd_013.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261031000000_session_continuous_verification_sdd_013.sql",
+      "type": "sql",
+      "size_bytes": 6014
+    },
+    {
+      "id": "supabase/migrations/20261031140000_fix_employee_pgcrypto_search_path.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261031140000_fix_employee_pgcrypto_search_path.sql",
+      "type": "sql",
+      "size_bytes": 11642
+    },
+    {
+      "id": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+      "type": "sql",
+      "size_bytes": 28694
+    },
+    {
+      "id": "supabase/migrations/20261111173000_sdd_030_client_lifecycle_and_hardening.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261111173000_sdd_030_client_lifecycle_and_hardening.sql",
+      "type": "sql",
+      "size_bytes": 68779
+    },
+    {
+      "id": "supabase/migrations/20261114154500_remove_unauthorized_card_payment_method.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261114154500_remove_unauthorized_card_payment_method.sql",
+      "type": "sql",
+      "size_bytes": 892
+    },
+    {
+      "id": "supabase/migrations/20261114173000_fix_buscar_producto_pos_prefix_and_pagination.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261114173000_fix_buscar_producto_pos_prefix_and_pagination.sql",
+      "type": "sql",
+      "size_bytes": 6960
+    },
+    {
+      "id": "supabase/migrations/20261119160000_ola1_rbac_4perms_snapshots_channels.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261119160000_ola1_rbac_4perms_snapshots_channels.sql",
+      "type": "sql",
+      "size_bytes": 107553
+    },
+    {
+      "id": "supabase/migrations/20261119173000_ola2_cash_control_assisted_close_expenses.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261119173000_ola2_cash_control_assisted_close_expenses.sql",
+      "type": "sql",
+      "size_bytes": 42693
+    },
+    {
+      "id": "supabase/migrations/20261119183000_ola3_reports_audit_admin_only_own_movements.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261119183000_ola3_reports_audit_admin_only_own_movements.sql",
+      "type": "sql",
+      "size_bytes": 86444
+    },
+    {
+      "id": "supabase/migrations/20261119220000_ola4_pos_retiro_clientes_canfiar_cxp.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261119220000_ola4_pos_retiro_clientes_canfiar_cxp.sql",
+      "type": "sql",
+      "size_bytes": 63201
+    },
+    {
+      "id": "supabase/migrations/20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql",
+      "type": "sql",
+      "size_bytes": 112851
+    },
+    {
+      "id": "supabase/migrations/20261120010000_fix_price_history_created_by_auth_uid.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261120010000_fix_price_history_created_by_auth_uid.sql",
+      "type": "sql",
+      "size_bytes": 9320
+    },
+    {
+      "id": "supabase/migrations/20261124180000_ola2_c2_admin_only_opex_expenses_and_read_model.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261124180000_ola2_c2_admin_only_opex_expenses_and_read_model.sql",
+      "type": "sql",
+      "size_bytes": 8329
+    },
+    {
+      "id": "supabase/migrations/20261124200000_ola2_c3_fifo_batch_exit_and_atomic_bulk_entry.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261124200000_ola2_c3_fifo_batch_exit_and_atomic_bulk_entry.sql",
+      "type": "sql",
+      "size_bytes": 26796
+    },
+    {
+      "id": "supabase/migrations/20261125003000_ola2_c3_physical_inventory_count.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261125003000_ola2_c3_physical_inventory_count.sql",
+      "type": "sql",
+      "size_bytes": 16140
+    },
+    {
+      "id": "supabase/migrations/20261125020000_ola2_c5_payables_read_model_and_fk.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261125020000_ola2_c5_payables_read_model_and_fk.sql",
+      "type": "sql",
+      "size_bytes": 10807
+    },
+    {
+      "id": "supabase/migrations/20261125060000_ola2_c4_portfolio_summary_and_credit_policy.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261125060000_ola2_c4_portfolio_summary_and_credit_policy.sql",
+      "type": "sql",
+      "size_bytes": 6181
+    },
+    {
+      "id": "supabase/migrations/20261125080000_ola2_c1_refund_candidates_fifo_read_model.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261125080000_ola2_c1_refund_candidates_fifo_read_model.sql",
+      "type": "sql",
+      "size_bytes": 5542
+    },
+    {
+      "id": "supabase/migrations/20261125100000_ola2_c6_sale_detail_entity_links.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261125100000_ola2_c6_sale_detail_entity_links.sql",
+      "type": "sql",
+      "size_bytes": 4151
+    },
+    {
+      "id": "supabase/migrations/20261126231500_arq005_cash_physical_close_and_margin.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261126231500_arq005_cash_physical_close_and_margin.sql",
+      "type": "sql",
+      "size_bytes": 17938
+    },
+    {
+      "id": "supabase/migrations/20261127204500_forced_close_mandatory_declaration.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261127204500_forced_close_mandatory_declaration.sql",
+      "type": "sql",
+      "size_bytes": 14614
+    },
+    {
+      "id": "supabase/migrations/20261128163000_catalog_update_brand_support.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261128163000_catalog_update_brand_support.sql",
+      "type": "sql",
+      "size_bytes": 8862
+    },
+    {
+      "id": "supabase/migrations/20261203145835_revoke_internal_and_anon_rpc_privileges.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261203145835_revoke_internal_and_anon_rpc_privileges.sql",
+      "type": "sql",
+      "size_bytes": 5135
+    },
+    {
+      "id": "supabase/migrations/20261203160006_align_h12_products_is_active_and_invoice_number.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261203160006_align_h12_products_is_active_and_invoice_number.sql",
+      "type": "sql",
+      "size_bytes": 1052
+    },
+    {
+      "id": "supabase/migrations/20261204195606_harden_stores_privileges_and_security_event_rpc.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261204195606_harden_stores_privileges_and_security_event_rpc.sql",
+      "type": "sql",
+      "size_bytes": 5938
+    },
+    {
+      "id": "supabase/migrations/20261204212148_harden_daily_pass_rpcs_auth_and_ownership.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261204212148_harden_daily_pass_rpcs_auth_and_ownership.sql",
+      "type": "sql",
+      "size_bytes": 10778
+    },
+    {
+      "id": "supabase/migrations/20261204214500_drop_get_employee_public_info.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261204214500_drop_get_employee_public_info.sql",
+      "type": "sql",
+      "size_bytes": 578
+    },
+    {
+      "id": "supabase/migrations/20261205190700_fix_rpc_crear_factura_proveedor_supplier_name.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205190700_fix_rpc_crear_factura_proveedor_supplier_name.sql",
+      "type": "sql",
+      "size_bytes": 4170
+    },
+    {
+      "id": "supabase/migrations/20261205213200_harden_p2_lote1_stock_fifo_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205213200_harden_p2_lote1_stock_fifo_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 4605
+    },
+    {
+      "id": "supabase/migrations/20261205215300_harden_p2_lote2_catalog_product_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205215300_harden_p2_lote2_catalog_product_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 10024
+    },
+    {
+      "id": "supabase/migrations/20261205221800_harden_p2_lote3_iam_employees_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205221800_harden_p2_lote3_iam_employees_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 11839
+    },
+    {
+      "id": "supabase/migrations/20261205223500_harden_p2_lote4_iam_passes_session_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205223500_harden_p2_lote4_iam_passes_session_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 7861
+    },
+    {
+      "id": "supabase/migrations/20261205230200_harden_p3_lote1_legal_and_assert_store_access.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205230200_harden_p3_lote1_legal_and_assert_store_access.sql",
+      "type": "sql",
+      "size_bytes": 9755
+    },
+    {
+      "id": "supabase/migrations/20261205232500_harden_p3_lote2_admin_ops_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205232500_harden_p3_lote2_admin_ops_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 6271
+    },
+    {
+      "id": "supabase/migrations/20261205234200_harden_p4_lote1_financial_reports_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205234200_harden_p4_lote1_financial_reports_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 28208
+    },
+    {
+      "id": "supabase/migrations/20261205235900_harden_p4_lote2_operational_history_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261205235900_harden_p4_lote2_operational_history_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 11903
+    },
+    {
+      "id": "supabase/migrations/20261206001500_harden_p4_lote3_cash_shifts_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261206001500_harden_p4_lote3_cash_shifts_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 12897
+    },
+    {
+      "id": "supabase/migrations/20261206003000_harden_p4_lote4_clients_payables_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261206003000_harden_p4_lote4_clients_payables_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 17497
+    },
+    {
+      "id": "supabase/migrations/20261206004500_harden_p4_lote5_pos_kardex_refunds_rpcs.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261206004500_harden_p4_lote5_pos_kardex_refunds_rpcs.sql",
+      "type": "sql",
+      "size_bytes": 14621
+    },
+    {
+      "id": "supabase/migrations/20261206123500_fase3_0a_drop_legacy_rpcs_and_default_acl.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/20261206123500_fase3_0a_drop_legacy_rpcs_and_default_acl.sql",
+      "type": "sql",
+      "size_bytes": 1907
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727000000_multichannel_schema.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727000000_multichannel_schema.sql",
+      "type": "sql",
+      "size_bytes": 3752
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727010000_multichannel_writers.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727010000_multichannel_writers.sql",
+      "type": "sql",
+      "size_bytes": 14492
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727010001_multichannel_readers.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727010001_multichannel_readers.sql",
+      "type": "sql",
+      "size_bytes": 6081
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727020000_soft_delete_products.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727020000_soft_delete_products.sql",
+      "type": "sql",
+      "size_bytes": 2933
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727021500_fix_bridge_invoice_link.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727021500_fix_bridge_invoice_link.sql",
+      "type": "sql",
+      "size_bytes": 7368
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727030000_invoice_number_and_grouping.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727030000_invoice_number_and_grouping.sql",
+      "type": "sql",
+      "size_bytes": 8830
+    },
+    {
+      "id": "supabase/migrations/_archived_unapplied/20260727031000_fix_rpc_pay_supplier_multichannel.sql",
+      "layer": "supabase_migration",
+      "layer_label": "Supabase Migration",
+      "path": "supabase/migrations/_archived_unapplied/20260727031000_fix_rpc_pay_supplier_multichannel.sql",
+      "type": "sql",
+      "size_bytes": 2967
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+---
+title: "Grafo de dependencias por capa (static vs type-only, con F-003, F-004 y F-005)"
+---
+flowchart TD
+  subgraph Leyenda["Leyenda"]
+    L1["F-003 reverse (rojo)"]
+    L2["F-004 bypass stores (ambar)"]
+    L3["F-005 acceso cliente Supabase / lib/supabase (azul)"]
+    L4["Solido = static | Punteado = type-only"]
+  end
+  composable["composable"]
+  data_client["data_client"]
+  data_interface["data_interface"]
+  data_source["data_source"]
+  domain_component["domain_component"]
+  entry_point["entry_point"]
+  global_styles["global_styles"]
+  initialization["initialization"]
+  library["library"]
+  repository["repository"]
+  root_component["root_component"]
+  router["router"]
+  serializer["serializer"]
+  service["service"]
+  shared_component["shared_component"]
+  store["store"]
+  sync_queue["sync_queue"]
+  type_definition["type_definition"]
+  utility["utility"]
+  view["view"]
+  worker["worker"]
+  composable -->|"6"| composable
+  composable -->|"2 F-005 CLIENTE"| data_client
+  composable -->|"3 F-004 BYPASS"| repository
+  composable -.->|"1 F-004 BYPASS + type-only"| repository
+  composable -->|"14"| store
+  composable -.->|"1 type-only"| store
+  composable -->|"1"| sync_queue
+  composable -.->|"2 type-only"| type_definition
+  composable -->|"10"| utility
+  composable -->|"1"| worker
+  data_client -->|"1"| utility
+  data_source -.->|"1 type-only"| data_interface
+  data_source -->|"1"| utility
+  domain_component -->|"38"| composable
+  domain_component -.->|"2 type-only"| composable
+  domain_component -->|"12"| domain_component
+  domain_component -->|"7 F-004 BYPASS"| repository
+  domain_component -.->|"2 F-004 BYPASS + type-only"| repository
+  domain_component -->|"52"| shared_component
+  domain_component -->|"46"| store
+  domain_component -.->|"3 type-only"| store
+  domain_component -->|"1"| sync_queue
+  domain_component -->|"1"| type_definition
+  domain_component -.->|"8 type-only"| type_definition
+  domain_component -->|"4"| utility
+  entry_point -->|"1"| global_styles
+  entry_point -->|"1"| initialization
+  entry_point -->|"1"| root_component
+  entry_point -->|"1"| router
+  entry_point -->|"2"| store
+  entry_point -->|"1"| utility
+  initialization -->|"2"| utility
+  library -->|"1 F-005 PUENTE"| data_client
+  library -.->|"1 type-only"| type_definition
+  repository -->|"1 F-003 REVERSE"| composable
+  repository -->|"10"| data_client
+  repository -.->|"1 type-only"| data_interface
+  repository -->|"1"| data_source
+  repository -->|"1"| library
+  repository -->|"8"| repository
+  repository -.->|"1 type-only"| repository
+  repository -->|"2"| service
+  repository -->|"2 F-003 REVERSE"| store
+  repository -.->|"2 F-003 REVERSE + type-only"| store
+  repository -->|"2"| sync_queue
+  repository -->|"9"| type_definition
+  repository -.->|"1 type-only"| type_definition
+  repository -->|"10"| utility
+  root_component -->|"5"| composable
+  root_component -->|"5"| domain_component
+  root_component -->|"2"| shared_component
+  root_component -->|"4"| store
+  root_component -->|"1"| utility
+  router -->|"2"| composable
+  router -->|"1 F-005 CLIENTE"| library
+  router -->|"2"| store
+  router -->|"1"| utility
+  router -->|"14"| view
+  serializer -->|"4"| serializer
+  serializer -.->|"4 type-only"| type_definition
+  service -->|"1"| data_client
+  service -->|"1"| sync_queue
+  service -->|"3"| utility
+  shared_component -->|"3"| composable
+  shared_component -->|"1 F-005 CLIENTE"| data_client
+  shared_component -->|"1"| domain_component
+  shared_component -->|"2"| shared_component
+  shared_component -->|"2"| store
+  shared_component -->|"3"| sync_queue
+  shared_component -->|"1"| utility
+  store -->|"2"| composable
+  store -->|"9 F-005 CLIENTE"| data_client
+  store -->|"1"| data_source
+  store -->|"4 F-005 CLIENTE"| library
+  store -->|"8"| repository
+  store -->|"4"| serializer
+  store -->|"3"| service
+  store -->|"31"| store
+  store -->|"2"| sync_queue
+  store -->|"2"| type_definition
+  store -.->|"5 type-only"| type_definition
+  store -->|"19"| utility
+  sync_queue -->|"1 F-003 REVERSE"| composable
+  sync_queue -->|"2"| data_client
+  sync_queue -->|"2"| service
+  sync_queue -->|"1 F-003 REVERSE"| store
+  sync_queue -->|"2"| utility
+  type_definition -.->|"1 type-only"| type_definition
+  utility -.->|"1 type-only"| composable
+  utility -->|"3 F-005 CLIENTE"| data_client
+  utility -->|"2 F-004 BYPASS"| repository
+  utility -->|"2"| utility
+  view -->|"40"| composable
+  view -->|"31"| domain_component
+  view -->|"3 F-005 CLIENTE"| library
+  view -->|"9 F-004 BYPASS"| repository
+  view -.->|"3 F-004 BYPASS + type-only"| repository
+  view -->|"44"| shared_component
+  view -->|"49"| store
+  view -.->|"1 type-only"| store
+  view -->|"1"| sync_queue
+  view -->|"2"| type_definition
+  view -.->|"4 type-only"| type_definition
+  view -->|"8"| utility
+  view -->|"1"| view
+  style L1 stroke:#dc2626,stroke-width:2px
+  style L2 stroke:#d97706,stroke-width:2px
+  style L3 stroke:#2563eb,stroke-width:2px
+  linkStyle 1 stroke:#2563eb,stroke-width:2px;
+  linkStyle 2 stroke:#d97706,stroke-width:2px;
+  linkStyle 3 stroke:#d97706,stroke-width:2px;
+  linkStyle 16 stroke:#d97706,stroke-width:2px;
+  linkStyle 17 stroke:#d97706,stroke-width:2px;
+  linkStyle 32 stroke:#2563eb,stroke-width:2px;
+  linkStyle 34 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 42 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 43 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 54 stroke:#2563eb,stroke-width:2px;
+  linkStyle 64 stroke:#2563eb,stroke-width:2px;
+  linkStyle 71 stroke:#2563eb,stroke-width:2px;
+  linkStyle 73 stroke:#2563eb,stroke-width:2px;
+  linkStyle 82 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 85 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 89 stroke:#2563eb,stroke-width:2px;
+  linkStyle 90 stroke:#d97706,stroke-width:2px;
+  linkStyle 94 stroke:#2563eb,stroke-width:2px;
+  linkStyle 95 stroke:#d97706,stroke-width:2px;
+  linkStyle 96 stroke:#d97706,stroke-width:2px;

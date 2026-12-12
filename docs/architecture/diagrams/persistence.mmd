@@ -1,0 +1,65 @@
+---
+title: "Persistencia frontend -> tablas Supabase (aristas deduplicadas con conteo)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    P1["Rojo = tabla ausente en database.types.ts (F-006)"]
+    P2["Etiqueta = numero de referencias (.from / const / adapter)"]
+  end
+  subgraph FE["Frontend"]
+    f_frontend_src_data_repositories_auditRepository_ts["data/repositories/auditRepository.ts - repository"]
+    f_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts - repository"]
+    f_frontend_src_data_repositories_cashRepository_ts["data/repositories/cashRepository.ts - repository"]
+    f_frontend_src_data_repositories_clientRepository_ts["data/repositories/clientRepository.ts - repository"]
+    f_frontend_src_data_repositories_employeeRepository_ts["data/repositories/employeeRepository.ts - repository"]
+    f_frontend_src_data_repositories_expenseRepository_ts["data/repositories/expenseRepository.ts - repository"]
+    f_frontend_src_data_repositories_legalRepository_ts["data/repositories/legalRepository.ts - repository"]
+    f_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts - repository"]
+    f_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts - repository"]
+    f_frontend_src_data_supabaseClient_ts["data/supabaseClient.ts - data_client"]
+    f_frontend_src_services_syncInterceptor_ts["services/syncInterceptor.ts - service"]
+    f_frontend_src_stores_auth_ts["stores/auth.ts - store"]
+    f_frontend_src_stores_batches_ts["stores/batches.ts - store"]
+    f_frontend_src_stores_notificationsStore_ts["stores/notificationsStore.ts - store"]
+    f_frontend_src_stores_suppliers_ts["stores/suppliers.ts - store"]
+  end
+  subgraph BE["Tablas Supabase"]
+    t_admin_profiles[("admin_profiles")]
+    t_audit_precios[("audit_precios")]
+    t_audit_seguridad[("audit_seguridad")]
+    t_cash_movements[("cash_movements")]
+    t_cash_sessions[("cash_sessions")]
+    t_clients[("clients")]
+    t_daily_passes[("daily_passes")]
+    t_employees[("employees")]
+    t_inventory_batches[("inventory_batches")]
+    t_legal_document_versions[("legal_document_versions")]:::missing
+    t_notifications[("notifications")]
+    t_products[("products")]
+    t_sales[("sales")]
+    t_stores[("stores")]
+    t_suppliers[("suppliers")]
+  end
+  f_frontend_src_data_repositories_auditRepository_ts -->|"x1"| t_audit_precios
+  f_frontend_src_data_repositories_auditRepository_ts -->|"x1"| t_audit_seguridad
+  f_frontend_src_data_repositories_authRepository_ts -->|"x2"| t_admin_profiles
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| t_cash_sessions
+  f_frontend_src_data_repositories_authRepository_ts -->|"x2"| t_daily_passes
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x2"| t_cash_movements
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x2"| t_clients
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| t_stores
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x2"| t_employees
+  f_frontend_src_data_repositories_expenseRepository_ts -->|"x4"| t_cash_movements
+  f_frontend_src_data_repositories_legalRepository_ts -->|"x1"| t_legal_document_versions
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| t_inventory_batches
+  f_frontend_src_data_repositories_productRepository_ts -->|"x2"| t_products
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x4"| t_sales
+  f_frontend_src_data_supabaseClient_ts -->|"x1"| t_stores
+  f_frontend_src_services_syncInterceptor_ts -->|"x1"| t_admin_profiles
+  f_frontend_src_services_syncInterceptor_ts -->|"x1"| t_employees
+  f_frontend_src_stores_auth_ts -->|"x2"| t_stores
+  f_frontend_src_stores_batches_ts -->|"x1"| t_inventory_batches
+  f_frontend_src_stores_notificationsStore_ts -->|"x4"| t_notifications
+  f_frontend_src_stores_suppliers_ts -->|"x4"| t_suppliers
+  classDef missing fill:#fee2e2,stroke:#dc2626,stroke-width:2px;
+  style P1 fill:#fee2e2,stroke:#dc2626,stroke-width:2px

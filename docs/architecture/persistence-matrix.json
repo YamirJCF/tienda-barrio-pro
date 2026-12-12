@@ -1,0 +1,2098 @@
+{
+  "generated_at": "2026-12-12T00:59:11.619Z",
+  "method": {
+    "scanner": "scripts/extract-persistence.mjs",
+    "patterns": {
+      "table_literal": "\\.from\\(\\s*['\"]([a-z_][a-z0-9_]*)['\"]\\s*\\)",
+      "table_identifier": "\\.from\\(\\s*([A-Z_][A-Z0-9_]*)\\s*\\)",
+      "rpc_call": "\\.rpc\\(\\s*['\"]([a-zA-Z_][a-zA-Z0-9_]*)['\"]",
+      "rpc_call_dynamic": "\\.rpc\\(\\s*([a-zA-Z_$][\\w$]*)(?:\\s+as\\s+\\w+)?\\s*[,)]",
+      "rpc_assignment": "\\b([a-zA-Z_$][\\w$]*)\\s*=\\s*['\"]([a-zA-Z_][a-zA-Z0-9_]*)['\"]\\s*;?\\s*$",
+      "table_constant": "(?:const|let|var)\\s+TABLE_NAME\\s*=\\s*['\"]([a-z_][a-z0-9_]*)['\"]",
+      "adapter_instantiation": "createSupabaseRepository\\s*<"
+    },
+    "scope": "frontend/src/**/*.ts|vue (excluye *.d.ts); tests marcados is_test=true",
+    "limitations": [
+      "Llamadas construidas dinámicamente (plantillas, variables) no se capturan como target literal; se marcan rpc_call_dynamic / table_ref_unresolved.",
+      "Despacho .rpc(variable) resuelto solo cuando la variable se asigna un literal en el mismo archivo (rpc_ref_dynamic).",
+      "createSupabaseRepository(tableName): se registra adapter_binding cuando el argumento es la constante TABLE_NAME del propio archivo; otros parámetros dinámicos no se resuelven."
+    ]
+  },
+  "summary": {
+    "files_scanned": 203,
+    "total_references": 118,
+    "production_references": 117,
+    "test_references": 1,
+    "distinct_tables_referenced": 15,
+    "distinct_rpcs_invoked": 71,
+    "tables_in_migrations_applied": 33,
+    "tables_archived_unapplied": 1,
+    "tables_in_database_types": 28,
+    "rpcs_in_database_types": 79,
+    "rpc_contracts": 72,
+    "discrepancies": 68
+  },
+  "references": [
+    {
+      "file": "frontend/src/composables/useHistory.ts",
+      "line": 381,
+      "kind": "rpc_ref",
+      "target": "get_history_ventas",
+      "is_test": false,
+      "evidence": "frontend/src/composables/useHistory.ts:381"
+    },
+    {
+      "file": "frontend/src/composables/useHistory.ts",
+      "line": 426,
+      "kind": "rpc_ref",
+      "target": "get_history_caja",
+      "is_test": false,
+      "evidence": "frontend/src/composables/useHistory.ts:426"
+    },
+    {
+      "file": "frontend/src/composables/useHistory.ts",
+      "line": 526,
+      "kind": "rpc_ref",
+      "target": "get_history_compras",
+      "is_test": false,
+      "evidence": "frontend/src/composables/useHistory.ts:526"
+    },
+    {
+      "file": "frontend/src/composables/useHistory.ts",
+      "line": 668,
+      "kind": "rpc_ref",
+      "target": "get_history_creditos",
+      "is_test": false,
+      "evidence": "frontend/src/composables/useHistory.ts:668"
+    },
+    {
+      "file": "frontend/src/data/repositories/auditRepository.ts",
+      "line": 154,
+      "kind": "rpc_ref",
+      "target": "rpc_log_security_event",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/auditRepository.ts:154"
+    },
+    {
+      "file": "frontend/src/data/repositories/auditRepository.ts",
+      "line": 173,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_auditoria_evidence_hub",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/auditRepository.ts:173"
+    },
+    {
+      "file": "frontend/src/data/repositories/auditRepository.ts",
+      "line": 201,
+      "kind": "rpc_ref",
+      "target": "rpc_marcar_auditoria_revisada",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/auditRepository.ts:201"
+    },
+    {
+      "file": "frontend/src/data/repositories/auditRepository.ts",
+      "line": 219,
+      "kind": "table_ref",
+      "target": "audit_seguridad",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/auditRepository.ts:219"
+    },
+    {
+      "file": "frontend/src/data/repositories/auditRepository.ts",
+      "line": 254,
+      "kind": "table_ref",
+      "target": "audit_precios",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/auditRepository.ts:254"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 248,
+      "kind": "table_ref",
+      "target": "admin_profiles",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:248"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 313,
+      "kind": "table_ref",
+      "target": "admin_profiles",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:313"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 457,
+      "kind": "rpc_ref",
+      "target": "request_employee_access",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:457"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 493,
+      "kind": "table_ref",
+      "target": "daily_passes",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:493"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 526,
+      "kind": "table_ref",
+      "target": "cash_sessions",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:526"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 537,
+      "kind": "table_ref",
+      "target": "daily_passes",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:537"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 568,
+      "kind": "rpc_ref",
+      "target": "rpc_gestionar_dispositivo",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:568"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 585,
+      "kind": "rpc_ref",
+      "target": "check_my_pass_status",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:585"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 611,
+      "kind": "rpc_ref",
+      "target": "solicitar_pase_diario",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:611"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 645,
+      "kind": "rpc_ref",
+      "target": "check_daily_pass_status",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:645"
+    },
+    {
+      "file": "frontend/src/data/repositories/authRepository.ts",
+      "line": 678,
+      "kind": "rpc_ref",
+      "target": "rpc_verificar_estado_sesion",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/authRepository.ts:678"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 256,
+      "kind": "rpc_ref",
+      "target": "get_active_cash_session",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:256"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 364,
+      "kind": "rpc_ref_dynamic",
+      "target": "abrir_caja",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:364",
+      "resolved_from": "variable 'rpcName'",
+      "note": "invocada vía .rpc(rpcName) en línea(s) 386"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 371,
+      "kind": "rpc_ref_dynamic",
+      "target": "cerrar_caja",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:371",
+      "resolved_from": "variable 'rpcName'",
+      "note": "invocada vía .rpc(rpcName) en línea(s) 386"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 386,
+      "kind": "rpc_call_dynamic",
+      "target": "rpcName",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:386",
+      "note": "llamada dinámica; candidatos de resolución: asignaciones de rpcName"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 395,
+      "kind": "rpc_ref",
+      "target": "rpc_log_security_event",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:395"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 452,
+      "kind": "table_ref",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:452"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 483,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_gastos_turno",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:483"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 524,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_gasto_v2",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:524"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 556,
+      "kind": "table_ref",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:556"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 589,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_turnos_forzados_pendientes",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:589"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 621,
+      "kind": "rpc_ref",
+      "target": "rpc_reconciliar_cierre_forzado",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:621"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 634,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_mis_movimientos_turno",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:634"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 658,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_historial_caja_multicanal",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:658"
+    },
+    {
+      "file": "frontend/src/data/repositories/cashRepository.ts",
+      "line": 685,
+      "kind": "rpc_ref",
+      "target": "rpc_get_comprehensive_shift_report",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/cashRepository.ts:685"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 17,
+      "kind": "table_const",
+      "target": "clients",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:17",
+      "note": "constante TABLE_NAME"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 229,
+      "kind": "adapter_binding",
+      "target": "clients",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:229",
+      "note": "tabla pasada a createSupabaseRepository() → supabaseAdapter.ts (.from(tableName) líneas 102,149,222,316,374)"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 277,
+      "kind": "rpc_ref",
+      "target": "rpc_admin_get_clients",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:277"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 379,
+      "kind": "rpc_ref",
+      "target": "rpc_crear_cliente_fiado",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:379"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 436,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_cliente",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:436"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 485,
+      "kind": "rpc_ref",
+      "target": "rpc_eliminar_cliente",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:485"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 534,
+      "kind": "table_ref",
+      "target": "stores",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:534"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 546,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_cupo_credito_global",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:546"
+    },
+    {
+      "file": "frontend/src/data/repositories/clientRepository.ts",
+      "line": 565,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_estado_cuenta_cliente",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/clientRepository.ts:565"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 16,
+      "kind": "table_const",
+      "target": "employees",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:16",
+      "note": "constante TABLE_NAME"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 94,
+      "kind": "adapter_binding",
+      "target": "employees",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:94",
+      "note": "tabla pasada a createSupabaseRepository() → supabaseAdapter.ts (.from(tableName) líneas 102,149,222,316,374)"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 107,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_empleados",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:107"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 143,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_permisos_empleado",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:143"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 180,
+      "kind": "rpc_ref",
+      "target": "crear_empleado",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:180"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 227,
+      "kind": "rpc_ref",
+      "target": "actualizar_pin_empleado",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:227"
+    },
+    {
+      "file": "frontend/src/data/repositories/employeeRepository.ts",
+      "line": 257,
+      "kind": "rpc_ref",
+      "target": "toggle_empleado_activo",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/employeeRepository.ts:257"
+    },
+    {
+      "file": "frontend/src/data/repositories/expenseRepository.ts",
+      "line": 32,
+      "kind": "table_const",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/expenseRepository.ts:32",
+      "note": "constante TABLE_NAME"
+    },
+    {
+      "file": "frontend/src/data/repositories/expenseRepository.ts",
+      "line": 74,
+      "kind": "adapter_binding",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/expenseRepository.ts:74",
+      "note": "tabla pasada a createSupabaseRepository() → supabaseAdapter.ts (.from(tableName) líneas 102,149,222,316,374)"
+    },
+    {
+      "file": "frontend/src/data/repositories/expenseRepository.ts",
+      "line": 98,
+      "kind": "table_ref",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/expenseRepository.ts:98"
+    },
+    {
+      "file": "frontend/src/data/repositories/expenseRepository.ts",
+      "line": 145,
+      "kind": "table_ref",
+      "target": "cash_movements",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/expenseRepository.ts:145"
+    },
+    {
+      "file": "frontend/src/data/repositories/expenseRepository.ts",
+      "line": 198,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_gasto_v2",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/expenseRepository.ts:198"
+    },
+    {
+      "file": "frontend/src/data/repositories/legalRepository.ts",
+      "line": 138,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_documentos_legales_vigentes",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/legalRepository.ts:138"
+    },
+    {
+      "file": "frontend/src/data/repositories/legalRepository.ts",
+      "line": 158,
+      "kind": "rpc_ref",
+      "target": "rpc_verificar_estado_legal_tienda",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/legalRepository.ts:158"
+    },
+    {
+      "file": "frontend/src/data/repositories/legalRepository.ts",
+      "line": 181,
+      "kind": "rpc_ref",
+      "target": "rpc_aceptar_version_legal_tienda",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/legalRepository.ts:181"
+    },
+    {
+      "file": "frontend/src/data/repositories/legalRepository.ts",
+      "line": 203,
+      "kind": "table_ref",
+      "target": "legal_document_versions",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/legalRepository.ts:203"
+    },
+    {
+      "file": "frontend/src/data/repositories/legalRepository.ts",
+      "line": 223,
+      "kind": "rpc_ref",
+      "target": "rpc_publicar_version_legal",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/legalRepository.ts:223"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 28,
+      "kind": "table_const",
+      "target": "products",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:28",
+      "note": "constante TABLE_NAME"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 315,
+      "kind": "adapter_binding",
+      "target": "products",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:315",
+      "note": "tabla pasada a createSupabaseRepository() → supabaseAdapter.ts (.from(tableName) líneas 102,149,222,316,374)"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 384,
+      "kind": "rpc_ref",
+      "target": "buscar_producto_pos",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:384"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 480,
+      "kind": "rpc_ref",
+      "target": "rpc_soft_delete_product",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:480"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 577,
+      "kind": "rpc_ref",
+      "target": "get_inventory_kardex",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:577"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 662,
+      "kind": "rpc_ref",
+      "target": "get_inventory_kardex",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:662"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 733,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_movimiento_inventario",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:733"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 778,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_entrada",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:778"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 815,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_salida_logistica",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:815"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 874,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_entrada_masiva",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:874"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 919,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_lotes_activos_tienda",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:919"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 969,
+      "kind": "rpc_ref",
+      "target": "rpc_aplicar_inventariado_fisico",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:969"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 1015,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_contra_movimiento",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:1015"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 1050,
+      "kind": "table_ref",
+      "target": "inventory_batches",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:1050"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 1057,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_precio_lote",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:1057"
+    },
+    {
+      "file": "frontend/src/data/repositories/productRepository.ts",
+      "line": 1101,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_producto_catalogo",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/productRepository.ts:1101"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 24,
+      "kind": "table_const",
+      "target": "sales",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:24",
+      "note": "constante TABLE_NAME"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 261,
+      "kind": "adapter_binding",
+      "target": "sales",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:261",
+      "note": "tabla pasada a createSupabaseRepository() → supabaseAdapter.ts (.from(tableName) líneas 102,149,222,316,374)"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 343,
+      "kind": "rpc_ref",
+      "target": "rpc_procesar_venta_v3",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:343"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 513,
+      "kind": "rpc_ref",
+      "target": "rpc_force_sale",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:513"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 545,
+      "kind": "rpc_ref",
+      "target": "rpc_anular_venta",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:545"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 583,
+      "kind": "table_ref",
+      "target": "sales",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:583"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 646,
+      "kind": "table_ref",
+      "target": "sales",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:646"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 662,
+      "kind": "rpc_ref",
+      "target": "get_sale_detail",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:662"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 679,
+      "kind": "rpc_ref",
+      "target": "rpc_buscar_ventas_para_reembolso",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:679"
+    },
+    {
+      "file": "frontend/src/data/repositories/saleRepository.ts",
+      "line": 716,
+      "kind": "rpc_ref",
+      "target": "rpc_procesar_reembolso_item",
+      "is_test": false,
+      "evidence": "frontend/src/data/repositories/saleRepository.ts:716"
+    },
+    {
+      "file": "frontend/src/data/supabaseClient.ts",
+      "line": 116,
+      "kind": "table_ref",
+      "target": "stores",
+      "is_test": false,
+      "evidence": "frontend/src/data/supabaseClient.ts:116"
+    },
+    {
+      "file": "frontend/src/data/syncQueue.ts",
+      "line": 621,
+      "kind": "rpc_ref",
+      "target": "rpc_procesar_venta_v3",
+      "is_test": false,
+      "evidence": "frontend/src/data/syncQueue.ts:621"
+    },
+    {
+      "file": "frontend/src/services/syncInterceptor.ts",
+      "line": 115,
+      "kind": "table_ref",
+      "target": "admin_profiles",
+      "is_test": false,
+      "evidence": "frontend/src/services/syncInterceptor.ts:115"
+    },
+    {
+      "file": "frontend/src/services/syncInterceptor.ts",
+      "line": 125,
+      "kind": "table_ref",
+      "target": "employees",
+      "is_test": false,
+      "evidence": "frontend/src/services/syncInterceptor.ts:125"
+    },
+    {
+      "file": "frontend/src/stores/auth.ts",
+      "line": 441,
+      "kind": "table_ref",
+      "target": "stores",
+      "is_test": false,
+      "evidence": "frontend/src/stores/auth.ts:441"
+    },
+    {
+      "file": "frontend/src/stores/auth.ts",
+      "line": 459,
+      "kind": "table_ref",
+      "target": "stores",
+      "is_test": false,
+      "evidence": "frontend/src/stores/auth.ts:459"
+    },
+    {
+      "file": "frontend/src/stores/batches.ts",
+      "line": 63,
+      "kind": "table_ref",
+      "target": "inventory_batches",
+      "is_test": false,
+      "evidence": "frontend/src/stores/batches.ts:63"
+    },
+    {
+      "file": "frontend/src/stores/batches.ts",
+      "line": 135,
+      "kind": "rpc_ref",
+      "target": "rpc_actualizar_precio_lote",
+      "is_test": false,
+      "evidence": "frontend/src/stores/batches.ts:135"
+    },
+    {
+      "file": "frontend/src/stores/cashRegister.ts",
+      "line": 140,
+      "kind": "rpc_ref",
+      "target": "rpc_check_and_force_close_shifts",
+      "is_test": false,
+      "evidence": "frontend/src/stores/cashRegister.ts:140"
+    },
+    {
+      "file": "frontend/src/stores/clients.ts",
+      "line": 253,
+      "kind": "rpc_ref",
+      "target": "rpc_registrar_abono",
+      "is_test": false,
+      "evidence": "frontend/src/stores/clients.ts:253"
+    },
+    {
+      "file": "frontend/src/stores/config.ts",
+      "line": 87,
+      "kind": "rpc_ref",
+      "target": "rpc_get_system_config",
+      "is_test": false,
+      "evidence": "frontend/src/stores/config.ts:87"
+    },
+    {
+      "file": "frontend/src/stores/financial.ts",
+      "line": 163,
+      "kind": "rpc_ref",
+      "target": "get_inventory_health",
+      "is_test": false,
+      "evidence": "frontend/src/stores/financial.ts:163"
+    },
+    {
+      "file": "frontend/src/stores/financial.ts",
+      "line": 173,
+      "kind": "rpc_ref",
+      "target": "get_client_ledger_summary",
+      "is_test": false,
+      "evidence": "frontend/src/stores/financial.ts:173"
+    },
+    {
+      "file": "frontend/src/stores/financial.ts",
+      "line": 183,
+      "kind": "rpc_ref",
+      "target": "get_stagnant_products",
+      "is_test": false,
+      "evidence": "frontend/src/stores/financial.ts:183"
+    },
+    {
+      "file": "frontend/src/stores/financial.ts",
+      "line": 229,
+      "kind": "rpc_ref",
+      "target": "rpc_get_comprehensive_financial_report",
+      "is_test": false,
+      "evidence": "frontend/src/stores/financial.ts:229"
+    },
+    {
+      "file": "frontend/src/stores/financial.ts",
+      "line": 241,
+      "kind": "rpc_ref",
+      "target": "get_top_products_by_units",
+      "is_test": false,
+      "evidence": "frontend/src/stores/financial.ts:241"
+    },
+    {
+      "file": "frontend/src/stores/notificationsStore.ts",
+      "line": 304,
+      "kind": "table_ref",
+      "target": "notifications",
+      "is_test": false,
+      "evidence": "frontend/src/stores/notificationsStore.ts:304"
+    },
+    {
+      "file": "frontend/src/stores/notificationsStore.ts",
+      "line": 345,
+      "kind": "table_ref",
+      "target": "notifications",
+      "is_test": false,
+      "evidence": "frontend/src/stores/notificationsStore.ts:345"
+    },
+    {
+      "file": "frontend/src/stores/notificationsStore.ts",
+      "line": 367,
+      "kind": "table_ref",
+      "target": "notifications",
+      "is_test": false,
+      "evidence": "frontend/src/stores/notificationsStore.ts:367"
+    },
+    {
+      "file": "frontend/src/stores/notificationsStore.ts",
+      "line": 384,
+      "kind": "table_ref",
+      "target": "notifications",
+      "is_test": false,
+      "evidence": "frontend/src/stores/notificationsStore.ts:384"
+    },
+    {
+      "file": "frontend/src/stores/payables.ts",
+      "line": 115,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_cuentas_por_pagar",
+      "is_test": false,
+      "evidence": "frontend/src/stores/payables.ts:115"
+    },
+    {
+      "file": "frontend/src/stores/payables.ts",
+      "line": 164,
+      "kind": "rpc_ref",
+      "target": "rpc_crear_factura_proveedor",
+      "is_test": false,
+      "evidence": "frontend/src/stores/payables.ts:164"
+    },
+    {
+      "file": "frontend/src/stores/payables.ts",
+      "line": 194,
+      "kind": "rpc_ref",
+      "target": "rpc_pay_supplier_invoice",
+      "is_test": false,
+      "evidence": "frontend/src/stores/payables.ts:194"
+    },
+    {
+      "file": "frontend/src/stores/reports.ts",
+      "line": 111,
+      "kind": "rpc_ref",
+      "target": "get_daily_summary",
+      "is_test": false,
+      "evidence": "frontend/src/stores/reports.ts:111"
+    },
+    {
+      "file": "frontend/src/stores/reports.ts",
+      "line": 146,
+      "kind": "rpc_ref",
+      "target": "get_smart_supply_report",
+      "is_test": false,
+      "evidence": "frontend/src/stores/reports.ts:146"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 47,
+      "kind": "rpc_ref",
+      "target": "rpc_obtener_proveedores_con_cxp",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:47"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 88,
+      "kind": "table_ref",
+      "target": "suppliers",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:88"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 114,
+      "kind": "table_ref",
+      "target": "suppliers",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:114"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 146,
+      "kind": "table_ref",
+      "target": "suppliers",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:146"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 174,
+      "kind": "table_ref",
+      "target": "suppliers",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:174"
+    },
+    {
+      "file": "frontend/src/stores/suppliers.ts",
+      "line": 201,
+      "kind": "rpc_ref",
+      "target": "rpc_asignar_proveedor_masivo",
+      "is_test": false,
+      "evidence": "frontend/src/stores/suppliers.ts:201"
+    },
+    {
+      "file": "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts",
+      "line": 70,
+      "kind": "rpc_call_dynamic",
+      "target": "variable",
+      "is_test": true,
+      "evidence": "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts:70",
+      "note": "llamada dinámica; candidatos de resolución: asignaciones de variable"
+    }
+  ],
+  "by_module": {
+    "frontend/src/composables/useHistory.ts": {
+      "tables": [],
+      "rpcs": [
+        "get_history_ventas",
+        "get_history_caja",
+        "get_history_compras",
+        "get_history_creditos"
+      ]
+    },
+    "frontend/src/data/repositories/auditRepository.ts": {
+      "tables": [
+        "audit_seguridad",
+        "audit_precios"
+      ],
+      "rpcs": [
+        "rpc_log_security_event",
+        "rpc_obtener_auditoria_evidence_hub",
+        "rpc_marcar_auditoria_revisada"
+      ]
+    },
+    "frontend/src/data/repositories/authRepository.ts": {
+      "tables": [
+        "admin_profiles",
+        "daily_passes",
+        "cash_sessions"
+      ],
+      "rpcs": [
+        "request_employee_access",
+        "rpc_gestionar_dispositivo",
+        "check_my_pass_status",
+        "solicitar_pase_diario",
+        "check_daily_pass_status",
+        "rpc_verificar_estado_sesion"
+      ]
+    },
+    "frontend/src/data/repositories/cashRepository.ts": {
+      "tables": [
+        "cash_movements"
+      ],
+      "rpcs": [
+        "get_active_cash_session",
+        "abrir_caja",
+        "cerrar_caja",
+        "rpc_log_security_event",
+        "rpc_obtener_gastos_turno",
+        "rpc_registrar_gasto_v2",
+        "rpc_obtener_turnos_forzados_pendientes",
+        "rpc_reconciliar_cierre_forzado",
+        "rpc_obtener_mis_movimientos_turno",
+        "rpc_obtener_historial_caja_multicanal",
+        "rpc_get_comprehensive_shift_report"
+      ]
+    },
+    "frontend/src/data/repositories/clientRepository.ts": {
+      "tables": [
+        "clients",
+        "stores"
+      ],
+      "rpcs": [
+        "rpc_admin_get_clients",
+        "rpc_crear_cliente_fiado",
+        "rpc_actualizar_cliente",
+        "rpc_eliminar_cliente",
+        "rpc_actualizar_cupo_credito_global",
+        "rpc_obtener_estado_cuenta_cliente"
+      ]
+    },
+    "frontend/src/data/repositories/employeeRepository.ts": {
+      "tables": [
+        "employees"
+      ],
+      "rpcs": [
+        "rpc_obtener_empleados",
+        "rpc_actualizar_permisos_empleado",
+        "crear_empleado",
+        "actualizar_pin_empleado",
+        "toggle_empleado_activo"
+      ]
+    },
+    "frontend/src/data/repositories/expenseRepository.ts": {
+      "tables": [
+        "cash_movements"
+      ],
+      "rpcs": [
+        "rpc_registrar_gasto_v2"
+      ]
+    },
+    "frontend/src/data/repositories/legalRepository.ts": {
+      "tables": [
+        "legal_document_versions"
+      ],
+      "rpcs": [
+        "rpc_obtener_documentos_legales_vigentes",
+        "rpc_verificar_estado_legal_tienda",
+        "rpc_aceptar_version_legal_tienda",
+        "rpc_publicar_version_legal"
+      ]
+    },
+    "frontend/src/data/repositories/productRepository.ts": {
+      "tables": [
+        "products",
+        "inventory_batches"
+      ],
+      "rpcs": [
+        "buscar_producto_pos",
+        "rpc_soft_delete_product",
+        "get_inventory_kardex",
+        "rpc_registrar_movimiento_inventario",
+        "rpc_registrar_entrada",
+        "rpc_registrar_salida_logistica",
+        "rpc_registrar_entrada_masiva",
+        "rpc_obtener_lotes_activos_tienda",
+        "rpc_aplicar_inventariado_fisico",
+        "rpc_registrar_contra_movimiento",
+        "rpc_actualizar_precio_lote",
+        "rpc_actualizar_producto_catalogo"
+      ]
+    },
+    "frontend/src/data/repositories/saleRepository.ts": {
+      "tables": [
+        "sales"
+      ],
+      "rpcs": [
+        "rpc_procesar_venta_v3",
+        "rpc_force_sale",
+        "rpc_anular_venta",
+        "get_sale_detail",
+        "rpc_buscar_ventas_para_reembolso",
+        "rpc_procesar_reembolso_item"
+      ]
+    },
+    "frontend/src/data/supabaseClient.ts": {
+      "tables": [
+        "stores"
+      ],
+      "rpcs": []
+    },
+    "frontend/src/data/syncQueue.ts": {
+      "tables": [],
+      "rpcs": [
+        "rpc_procesar_venta_v3"
+      ]
+    },
+    "frontend/src/services/syncInterceptor.ts": {
+      "tables": [
+        "admin_profiles",
+        "employees"
+      ],
+      "rpcs": []
+    },
+    "frontend/src/stores/auth.ts": {
+      "tables": [
+        "stores"
+      ],
+      "rpcs": []
+    },
+    "frontend/src/stores/batches.ts": {
+      "tables": [
+        "inventory_batches"
+      ],
+      "rpcs": [
+        "rpc_actualizar_precio_lote"
+      ]
+    },
+    "frontend/src/stores/cashRegister.ts": {
+      "tables": [],
+      "rpcs": [
+        "rpc_check_and_force_close_shifts"
+      ]
+    },
+    "frontend/src/stores/clients.ts": {
+      "tables": [],
+      "rpcs": [
+        "rpc_registrar_abono"
+      ]
+    },
+    "frontend/src/stores/config.ts": {
+      "tables": [],
+      "rpcs": [
+        "rpc_get_system_config"
+      ]
+    },
+    "frontend/src/stores/financial.ts": {
+      "tables": [],
+      "rpcs": [
+        "get_inventory_health",
+        "get_client_ledger_summary",
+        "get_stagnant_products",
+        "rpc_get_comprehensive_financial_report",
+        "get_top_products_by_units"
+      ]
+    },
+    "frontend/src/stores/notificationsStore.ts": {
+      "tables": [
+        "notifications"
+      ],
+      "rpcs": []
+    },
+    "frontend/src/stores/payables.ts": {
+      "tables": [],
+      "rpcs": [
+        "rpc_obtener_cuentas_por_pagar",
+        "rpc_crear_factura_proveedor",
+        "rpc_pay_supplier_invoice"
+      ]
+    },
+    "frontend/src/stores/reports.ts": {
+      "tables": [],
+      "rpcs": [
+        "get_daily_summary",
+        "get_smart_supply_report"
+      ]
+    },
+    "frontend/src/stores/suppliers.ts": {
+      "tables": [
+        "suppliers"
+      ],
+      "rpcs": [
+        "rpc_obtener_proveedores_con_cxp",
+        "rpc_asignar_proveedor_masivo"
+      ]
+    }
+  },
+  "backend_inventory": {
+    "tables_in_migrations_applied": [
+      "admin_profiles",
+      "audit_caja",
+      "audit_logs",
+      "audit_precios",
+      "audit_seguridad",
+      "audit_ventas",
+      "cash_movements",
+      "cash_sessions",
+      "client_ledger",
+      "client_lifecycle_audit",
+      "client_registration_confirmations",
+      "client_transactions",
+      "clients",
+      "daily_passes",
+      "employees",
+      "inventory_batches",
+      "inventory_movement_batches",
+      "inventory_movements",
+      "legal_document_versions",
+      "notifications",
+      "payment_methods",
+      "product_price_history",
+      "products",
+      "sale_item_batches",
+      "sale_items",
+      "sales",
+      "store_legal_acceptances",
+      "stores",
+      "supplier_invoices",
+      "supplier_payments",
+      "suppliers",
+      "system_parameters",
+      "transaction_types"
+    ],
+    "tables_archived_unapplied": [
+      "cash_session_balances"
+    ],
+    "migration_table_evidence": [
+      {
+        "table": "admin_profiles",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 903,
+        "archived": false
+      },
+      {
+        "table": "cash_movements",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 916,
+        "archived": false
+      },
+      {
+        "table": "cash_sessions",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 932,
+        "archived": false
+      },
+      {
+        "table": "client_ledger",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 951,
+        "archived": false
+      },
+      {
+        "table": "client_transactions",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 969,
+        "archived": false
+      },
+      {
+        "table": "clients",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 985,
+        "archived": false
+      },
+      {
+        "table": "daily_passes",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1005,
+        "archived": false
+      },
+      {
+        "table": "employees",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1023,
+        "archived": false
+      },
+      {
+        "table": "inventory_movements",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1039,
+        "archived": false
+      },
+      {
+        "table": "products",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1067,
+        "archived": false
+      },
+      {
+        "table": "sale_items",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1093,
+        "archived": false
+      },
+      {
+        "table": "sales",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1107,
+        "archived": false
+      },
+      {
+        "table": "stores",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1132,
+        "archived": false
+      },
+      {
+        "table": "suppliers",
+        "file": "supabase/migrations/20260329000000_init.sql",
+        "line": 1147,
+        "archived": false
+      },
+      {
+        "table": "audit_logs",
+        "file": "supabase/migrations/20260413023500_complete_init_consolidation.sql",
+        "line": 71,
+        "archived": false
+      },
+      {
+        "table": "payment_methods",
+        "file": "supabase/migrations/20260413040000_restore_analytics_and_config.sql",
+        "line": 7,
+        "archived": false
+      },
+      {
+        "table": "transaction_types",
+        "file": "supabase/migrations/20260413040000_restore_analytics_and_config.sql",
+        "line": 42,
+        "archived": false
+      },
+      {
+        "table": "audit_precios",
+        "file": "supabase/migrations/20260718130000_audit_remediation.sql",
+        "line": 40,
+        "archived": false
+      },
+      {
+        "table": "audit_ventas",
+        "file": "supabase/migrations/20260718130000_audit_remediation.sql",
+        "line": 124,
+        "archived": false
+      },
+      {
+        "table": "audit_seguridad",
+        "file": "supabase/migrations/20260718130000_audit_remediation.sql",
+        "line": 212,
+        "archived": false
+      },
+      {
+        "table": "audit_caja",
+        "file": "supabase/migrations/20260718130000_audit_remediation.sql",
+        "line": 301,
+        "archived": false
+      },
+      {
+        "table": "inventory_batches",
+        "file": "supabase/migrations/20260722000000_fifo_inventory_batches.sql",
+        "line": 11,
+        "archived": false
+      },
+      {
+        "table": "product_price_history",
+        "file": "supabase/migrations/20260723221255_fifo_pricing_tables.sql",
+        "line": 7,
+        "archived": false
+      },
+      {
+        "table": "sale_item_batches",
+        "file": "supabase/migrations/20260723221255_fifo_pricing_tables.sql",
+        "line": 20,
+        "archived": false
+      },
+      {
+        "table": "supplier_invoices",
+        "file": "supabase/migrations/20260726192000_cuentas_por_pagar.sql",
+        "line": 2,
+        "archived": false
+      },
+      {
+        "table": "inventory_movement_batches",
+        "file": "supabase/migrations/20260726192000_cuentas_por_pagar.sql",
+        "line": 68,
+        "archived": false
+      },
+      {
+        "table": "notifications",
+        "file": "supabase/migrations/20260726221000_create_notifications_table.sql",
+        "line": 9,
+        "archived": false
+      },
+      {
+        "table": "legal_document_versions",
+        "file": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+        "line": 15,
+        "archived": false
+      },
+      {
+        "table": "store_legal_acceptances",
+        "file": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+        "line": 34,
+        "archived": false
+      },
+      {
+        "table": "client_registration_confirmations",
+        "file": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+        "line": 55,
+        "archived": false
+      },
+      {
+        "table": "client_lifecycle_audit",
+        "file": "supabase/migrations/20261111173000_sdd_030_client_lifecycle_and_hardening.sql",
+        "line": 14,
+        "archived": false
+      },
+      {
+        "table": "supplier_payments",
+        "file": "supabase/migrations/20261119220000_ola4_pos_retiro_clientes_canfiar_cxp.sql",
+        "line": 74,
+        "archived": false
+      },
+      {
+        "table": "system_parameters",
+        "file": "supabase/migrations/20261126231500_arq005_cash_physical_close_and_margin.sql",
+        "line": 10,
+        "archived": false
+      },
+      {
+        "table": "cash_session_balances",
+        "file": "supabase/migrations/_archived_unapplied/20260727000000_multichannel_schema.sql",
+        "line": 22,
+        "archived": true
+      }
+    ],
+    "tables_in_database_types": [
+      "admin_profiles",
+      "audit_caja",
+      "audit_logs",
+      "audit_precios",
+      "audit_seguridad",
+      "audit_ventas",
+      "cash_movements",
+      "cash_sessions",
+      "client_ledger",
+      "client_transactions",
+      "clients",
+      "daily_passes",
+      "employees",
+      "inventory_batches",
+      "inventory_movement_batches",
+      "inventory_movements",
+      "notifications",
+      "payment_methods",
+      "product_price_history",
+      "products",
+      "sale_item_batches",
+      "sale_items",
+      "sales",
+      "stores",
+      "supplier_invoices",
+      "supplier_payments",
+      "suppliers",
+      "transaction_types"
+    ],
+    "rpcs_in_database_types": [
+      "abrir_caja",
+      "actualizar_pin_empleado",
+      "aprobar_pase_diario",
+      "assert_employee_permission",
+      "assert_store_access",
+      "assert_store_admin",
+      "buscar_producto_pos",
+      "cerrar_caja",
+      "check_daily_pass_status",
+      "check_my_pass_status",
+      "consume_stock_fifo",
+      "crear_empleado",
+      "get_active_cash_session",
+      "get_client_ledger_summary",
+      "get_current_store_id",
+      "get_daily_summary",
+      "get_employee_id_from_session",
+      "get_financial_summary",
+      "get_history_caja",
+      "get_history_compras",
+      "get_history_creditos",
+      "get_history_ventas",
+      "get_inventory_health",
+      "get_inventory_kardex",
+      "get_sale_detail",
+      "get_smart_supply_report",
+      "get_stagnant_products",
+      "get_top_products_by_units",
+      "get_top_selling_products",
+      "is_authorized_employee",
+      "is_store_admin",
+      "procesar_venta",
+      "registrar_abono",
+      "request_employee_access",
+      "resolve_actor_snapshot",
+      "rpc_actualizar_cupo_credito_global",
+      "rpc_actualizar_permisos_empleado",
+      "rpc_actualizar_precio_lote",
+      "rpc_actualizar_producto_catalogo",
+      "rpc_admin_get_clients",
+      "rpc_anular_venta",
+      "rpc_asignar_proveedor_masivo",
+      "rpc_bulk_assign_supplier",
+      "rpc_buscar_ventas_para_reembolso",
+      "rpc_check_and_force_close_shifts",
+      "rpc_crear_factura_proveedor",
+      "rpc_force_sale",
+      "rpc_gestionar_dispositivo",
+      "rpc_get_comprehensive_financial_report",
+      "rpc_get_comprehensive_shift_report",
+      "rpc_get_system_config",
+      "rpc_log_security_event",
+      "rpc_marcar_auditoria_revisada",
+      "rpc_obtener_auditoria_evidence_hub",
+      "rpc_obtener_cuentas_por_pagar",
+      "rpc_obtener_empleados",
+      "rpc_obtener_estado_cuenta_cliente",
+      "rpc_obtener_historial_caja_multicanal",
+      "rpc_obtener_mis_movimientos_turno",
+      "rpc_pay_supplier_invoice",
+      "rpc_procesar_reembolso_item",
+      "rpc_procesar_venta_v2",
+      "rpc_procesar_venta_v3",
+      "rpc_reconciliar_cierre_forzado",
+      "rpc_registrar_abono",
+      "rpc_registrar_contra_movimiento",
+      "rpc_registrar_entrada",
+      "rpc_registrar_entrada_masiva",
+      "rpc_registrar_gasto_v2",
+      "rpc_registrar_movimiento_inventario",
+      "rpc_registrar_salida_logistica",
+      "rpc_soft_delete_product",
+      "rpc_verificar_estado_sesion",
+      "rpc_verify_store_pin",
+      "slugify",
+      "solicitar_pase_diario",
+      "toggle_empleado_activo",
+      "toggle_employee_status",
+      "validar_pin_empleado"
+    ],
+    "rpc_contracts": [
+      "abrir_caja",
+      "actualizar_pin_empleado",
+      "buscar_producto_pos",
+      "cerrar_caja",
+      "check_daily_pass_status",
+      "check_my_pass_status",
+      "consume_stock_fifo",
+      "crear_empleado",
+      "get_active_cash_session",
+      "get_client_ledger_summary",
+      "get_daily_summary",
+      "get_history_caja",
+      "get_history_compras",
+      "get_history_creditos",
+      "get_history_ventas",
+      "get_inventory_health",
+      "get_inventory_kardex",
+      "get_sale_detail",
+      "get_smart_supply_report",
+      "get_stagnant_products",
+      "get_top_products_by_units",
+      "request_employee_access",
+      "rpc_aceptar_version_legal_tienda",
+      "rpc_actualizar_cliente",
+      "rpc_actualizar_cupo_credito_global",
+      "rpc_actualizar_permisos_empleado",
+      "rpc_actualizar_precio_lote",
+      "rpc_actualizar_producto_catalogo",
+      "rpc_admin_get_clients",
+      "rpc_anular_venta",
+      "rpc_aplicar_inventariado_fisico",
+      "rpc_asignar_proveedor_masivo",
+      "rpc_buscar_ventas_para_reembolso",
+      "rpc_check_and_force_close_shifts",
+      "rpc_crear_cliente_fiado",
+      "rpc_crear_factura_proveedor",
+      "rpc_eliminar_cliente",
+      "rpc_force_sale",
+      "rpc_gestionar_dispositivo",
+      "rpc_get_comprehensive_financial_report",
+      "rpc_get_comprehensive_shift_report",
+      "rpc_get_system_config",
+      "rpc_log_security_event",
+      "rpc_marcar_auditoria_revisada",
+      "rpc_obtener_auditoria_evidence_hub",
+      "rpc_obtener_cuentas_por_pagar",
+      "rpc_obtener_documentos_legales_vigentes",
+      "rpc_obtener_empleados",
+      "rpc_obtener_estado_cuenta_cliente",
+      "rpc_obtener_gastos_turno",
+      "rpc_obtener_historial_caja_multicanal",
+      "rpc_obtener_lotes_activos_tienda",
+      "rpc_obtener_mis_movimientos_turno",
+      "rpc_obtener_proveedores_con_cxp",
+      "rpc_obtener_turnos_forzados_pendientes",
+      "rpc_pay_supplier_invoice",
+      "rpc_procesar_reembolso_item",
+      "rpc_procesar_venta_v3",
+      "rpc_publicar_version_legal",
+      "rpc_reconciliar_cierre_forzado",
+      "rpc_registrar_abono",
+      "rpc_registrar_contra_movimiento",
+      "rpc_registrar_entrada",
+      "rpc_registrar_entrada_masiva",
+      "rpc_registrar_gasto_v2",
+      "rpc_registrar_movimiento_inventario",
+      "rpc_registrar_salida_logistica",
+      "rpc_soft_delete_product",
+      "rpc_verificar_estado_legal_tienda",
+      "rpc_verificar_estado_sesion",
+      "solicitar_pase_diario",
+      "toggle_empleado_activo"
+    ]
+  },
+  "discrepancies": [
+    {
+      "id": "PD-001",
+      "type": "table_missing_from_generated_types",
+      "detail": "Tabla 'client_lifecycle_audit' existe en migraciones pero no en database.types.ts (tipos desactualizados)",
+      "evidence": [
+        "supabase/migrations/20261111173000_sdd_030_client_lifecycle_and_hardening.sql:14"
+      ]
+    },
+    {
+      "id": "PD-002",
+      "type": "table_missing_from_generated_types",
+      "detail": "Tabla 'client_registration_confirmations' existe en migraciones pero no en database.types.ts (tipos desactualizados)",
+      "evidence": [
+        "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql:55"
+      ]
+    },
+    {
+      "id": "PD-003",
+      "type": "table_missing_from_generated_types",
+      "detail": "Tabla 'legal_document_versions' existe en migraciones pero no en database.types.ts (tipos desactualizados)",
+      "evidence": [
+        "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql:15"
+      ]
+    },
+    {
+      "id": "PD-004",
+      "type": "table_missing_from_generated_types",
+      "detail": "Tabla 'store_legal_acceptances' existe en migraciones pero no en database.types.ts (tipos desactualizados)",
+      "evidence": [
+        "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql:34"
+      ]
+    },
+    {
+      "id": "PD-005",
+      "type": "table_missing_from_generated_types",
+      "detail": "Tabla 'system_parameters' existe en migraciones pero no en database.types.ts (tipos desactualizados)",
+      "evidence": [
+        "supabase/migrations/20261126231500_arq005_cash_physical_close_and_margin.sql:10"
+      ]
+    },
+    {
+      "id": "PD-006",
+      "type": "code_references_table_not_in_types",
+      "detail": "Código de producción referencia la tabla 'legal_document_versions' que no está en database.types.ts",
+      "evidence": [
+        "frontend/src/data/repositories/legalRepository.ts:203"
+      ]
+    },
+    {
+      "id": "PD-007",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_obtener_gastos_turno' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/cashRepository.ts:483"
+      ]
+    },
+    {
+      "id": "PD-008",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_obtener_turnos_forzados_pendientes' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/cashRepository.ts:589"
+      ]
+    },
+    {
+      "id": "PD-009",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_crear_cliente_fiado' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/clientRepository.ts:379"
+      ]
+    },
+    {
+      "id": "PD-010",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_actualizar_cliente' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/clientRepository.ts:436"
+      ]
+    },
+    {
+      "id": "PD-011",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_eliminar_cliente' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/clientRepository.ts:485"
+      ]
+    },
+    {
+      "id": "PD-012",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_obtener_documentos_legales_vigentes' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/legalRepository.ts:138"
+      ]
+    },
+    {
+      "id": "PD-013",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_verificar_estado_legal_tienda' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/legalRepository.ts:158"
+      ]
+    },
+    {
+      "id": "PD-014",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_aceptar_version_legal_tienda' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/legalRepository.ts:181"
+      ]
+    },
+    {
+      "id": "PD-015",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_publicar_version_legal' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/legalRepository.ts:223"
+      ]
+    },
+    {
+      "id": "PD-016",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_obtener_lotes_activos_tienda' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/productRepository.ts:919"
+      ]
+    },
+    {
+      "id": "PD-017",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_aplicar_inventariado_fisico' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/data/repositories/productRepository.ts:969"
+      ]
+    },
+    {
+      "id": "PD-018",
+      "type": "code_calls_rpc_not_in_types",
+      "detail": "Código de producción invoca el RPC 'rpc_obtener_proveedores_con_cxp' que no está en database.types.ts Functions",
+      "evidence": [
+        "frontend/src/stores/suppliers.ts:47"
+      ]
+    },
+    {
+      "id": "PD-019",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'aprobar_pase_diario' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-020",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'assert_employee_permission' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-021",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'assert_store_access' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-022",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'assert_store_admin' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-023",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'get_current_store_id' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-024",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'get_employee_id_from_session' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-025",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'get_financial_summary' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-026",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'get_top_selling_products' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-027",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'is_authorized_employee' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-028",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'is_store_admin' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-029",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'procesar_venta' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-030",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'registrar_abono' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-031",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'resolve_actor_snapshot' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-032",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'rpc_bulk_assign_supplier' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-033",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'rpc_procesar_venta_v2' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-034",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'rpc_verify_store_pin' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-035",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'slugify' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-036",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'toggle_employee_status' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-037",
+      "type": "rpc_in_types_without_contract",
+      "detail": "RPC 'validar_pin_empleado' está en database.types.ts pero no tiene contrato en contracts/rpc/",
+      "evidence": []
+    },
+    {
+      "id": "PD-038",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_aceptar_version_legal_tienda.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-039",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_actualizar_cliente.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-040",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_aplicar_inventariado_fisico.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-041",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_crear_cliente_fiado.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-042",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_eliminar_cliente.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-043",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_obtener_documentos_legales_vigentes.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-044",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_obtener_gastos_turno.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-045",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_obtener_lotes_activos_tienda.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-046",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_obtener_proveedores_con_cxp.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-047",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_obtener_turnos_forzados_pendientes.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-048",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_publicar_version_legal.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-049",
+      "type": "contract_not_in_types",
+      "detail": "Contrato 'rpc_verificar_estado_legal_tienda.contract.json' no tiene entrada en database.types.ts Functions",
+      "evidence": []
+    },
+    {
+      "id": "PD-050",
+      "type": "contract_not_referenced_in_code",
+      "detail": "Contrato 'consume_stock_fifo' no es referenciado por código de producción (puede ser backend-only o código muerto)",
+      "evidence": []
+    },
+    {
+      "id": "PD-051",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'audit_caja' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-052",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'audit_logs' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-053",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'audit_ventas' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-054",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'client_ledger' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-055",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'client_lifecycle_audit' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-056",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'client_registration_confirmations' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-057",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'client_transactions' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-058",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'inventory_movement_batches' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-059",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'inventory_movements' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-060",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'payment_methods' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-061",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'product_price_history' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-062",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'sale_item_batches' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-063",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'sale_items' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-064",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'store_legal_acceptances' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-065",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'supplier_invoices' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-066",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'supplier_payments' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-067",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'system_parameters' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    },
+    {
+      "id": "PD-068",
+      "type": "table_not_referenced_in_code",
+      "detail": "Tabla 'transaction_types' no es referenciada directamente por código de producción (puede ser accedida solo vía RPC)",
+      "evidence": []
+    }
+  ]
+}

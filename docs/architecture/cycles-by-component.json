@@ -1,0 +1,342 @@
+{
+  "generated_at": "2026-12-12T15:31:55.310Z",
+  "basis": "aristas internas kind=static|type-only (dynamic excluidas; mismo criterio que edges.json summary.cycles_basis)",
+  "method": "Componentes Fuertemente Conectados (Tarjan SCC) sobre aristas dirigidas + enumeración DFS de ciclos elementales dirigidos dentro de cada SCC no trivial",
+  "limits": {
+    "max_path_length": 12,
+    "max_cycles_per_component": 200,
+    "note": "ciclos con más de max_path_length nodos no se enumeran; si un SCC alcanza el tope de ciclos, truncated=true"
+  },
+  "summary": {
+    "nodes_json_total": 306,
+    "nodes_with_basis_edges": 198,
+    "nodes_isolated_no_basis_edges": 108,
+    "edges_basis_total": 819,
+    "scc_total": 180,
+    "scc_trivial_1_node": 178,
+    "components_total": 2,
+    "components_with_cycles": 2,
+    "cycles_enumerated": 29,
+    "truncated_components": 0,
+    "longest_cycle_nodes": 8,
+    "edges_json_cycles_detected": 10
+  },
+  "ablation": {
+    "scc_18_nodes": 18,
+    "scc_18_cycles": 28,
+    "auth_outgoing_basis_total": 20,
+    "auth_outgoing_in_scc18_count": 11,
+    "auth_outgoing_in_scc18_targets": [
+      "frontend/src/data/repositories/authRepository.ts",
+      "frontend/src/data/syncQueue.ts",
+      "frontend/src/stores/cart.ts",
+      "frontend/src/stores/cashRegister.ts",
+      "frontend/src/stores/clients.ts",
+      "frontend/src/stores/employees.ts",
+      "frontend/src/stores/financial.ts",
+      "frontend/src/stores/inventory.ts",
+      "frontend/src/stores/payables.ts",
+      "frontend/src/stores/sales.ts",
+      "frontend/src/stores/suppliers.ts"
+    ],
+    "f003_reverse_edges_count": 7,
+    "remove_auth_11_edges": {
+      "cycles_eliminated": 28,
+      "cycles_remaining": 1,
+      "remaining_cycles": [
+        [
+          "frontend/src/composables/useHistory.ts",
+          "frontend/src/utils/historyShortcutParser.ts"
+        ]
+      ]
+    },
+    "remove_f003_7_edges": {
+      "cycles_eliminated": 18,
+      "cycles_remaining": 11,
+      "remaining_cycles": [
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cashRegister.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/financial.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/payables.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/cashRegister.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/suppliers.ts"
+        ],
+        [
+          "frontend/src/composables/useHistory.ts",
+          "frontend/src/utils/historyShortcutParser.ts"
+        ]
+      ]
+    },
+    "remove_both_auth11_and_f003": {
+      "cycles_eliminated": 28,
+      "cycles_remaining": 1,
+      "remaining_cycles": [
+        [
+          "frontend/src/composables/useHistory.ts",
+          "frontend/src/utils/historyShortcutParser.ts"
+        ]
+      ]
+    }
+  },
+  "components": [
+    {
+      "id": 1,
+      "kind": "strongly_connected_component",
+      "nodes": 18,
+      "node_list": [
+        "frontend/src/data/repositories/authRepository.ts",
+        "frontend/src/data/repositories/clientRepository.ts",
+        "frontend/src/data/repositories/employeeRepository.ts",
+        "frontend/src/data/repositories/productRepository.ts",
+        "frontend/src/data/repositories/saleRepository.ts",
+        "frontend/src/data/repositories/supabaseAdapter.ts",
+        "frontend/src/data/syncQueue.ts",
+        "frontend/src/services/syncInterceptor.ts",
+        "frontend/src/stores/auth.ts",
+        "frontend/src/stores/cart.ts",
+        "frontend/src/stores/cashRegister.ts",
+        "frontend/src/stores/clients.ts",
+        "frontend/src/stores/employees.ts",
+        "frontend/src/stores/financial.ts",
+        "frontend/src/stores/inventory.ts",
+        "frontend/src/stores/payables.ts",
+        "frontend/src/stores/sales.ts",
+        "frontend/src/stores/suppliers.ts"
+      ],
+      "edges": 39,
+      "has_cycles": true,
+      "truncated": false,
+      "cycles": [
+        [
+          "frontend/src/data/repositories/authRepository.ts",
+          "frontend/src/stores/auth.ts"
+        ],
+        [
+          "frontend/src/data/repositories/clientRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/clients.ts"
+        ],
+        [
+          "frontend/src/data/repositories/clientRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/stores/clients.ts"
+        ],
+        [
+          "frontend/src/data/repositories/clientRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/clients.ts"
+        ],
+        [
+          "frontend/src/data/repositories/employeeRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/employees.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/productRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/data/repositories/supabaseAdapter.ts",
+          "frontend/src/services/syncInterceptor.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/data/repositories/saleRepository.ts",
+          "frontend/src/stores/inventory.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts"
+        ],
+        [
+          "frontend/src/data/syncQueue.ts",
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cart.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/cashRegister.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/financial.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/payables.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/cashRegister.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/sales.ts",
+          "frontend/src/stores/inventory.ts"
+        ],
+        [
+          "frontend/src/stores/auth.ts",
+          "frontend/src/stores/suppliers.ts"
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "strongly_connected_component",
+      "nodes": 2,
+      "node_list": [
+        "frontend/src/composables/useHistory.ts",
+        "frontend/src/utils/historyShortcutParser.ts"
+      ],
+      "edges": 2,
+      "has_cycles": true,
+      "truncated": false,
+      "cycles": [
+        [
+          "frontend/src/composables/useHistory.ts",
+          "frontend/src/utils/historyShortcutParser.ts"
+        ]
+      ]
+    }
+  ]
+}

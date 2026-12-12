@@ -1,0 +1,84 @@
+---
+title: "Caminos de escritura por entidad (write-path-matrix v2)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    W1["Verde = offline_sync (syncQueue CREATE_SALE)"]
+    W2["Azul = rpc_directa / crud_adapter / from_directo (write)"]
+    W3["Rojo = escritura_solo_local alcanzable (notifications)"]
+  end
+  RPC["rpc_directa (write)"]
+  ADP["crud_adapter (write)"]
+  FRM["from_directo (write)"]
+  OFF["syncQueue (offline_sync)"]
+  LOC["localStorage solo-local"]
+  e_sales[("sales")]
+  RPC -->|"x4"| e_sales
+  ADP -->|"x1"| e_sales
+  OFF -->|"CREATE_SALE"| e_sales
+  e_products[("products")]
+  RPC -->|"x2"| e_products
+  ADP -->|"x1"| e_products
+  e_inventory_batches[("inventory_batches")]
+  RPC -->|"x7"| e_inventory_batches
+  e_inventory_movements[("inventory_movements")]
+  RPC -->|"x1"| e_inventory_movements
+  e_cash_sessions[("cash_sessions")]
+  RPC -->|"x4"| e_cash_sessions
+  e_cash_movements[("cash_movements")]
+  RPC -->|"x1"| e_cash_movements
+  ADP -->|"x1"| e_cash_movements
+  FRM -->|"x1"| e_cash_movements
+  e_clients[("clients")]
+  RPC -->|"x5"| e_clients
+  ADP -->|"x1"| e_clients
+  e_employees[("employees")]
+  RPC -->|"x4"| e_employees
+  ADP -->|"x1"| e_employees
+  e_audit_seguridad___audit_precios[("audit_seguridad / audit_precios")]
+  RPC -->|"x2"| e_audit_seguridad___audit_precios
+  e_legal_document_versions[("legal_document_versions")]
+  RPC -->|"x2"| e_legal_document_versions
+  e_daily_passes[("daily_passes")]
+  RPC -->|"x3"| e_daily_passes
+  e_admin_profiles[("admin_profiles")]
+  e_stores[("stores")]
+  FRM -->|"x1"| e_stores
+  e_notifications[("notifications")]
+  RPC -->|"x1"| e_notifications
+  FRM -->|"x3"| e_notifications
+  LOC -->|"alcanzable"| e_notifications
+  e_suppliers___supplier_invoices___supplier_payments[("suppliers / supplier_invoices / supplier_payments")]
+  RPC -->|"x3"| e_suppliers___supplier_invoices___supplier_payments
+  FRM -->|"x3"| e_suppliers___supplier_invoices___supplier_payments
+  e_client_ledger___client_transactions[("client_ledger / client_transactions")]
+  RPC -->|"x1"| e_client_ledger___client_transactions
+  e_system_parameters[("system_parameters")]
+  style W1 stroke:#16a34a,stroke-width:2px
+  style W2 stroke:#2563eb,stroke-width:2px
+  style W3 stroke:#dc2626,stroke-width:2px
+  linkStyle 0 stroke:#2563eb,stroke-width:2px;
+  linkStyle 1 stroke:#2563eb,stroke-width:1.5px;
+  linkStyle 2 stroke:#16a34a,stroke-width:2.5px;
+  linkStyle 3 stroke:#2563eb,stroke-width:2px;
+  linkStyle 4 stroke:#2563eb,stroke-width:1.5px;
+  linkStyle 5 stroke:#2563eb,stroke-width:2px;
+  linkStyle 6 stroke:#2563eb,stroke-width:2px;
+  linkStyle 7 stroke:#2563eb,stroke-width:2px;
+  linkStyle 8 stroke:#2563eb,stroke-width:2px;
+  linkStyle 9 stroke:#2563eb,stroke-width:1.5px;
+  linkStyle 10 stroke:#d97706,stroke-width:2px;
+  linkStyle 11 stroke:#2563eb,stroke-width:2px;
+  linkStyle 12 stroke:#2563eb,stroke-width:1.5px;
+  linkStyle 13 stroke:#2563eb,stroke-width:2px;
+  linkStyle 14 stroke:#2563eb,stroke-width:1.5px;
+  linkStyle 15 stroke:#2563eb,stroke-width:2px;
+  linkStyle 16 stroke:#2563eb,stroke-width:2px;
+  linkStyle 17 stroke:#2563eb,stroke-width:2px;
+  linkStyle 18 stroke:#d97706,stroke-width:2px;
+  linkStyle 19 stroke:#2563eb,stroke-width:2px;
+  linkStyle 20 stroke:#d97706,stroke-width:2px;
+  linkStyle 21 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 22 stroke:#2563eb,stroke-width:2px;
+  linkStyle 23 stroke:#d97706,stroke-width:2px;
+  linkStyle 24 stroke:#2563eb,stroke-width:2px;

@@ -1,0 +1,271 @@
+{
+  "generated_at": "2026-12-12T15:36:21.275Z",
+  "base_commit": "ec2a781",
+  "origin_master_sha": "ec2a78159460e94186ae6d04e9dc043901f12ec8",
+  "branch": "architecture-map",
+  "tools": {
+    "node": "v24.12.0"
+  },
+  "source_counts": {
+    "nodes_total": 306,
+    "layers": 23,
+    "edges_total": 1311,
+    "edges_internal": 884,
+    "edges_external": 414,
+    "edges_unclassified_module": 13,
+    "edges_by_kind": {
+      "static": 1193,
+      "type_only": 53,
+      "dynamic": 65
+    },
+    "cycles_elementary_total": 29,
+    "cycles_scc_non_trivial": 2,
+    "cycles_longest_nodes": 8,
+    "unresolved_entries": 0,
+    "persistence_production_refs": 117,
+    "persistence_discrepancies": 68,
+    "edge_sample_size": 30,
+    "edge_sample_pass": 30,
+    "edge_sample_fail": 0,
+    "coverage_sample_size": 10,
+    "coverage_missing": 0,
+    "coverage_ratio": 1,
+    "write_path_entities": 17,
+    "write_path_schema_version": 2,
+    "write_path_refs_total": 73,
+    "write_path_refs_write": 53,
+    "write_path_refs_read": 20,
+    "write_path_corrections": 16,
+    "secondary_extraction_tool": "@vue/compiler-sfc + ts-morph",
+    "secondary_extraction_edges": 1308,
+    "secondary_extraction_internal_unique": 858
+  },
+  "artifacts": {
+    "docs/architecture/coverage-check.json": {
+      "role": "artifact",
+      "sha256": "9c91ca3488ba80baf939606c4f18437f12261cdb7d37fdf0787a13b50acd797b",
+      "bytes": 2587
+    },
+    "docs/architecture/cycles-by-component.json": {
+      "role": "artifact",
+      "sha256": "e6b5f495dc657a4a14b9265324a3a07d766db7998d4fd99a1f26a03679be051a",
+      "bytes": 11551
+    },
+    "docs/architecture/diagrams.md": {
+      "role": "artifact",
+      "sha256": "b1d0c1e30083d1c7d279c06ecfb812c3c6e15d2fd188fddb62282b4f4cda6f4f",
+      "bytes": 10801
+    },
+    "docs/architecture/diagrams/cycles.mmd": {
+      "role": "artifact",
+      "sha256": "4ac371360a9557f6c23e4dc627b40203fce4be98109d5b39f8a61a425712b5d6",
+      "bytes": 6059
+    },
+    "docs/architecture/diagrams/cycles.svg": {
+      "role": "artifact",
+      "sha256": "4c2453e692b50967dd56d77036e49b64fe6826a137edd9058d8e77c40c0c923e",
+      "bytes": 249622
+    },
+    "docs/architecture/diagrams/layers.mmd": {
+      "role": "artifact",
+      "sha256": "544dbd84c5525d0870a34d94a2519d36545228c774073b358fa7c8c74f3a8bdb",
+      "bytes": 5930
+    },
+    "docs/architecture/diagrams/layers.svg": {
+      "role": "artifact",
+      "sha256": "65e23544e72342b083ff0ca0b41d0e0602b347e025b853affee936641c8ba7f3",
+      "bytes": 396478
+    },
+    "docs/architecture/diagrams/persistence-rpcs.mmd": {
+      "role": "artifact",
+      "sha256": "d76566cab49f63aaf5e9b598faf0872242b6fa304279f87d293b8be6a751d296",
+      "bytes": 13080
+    },
+    "docs/architecture/diagrams/persistence-rpcs.svg": {
+      "role": "artifact",
+      "sha256": "104f6af8cd0dd5cba5897554138de6b7c5ec33d39141731927850f7385492a3c",
+      "bytes": 417312
+    },
+    "docs/architecture/diagrams/persistence.mmd": {
+      "role": "artifact",
+      "sha256": "d156c8386ac7c2d0f54817995558691259b022bd27d790e2709c29e7c53873e5",
+      "bytes": 4027
+    },
+    "docs/architecture/diagrams/persistence.svg": {
+      "role": "artifact",
+      "sha256": "67814ec26cdf0e0ef4cfef6dc4312c81468c11792f3a07d3ebe11c84d3949e81",
+      "bytes": 258761
+    },
+    "docs/architecture/diagrams/view-reachability.mmd": {
+      "role": "artifact",
+      "sha256": "7c7a20072de855570d3564fdb6981e296f8fde89c0e528a4aab597f51dc1797c",
+      "bytes": 4858
+    },
+    "docs/architecture/diagrams/view-reachability.svg": {
+      "role": "artifact",
+      "sha256": "ac4913bf89863608fdfda62da51bda04f387145108891df9992f54e886e55f61",
+      "bytes": 256292
+    },
+    "docs/architecture/diagrams/violations.mmd": {
+      "role": "artifact",
+      "sha256": "d31189dab8d6b4623215df387a4138019510abed5d5f8e77cb668737fe321426",
+      "bytes": 15795
+    },
+    "docs/architecture/diagrams/violations.svg": {
+      "role": "artifact",
+      "sha256": "9a02930190859e197deea04f30ccad8a62f54b8e0c88eb16bb3a9d6e32c4a0d0",
+      "bytes": 330916
+    },
+    "docs/architecture/diagrams/write-paths.mmd": {
+      "role": "artifact",
+      "sha256": "bc78c71c259043a9a1d2909cd20c2664e84ac3b01d130c28a283058ef3bf91f8",
+      "bytes": 3459
+    },
+    "docs/architecture/diagrams/write-paths.svg": {
+      "role": "artifact",
+      "sha256": "ffe5158200b9d7ef720bc38fa4fd177858075e88244fde641029314b934b27da",
+      "bytes": 251015
+    },
+    "docs/architecture/edge-verification.json": {
+      "role": "artifact",
+      "sha256": "f937d0a1df0914aa738838b3bc32ed1fe7341c84a48c66fc4356fc2293e1e78f",
+      "bytes": 23064
+    },
+    "docs/architecture/edges-secondary-check.json": {
+      "role": "artifact",
+      "sha256": "c21b4493c7d381286a5612f6dc0bc4980ca7c294459ce402f9cfebb10f932136",
+      "bytes": 1633
+    },
+    "docs/architecture/edges.json": {
+      "role": "artifact",
+      "sha256": "6ad57226068b6eda37b6f8cbddb8b806d9314e7ca6a096d694b7b439d58e194e",
+      "bytes": 824243
+    },
+    "docs/architecture/findings.md": {
+      "role": "artifact",
+      "sha256": "5fe68126351959ab4b33ca110522dae17a64f9ba5f5782a3b6b851bc9977af48",
+      "bytes": 40509
+    },
+    "docs/architecture/layer-classification.json": {
+      "role": "artifact",
+      "sha256": "cd535a044944bc909f188013b80e8e862ea6df57a6b15c5b9be7b9b241cb9a8c",
+      "bytes": 2208
+    },
+    "docs/architecture/nodes.json": {
+      "role": "artifact",
+      "sha256": "1862297be9a79016c2d00d14806e3adc067207a5f0fea62060d96bea8a247f4f",
+      "bytes": 126388
+    },
+    "docs/architecture/persistence-matrix.json": {
+      "role": "artifact",
+      "sha256": "d957068bef99d811b06d0782b3cca98e956d4baff114d8b2347451f6d520ae2d",
+      "bytes": 68463
+    },
+    "docs/architecture/unresolved.json": {
+      "role": "artifact",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    },
+    "docs/architecture/write-path-matrix.json": {
+      "role": "artifact",
+      "sha256": "00ae70d966e9d02e041463e18847fc65e741731e0543e7703cc50c04d095b034",
+      "bytes": 51076
+    },
+    "scripts/extract-nodes.mjs": {
+      "role": "artifact",
+      "sha256": "8e3fd6d856326d27f5da21b5ab6e26d372e1bb34fa90b4c599b6d60cedeeb722",
+      "bytes": 9897
+    },
+    "scripts/extract-edges.mjs": {
+      "role": "artifact",
+      "sha256": "8ca37d591dbc8acae4214f0e27988bece87e6d4a5133a11f9bbe784b8942244e",
+      "bytes": 15487
+    },
+    "scripts/extract-edges-secondary.mjs": {
+      "role": "artifact",
+      "sha256": "c529962eae4981bc57e10550b020acca1664cd67d6279ba2e13a24ac9fcbf048",
+      "bytes": 6710
+    },
+    "scripts/extract-persistence.mjs": {
+      "role": "artifact",
+      "sha256": "59065133e2667a9a7dd5a576c459f1e7c563e0a20513d851084f4b9454bcb2cb",
+      "bytes": 15500
+    },
+    "scripts/measure-coverage.mjs": {
+      "role": "artifact",
+      "sha256": "17821c11b76b5ab82324d27fa19b4b541c2f1d093ad58d104a2b10df0820da4e",
+      "bytes": 6217
+    },
+    "scripts/verify-edge-sample.mjs": {
+      "role": "artifact",
+      "sha256": "5da4217f23568ecb09d0d1855b915a0382684414907c066e12dbe8d8de1f0dd7",
+      "bytes": 6106
+    },
+    "scripts/gen-diagrams.mjs": {
+      "role": "artifact",
+      "sha256": "96c5692877b215cf808085994527400da743d576928098d9481fe0c6e6523e04",
+      "bytes": 18630
+    },
+    "scripts/build-write-path-matrix.mjs": {
+      "role": "artifact",
+      "sha256": "539b6540ccbc2fd439dee77686d5cc5a22e91802bff484d60bc72e47e872995b",
+      "bytes": 53430
+    },
+    "scripts/cycles-by-component.mjs": {
+      "role": "artifact",
+      "sha256": "1a21517a9e2345fd2b4b13c42a94b4373e2fb5440c97c75b5013d2e47757a379",
+      "bytes": 9649
+    },
+    "scripts/verify-architecture-map.mjs": {
+      "role": "artifact",
+      "sha256": "00e1fb9b8d9b0870f7b61ed94bd21e9561ddab5d841d41ed18b5f92352c66195",
+      "bytes": 12193
+    },
+    "scripts/build-manifest.mjs": {
+      "role": "artifact",
+      "sha256": "0998b96ce0632866b40c38db2a94fe51a26dabb0a3a1d663978cae247f0c82db",
+      "bytes": 8037
+    }
+  },
+  "referenced_files": {
+    "contracts/baseline-walls.json": {
+      "sha256": "a0a859d18d9ddee78678865b6e2c6b3d103f47ff9b8e5fcefc6346709111d43e",
+      "bytes": 4121
+    },
+    "frontend/src/types/database.types.ts": {
+      "sha256": "2fe8aa8765b46cfc317280767eaa654cf1850db3b74c15cf98826c5dc33d0c98",
+      "bytes": 66847
+    }
+  },
+  "commands_executed": [
+    "node scripts/extract-nodes.mjs",
+    "node scripts/extract-edges.mjs",
+    "node scripts/extract-edges-secondary.mjs",
+    "node scripts/extract-persistence.mjs",
+    "node scripts/measure-coverage.mjs",
+    "node scripts/verify-edge-sample.mjs",
+    "node scripts/gen-diagrams.mjs",
+    "mmdc -i docs/architecture/diagrams/<nombre>.mmd -o <nombre>.svg -b transparent",
+    "node scripts/build-write-path-matrix.mjs --generate",
+    "node scripts/build-write-path-matrix.mjs --verify",
+    "node scripts/cycles-by-component.mjs",
+    "node scripts/build-manifest.mjs",
+    "node scripts/verify-architecture-map.mjs"
+  ],
+  "verification_runs": {
+    "verify_architecture_map": {
+      "command": "node scripts/verify-architecture-map.mjs",
+      "exit_code": 0,
+      "runs": 2,
+      "identical": true,
+      "summary": "Total: 61 comprobaciones, 61 OK, 0 FAIL"
+    },
+    "write_path_matrix_verify": {
+      "command": "node scripts/build-write-path-matrix.mjs --verify",
+      "exit_code": 0,
+      "runs": 2,
+      "identical": true,
+      "summary": "Total: 127 comprobaciones, 127 OK, 0 FAIL"
+    }
+  }
+}

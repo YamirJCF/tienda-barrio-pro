@@ -1,0 +1,123 @@
+{
+  "generated_at": "2026-12-11T19:28:17.446Z",
+  "total_files": 306,
+  "layer_summary": [
+    {
+      "layer": "supabase_migration",
+      "label": "Supabase Migration",
+      "count": 101
+    },
+    {
+      "layer": "test",
+      "label": "Test",
+      "count": 47
+    },
+    {
+      "layer": "domain_component",
+      "label": "Domain Component",
+      "count": 38
+    },
+    {
+      "layer": "view",
+      "label": "View",
+      "count": 25
+    },
+    {
+      "layer": "composable",
+      "label": "Composable",
+      "count": 18
+    },
+    {
+      "layer": "store",
+      "label": "Store (Pinia)",
+      "count": 17
+    },
+    {
+      "layer": "shared_component",
+      "label": "Shared Component",
+      "count": 14
+    },
+    {
+      "layer": "repository",
+      "label": "Repository",
+      "count": 12
+    },
+    {
+      "layer": "utility",
+      "label": "Utility",
+      "count": 10
+    },
+    {
+      "layer": "serializer",
+      "label": "Serializer",
+      "count": 6
+    },
+    {
+      "layer": "type_definition",
+      "label": "Type Definition",
+      "count": 4
+    },
+    {
+      "layer": "service",
+      "label": "Service",
+      "count": 3
+    },
+    {
+      "layer": "root_component",
+      "label": "Root Component",
+      "count": 1
+    },
+    {
+      "layer": "data_interface",
+      "label": "Data Interface",
+      "count": 1
+    },
+    {
+      "layer": "data_source",
+      "label": "Data Source",
+      "count": 1
+    },
+    {
+      "layer": "data_client",
+      "label": "Data Client",
+      "count": 1
+    },
+    {
+      "layer": "sync_queue",
+      "label": "Sync Queue",
+      "count": 1
+    },
+    {
+      "layer": "global_styles",
+      "label": "Global Styles",
+      "count": 1
+    },
+    {
+      "layer": "initialization",
+      "label": "Initialization",
+      "count": 1
+    },
+    {
+      "layer": "library",
+      "label": "Library",
+      "count": 1
+    },
+    {
+      "layer": "entry_point",
+      "label": "Entry Point",
+      "count": 1
+    },
+    {
+      "layer": "router",
+      "label": "Router",
+      "count": 1
+    },
+    {
+      "layer": "worker",
+      "label": "Web Worker",
+      "count": 1
+    }
+  ],
+  "unclassified_files": [],
+  "rules_count": 32
+}

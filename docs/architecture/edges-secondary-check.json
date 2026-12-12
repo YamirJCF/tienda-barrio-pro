@@ -1,0 +1,30 @@
+{
+  "tool": "@vue/compiler-sfc + ts-morph",
+  "files_scanned": 204,
+  "summary": {
+    "total_extracted": 1308,
+    "internal_resolved_unique": 858,
+    "primary_internal_unique": 860,
+    "only_in_primary": 7,
+    "only_in_secondary": 5,
+    "unresolved_internal": 0,
+    "exact_match_internal": false
+  },
+  "only_in_primary": [
+    "frontend/src/__tests__/ola2CashAndExpenses.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/ola5InventoryRefundsPnL.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/stores/cashRegister.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/views/CashControlView.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/views/POSView.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/views/ReportsHubView.spec.ts|frontend/src/data/supabaseClient.ts|dynamic",
+    "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts|frontend/src/data/supabaseClient.ts|dynamic"
+  ],
+  "only_in_secondary": [
+    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/cartSerializer.ts|static",
+    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/clientsSerializer.ts|static",
+    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/decimalSerializer.ts|static",
+    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/inventorySerializer.ts|static",
+    "frontend/src/data/serializers/index.ts|frontend/src/data/serializers/salesSerializer.ts|static"
+  ],
+  "unresolved_internal": []
+}

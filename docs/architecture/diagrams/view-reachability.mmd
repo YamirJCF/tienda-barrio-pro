@@ -1,0 +1,60 @@
+---
+title: "Alcanzabilidad de vistas (F-017): 25 vistas totales, 24 de 25 en produccion (1 DEV-only)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    VR1["Solido = static | Punteado = dynamic (lazy)"]
+    VR2["SystemAuditView condicionada a import.meta.env.DEV (index.ts:181)"]
+  end
+  r_frontend_src_router_index_ts["router/index.ts - router"]
+  v_frontend_src_views_AdminHubView_vue["views/AdminHubView.vue"]
+  v_frontend_src_views_CashControlView_vue["views/CashControlView.vue"]
+  v_frontend_src_views_CheckEmailView_vue["views/CheckEmailView.vue"]
+  v_frontend_src_views_ClientDetailView_vue["views/ClientDetailView.vue"]
+  v_frontend_src_views_ClientListView_vue["views/ClientListView.vue"]
+  v_frontend_src_views_DailyWaitingRoom_vue["views/DailyWaitingRoom.vue"]
+  v_frontend_src_views_DashboardView_vue["views/DashboardView.vue"]
+  v_frontend_src_views_EmployeeManagerView_vue["views/EmployeeManagerView.vue"]
+  v_frontend_src_views_ForgotPasswordView_vue["views/ForgotPasswordView.vue"]
+  v_frontend_src_views_GatekeeperPending_vue["views/GatekeeperPending.vue"]
+  v_frontend_src_views_InventoryCountView_vue["views/InventoryCountView.vue"]
+  v_frontend_src_views_InventoryView_vue["views/InventoryView.vue"]
+  v_frontend_src_views_LoginView_vue["views/LoginView.vue"]
+  v_frontend_src_views_NotificationCenterView_vue["views/NotificationCenterView.vue"]
+  v_frontend_src_views_POSView_vue["views/POSView.vue"]
+  v_frontend_src_views_PlatformLegalAdminView_vue["views/PlatformLegalAdminView.vue"]
+  v_frontend_src_views_PrivacyPolicyView_vue["views/PrivacyPolicyView.vue"]
+  v_frontend_src_views_RegisterStoreView_vue["views/RegisterStoreView.vue"]
+  v_frontend_src_views_ReportsHubView_vue["views/ReportsHubView.vue"]
+  v_frontend_src_views_StockEntryView_vue["views/StockEntryView.vue"]
+  v_frontend_src_views_SuppliersView_vue["views/SuppliersView.vue"]
+  v_frontend_src_views_SystemAuditView_vue["views/SystemAuditView.vue [DEV-only]"]
+  v_frontend_src_views_auth_AuthCallbackView_vue["views/auth/AuthCallbackView.vue"]
+  v_frontend_src_views_auth_UpdatePasswordView_vue["views/auth/UpdatePasswordView.vue"]
+  v_frontend_src_views_auth_WaitingRoomView_vue["views/auth/WaitingRoomView.vue"]
+  r_frontend_src_router_index_ts -->|"static - index.ts:8"| v_frontend_src_views_LoginView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:9"| v_frontend_src_views_DashboardView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:10"| v_frontend_src_views_POSView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:11"| v_frontend_src_views_InventoryView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:12"| v_frontend_src_views_AdminHubView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:13"| v_frontend_src_views_ReportsHubView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:14"| v_frontend_src_views_CashControlView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:15"| v_frontend_src_views_ClientListView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:16"| v_frontend_src_views_ClientDetailView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:17"| v_frontend_src_views_SuppliersView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:18"| v_frontend_src_views_NotificationCenterView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:19"| v_frontend_src_views_EmployeeManagerView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:20"| v_frontend_src_views_StockEntryView_vue
+  r_frontend_src_router_index_ts -->|"static - index.ts:21"| v_frontend_src_views_InventoryCountView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:43"| v_frontend_src_views_RegisterStoreView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:49"| v_frontend_src_views_ForgotPasswordView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:55"| v_frontend_src_views_CheckEmailView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:62"| v_frontend_src_views_PrivacyPolicyView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:68"| v_frontend_src_views_PlatformLegalAdminView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:74"| v_frontend_src_views_auth_UpdatePasswordView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:81"| v_frontend_src_views_DailyWaitingRoom_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:88"| v_frontend_src_views_auth_WaitingRoomView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:171"| v_frontend_src_views_auth_AuthCallbackView_vue
+  r_frontend_src_router_index_ts -.->|"dynamic - index.ts:185"| v_frontend_src_views_SystemAuditView_vue
+  v_frontend_src_views_LoginView_vue -->|"static - LoginView.vue:12"| v_frontend_src_views_GatekeeperPending_vue
+  linkStyle 23 stroke:#d97706,stroke-width:2px;

@@ -1,0 +1,107 @@
+{
+  "generated_at": "2026-12-12T01:49:42.613Z",
+  "method": {
+    "script": "scripts/measure-coverage.mjs",
+    "seed": 20261211,
+    "sampling": "aleatoria determinista (mulberry32) de 10 archivos sobre 204",
+    "parser": "independiente: escaneo global de `from ...` e `import(...)`, con aislamiento de bloques <script> en .vue",
+    "comparison": "par (source, target_module) contra edges.json"
+  },
+  "summary": {
+    "sample_size": 10,
+    "total_imports_extracted": 57,
+    "total_missing": 0,
+    "coverage_ratio": 1
+  },
+  "results": [
+    {
+      "file": "frontend/src/__tests__/views/StockEntryView.spec.ts",
+      "imports_extracted": 7,
+      "kinds": {
+        "static": 7
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/components/ui/NoPermissionOverlay.vue",
+      "imports_extracted": 1,
+      "kinds": {
+        "static": 1
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/composables/useDataSource.ts",
+      "imports_extracted": 4,
+      "kinds": {
+        "static": 4
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/composables/useNetworkStatus.ts",
+      "imports_extracted": 2,
+      "kinds": {
+        "static": 2
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/data/interfaces/DataSource.ts",
+      "imports_extracted": 0,
+      "kinds": {},
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/data/repositories/supabaseAdapter.ts",
+      "imports_extracted": 4,
+      "kinds": {
+        "static": 4
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/stores/cart.ts",
+      "imports_extracted": 10,
+      "kinds": {
+        "static": 9,
+        "type-only": 1
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/stores/clients.ts",
+      "imports_extracted": 10,
+      "kinds": {
+        "static": 10
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/utils/historyShortcutParser.ts",
+      "imports_extracted": 1,
+      "kinds": {
+        "type-only": 1
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    },
+    {
+      "file": "frontend/src/views/DashboardView.vue",
+      "imports_extracted": 18,
+      "kinds": {
+        "static": 18
+      },
+      "missing_in_edges_json": [],
+      "match": true
+    }
+  ]
+}

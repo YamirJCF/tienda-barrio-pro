@@ -1,0 +1,187 @@
+---
+title: "Violaciones de layering (F-003 reverse, F-004 bypass, F-005 cliente Supabase)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    V1["Rojo = F-003 reverse (datos/sync -> UI)"]
+    V2["Ambar = F-004 bypass (UI/utils -> repository)"]
+    V3["Azul = F-005 cliente Supabase (incluye lib/supabase)"]
+    V4["Solido = static | Punteado = type-only"]
+  end
+  n_frontend_src_components_PinChallengeModal_vue["components/PinChallengeModal.vue"]
+  n_frontend_src_components_cash_OwnShiftMovementsTab_vue["components/cash/OwnShiftMovementsTab.vue"]
+  n_frontend_src_components_cash_ShiftExpensesTab_vue["components/cash/ShiftExpensesTab.vue"]
+  n_frontend_src_components_common_GlobalNetworkHandler_vue["components/common/GlobalNetworkHandler.vue"]
+  n_frontend_src_components_history_SaleDetailModal_vue["components/history/SaleDetailModal.vue"]
+  n_frontend_src_components_history_ShiftForensicDetailModal_vue["components/history/ShiftForensicDetailModal.vue"]
+  n_frontend_src_components_inventory_ProductKardexTab_vue["components/inventory/ProductKardexTab.vue"]
+  n_frontend_src_components_legal_LegalComplianceGate_vue["components/legal/LegalComplianceGate.vue"]
+  n_frontend_src_components_reports_AuditHistoryTab_vue["components/reports/AuditHistoryTab.vue"]
+  n_frontend_src_components_sales_RefundModal_vue["components/sales/RefundModal.vue"]
+  n_frontend_src_composables_useDataSource_ts["composables/useDataSource.ts"]
+  n_frontend_src_composables_useHistory_ts["composables/useHistory.ts"]
+  n_frontend_src_composables_useNotifications_ts["composables/useNotifications.ts"]
+  n_frontend_src_composables_useQuantityFormat_ts["composables/useQuantityFormat.ts"]
+  n_frontend_src_composables_useSessionGuard_ts["composables/useSessionGuard.ts"]
+  n_frontend_src_data_repositories_auditRepository_ts["data/repositories/auditRepository.ts"]
+  n_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts"]
+  n_frontend_src_data_repositories_cashRepository_ts["data/repositories/cashRepository.ts"]
+  n_frontend_src_data_repositories_clientRepository_ts["data/repositories/clientRepository.ts"]
+  n_frontend_src_data_repositories_expenseRepository_ts["data/repositories/expenseRepository.ts"]
+  n_frontend_src_data_repositories_legalRepository_ts["data/repositories/legalRepository.ts"]
+  n_frontend_src_data_repositories_localStorageAdapter_ts["data/repositories/localStorageAdapter.ts"]
+  n_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts"]
+  n_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts"]
+  n_frontend_src_data_supabaseClient_ts["data/supabaseClient.ts"]
+  n_frontend_src_data_syncQueue_ts["data/syncQueue.ts"]
+  n_frontend_src_lib_supabase_ts["lib/supabase.ts"]
+  n_frontend_src_router_index_ts["router/index.ts"]
+  n_frontend_src_stores_auth_ts["stores/auth.ts"]
+  n_frontend_src_stores_batches_ts["stores/batches.ts"]
+  n_frontend_src_stores_cashRegister_ts["stores/cashRegister.ts"]
+  n_frontend_src_stores_clients_ts["stores/clients.ts"]
+  n_frontend_src_stores_config_ts["stores/config.ts"]
+  n_frontend_src_stores_devices_ts["stores/devices.ts"]
+  n_frontend_src_stores_financial_ts["stores/financial.ts"]
+  n_frontend_src_stores_inventory_ts["stores/inventory.ts"]
+  n_frontend_src_stores_notificationsStore_ts["stores/notificationsStore.ts"]
+  n_frontend_src_stores_payables_ts["stores/payables.ts"]
+  n_frontend_src_stores_presence_ts["stores/presence.ts"]
+  n_frontend_src_stores_reports_ts["stores/reports.ts"]
+  n_frontend_src_stores_suppliers_ts["stores/suppliers.ts"]
+  n_frontend_src_utils_audit_ts["utils/audit.ts"]
+  n_frontend_src_utils_authTokenInterceptor_ts["utils/authTokenInterceptor.ts"]
+  n_frontend_src_utils_storage_ts["utils/storage.ts"]
+  n_frontend_src_views_CheckEmailView_vue["views/CheckEmailView.vue"]
+  n_frontend_src_views_ClientDetailView_vue["views/ClientDetailView.vue"]
+  n_frontend_src_views_ClientListView_vue["views/ClientListView.vue"]
+  n_frontend_src_views_GatekeeperPending_vue["views/GatekeeperPending.vue"]
+  n_frontend_src_views_InventoryCountView_vue["views/InventoryCountView.vue"]
+  n_frontend_src_views_LoginView_vue["views/LoginView.vue"]
+  n_frontend_src_views_POSView_vue["views/POSView.vue"]
+  n_frontend_src_views_PlatformLegalAdminView_vue["views/PlatformLegalAdminView.vue"]
+  n_frontend_src_views_PrivacyPolicyView_vue["views/PrivacyPolicyView.vue"]
+  n_frontend_src_views_RegisterStoreView_vue["views/RegisterStoreView.vue"]
+  n_frontend_src_views_StockEntryView_vue["views/StockEntryView.vue"]
+  n_frontend_src_views_auth_AuthCallbackView_vue["views/auth/AuthCallbackView.vue"]
+  n_frontend_src_views_auth_UpdatePasswordView_vue["views/auth/UpdatePasswordView.vue"]
+  n_frontend_src_views_auth_WaitingRoomView_vue["views/auth/WaitingRoomView.vue"]
+  n_frontend_src_data_repositories_authRepository_ts -.->|"F003 reverse - type-only - authRepository.ts:3"| n_frontend_src_stores_auth_ts
+  n_frontend_src_data_repositories_productRepository_ts -.->|"F003 reverse - type-only - productRepository.ts:22"| n_frontend_src_stores_batches_ts
+  n_frontend_src_data_repositories_saleRepository_ts -->|"F003 reverse - static - saleRepository.ts:19"| n_frontend_src_stores_inventory_ts
+  n_frontend_src_data_repositories_saleRepository_ts -->|"F003 reverse - static - saleRepository.ts:20"| n_frontend_src_stores_clients_ts
+  n_frontend_src_data_repositories_saleRepository_ts -->|"F003 reverse - static - saleRepository.ts:21"| n_frontend_src_composables_useQuantityFormat_ts
+  n_frontend_src_data_syncQueue_ts -->|"F003 reverse - static - syncQueue.ts:19"| n_frontend_src_stores_auth_ts
+  n_frontend_src_data_syncQueue_ts -->|"F003 reverse - static - syncQueue.ts:22"| n_frontend_src_composables_useNotifications_ts
+  n_frontend_src_components_cash_OwnShiftMovementsTab_vue -->|"F004 bypass - static - OwnShiftMovementsTab.vue:5"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_components_cash_ShiftExpensesTab_vue -->|"F004 bypass - static - ShiftExpensesTab.vue:5"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_components_history_SaleDetailModal_vue -->|"F004 bypass - static - SaleDetailModal.vue:14"| n_frontend_src_data_repositories_saleRepository_ts
+  n_frontend_src_components_history_ShiftForensicDetailModal_vue -->|"F004 bypass - static - ShiftForensicDetailModal.vue:3"| n_frontend_src_data_repositories_cashRepository_ts
+  n_frontend_src_components_inventory_ProductKardexTab_vue -->|"F004 bypass - static - ProductKardexTab.vue:174"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_components_legal_LegalComplianceGate_vue -.->|"F004 bypass - type-only - LegalComplianceGate.vue:17"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_components_PinChallengeModal_vue -->|"F004 bypass - static - PinChallengeModal.vue:37"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_components_reports_AuditHistoryTab_vue -.->|"F004 bypass - type-only - AuditHistoryTab.vue:9"| n_frontend_src_data_repositories_auditRepository_ts
+  n_frontend_src_components_sales_RefundModal_vue -->|"F004 bypass - static - RefundModal.vue:284"| n_frontend_src_data_repositories_saleRepository_ts
+  n_frontend_src_composables_useHistory_ts -->|"F004 bypass - static - useHistory.ts:3"| n_frontend_src_data_repositories_auditRepository_ts
+  n_frontend_src_composables_useHistory_ts -->|"F004 bypass - static - useHistory.ts:4"| n_frontend_src_data_repositories_expenseRepository_ts
+  n_frontend_src_composables_useSessionGuard_ts -->|"F004 bypass - static - useSessionGuard.ts:15"| n_frontend_src_data_repositories_auditRepository_ts
+  n_frontend_src_composables_useSessionGuard_ts -.->|"F004 bypass - type-only - useSessionGuard.ts:17"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_utils_audit_ts -->|"F004 bypass - static - audit.ts:2"| n_frontend_src_data_repositories_localStorageAdapter_ts
+  n_frontend_src_utils_authTokenInterceptor_ts -->|"F004 bypass - static - authTokenInterceptor.ts:15"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_auth_WaitingRoomView_vue -->|"F004 bypass - static - WaitingRoomView.vue:116"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_CheckEmailView_vue -->|"F004 bypass - static - CheckEmailView.vue:10"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_ClientDetailView_vue -.->|"F004 bypass - type-only - ClientDetailView.vue:8"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_views_ClientListView_vue -.->|"F004 bypass - type-only - ClientListView.vue:7"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_views_GatekeeperPending_vue -->|"F004 bypass - static - GatekeeperPending.vue:18"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_InventoryCountView_vue -->|"F004 bypass - static - InventoryCountView.vue:466"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_views_LoginView_vue -->|"F004 bypass - static - LoginView.vue:6"| n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_views_PlatformLegalAdminView_vue -->|"F004 bypass - static - PlatformLegalAdminView.vue:5"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_views_POSView_vue -->|"F004 bypass - static - POSView.vue:11"| n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_views_PrivacyPolicyView_vue -->|"F004 bypass - static - PrivacyPolicyView.vue:5"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_views_RegisterStoreView_vue -->|"F004 bypass - static - RegisterStoreView.vue:9"| n_frontend_src_data_repositories_legalRepository_ts
+  n_frontend_src_views_StockEntryView_vue -.->|"F004 bypass - type-only - StockEntryView.vue:323"| n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_components_common_GlobalNetworkHandler_vue -->|"F005 cliente - static - GlobalNetworkHandler.vue:10"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_composables_useDataSource_ts -->|"F005 cliente - static - useDataSource.ts:14"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_composables_useHistory_ts -->|"F005 cliente - static - useHistory.ts:5"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_lib_supabase_ts -->|"F005 cliente - static - supabase.ts:8"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_router_index_ts -->|"F005 cliente - static - index.ts:7"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_stores_auth_ts -->|"F005 cliente - static - auth.ts:25"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_batches_ts -->|"F005 cliente - static - batches.ts:3"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_cashRegister_ts -->|"F005 cliente - static - cashRegister.ts:6"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_clients_ts -->|"F005 cliente - static - clients.ts:15"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_config_ts -->|"F005 cliente - static - config.ts:3"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_devices_ts -->|"F005 cliente - static - devices.ts:7"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_stores_financial_ts -->|"F005 cliente - static - financial.ts:3"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_inventory_ts -->|"F005 cliente - static - inventory.ts:15"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_notificationsStore_ts -->|"F005 cliente - static - notificationsStore.ts:8"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_payables_ts -->|"F005 cliente - static - payables.ts:3"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_stores_presence_ts -->|"F005 cliente - static - presence.ts:5"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_stores_reports_ts -->|"F005 cliente - static - reports.ts:3"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_stores_suppliers_ts -->|"F005 cliente - static - suppliers.ts:3"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_utils_audit_ts -->|"F005 cliente - static - audit.ts:1"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_utils_authTokenInterceptor_ts -->|"F005 cliente - static - authTokenInterceptor.ts:14"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_utils_storage_ts -->|"F005 cliente - static - storage.ts:1"| n_frontend_src_data_supabaseClient_ts
+  n_frontend_src_views_auth_AuthCallbackView_vue -->|"F005 cliente - static - AuthCallbackView.vue:26"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_views_auth_UpdatePasswordView_vue -->|"F005 cliente - static - UpdatePasswordView.vue:71"| n_frontend_src_lib_supabase_ts
+  n_frontend_src_views_auth_WaitingRoomView_vue -->|"F005 cliente - static - WaitingRoomView.vue:115"| n_frontend_src_lib_supabase_ts
+  style V1 stroke:#dc2626,stroke-width:2px
+  style V2 stroke:#d97706,stroke-width:2px
+  style V3 stroke:#2563eb,stroke-width:2px
+  linkStyle 0 stroke:#dc2626,stroke-width:2px;
+  linkStyle 1 stroke:#dc2626,stroke-width:2px;
+  linkStyle 2 stroke:#dc2626,stroke-width:2px;
+  linkStyle 3 stroke:#dc2626,stroke-width:2px;
+  linkStyle 4 stroke:#dc2626,stroke-width:2px;
+  linkStyle 5 stroke:#dc2626,stroke-width:2px;
+  linkStyle 6 stroke:#dc2626,stroke-width:2px;
+  linkStyle 7 stroke:#d97706,stroke-width:2px;
+  linkStyle 8 stroke:#d97706,stroke-width:2px;
+  linkStyle 9 stroke:#d97706,stroke-width:2px;
+  linkStyle 10 stroke:#d97706,stroke-width:2px;
+  linkStyle 11 stroke:#d97706,stroke-width:2px;
+  linkStyle 12 stroke:#d97706,stroke-width:2px;
+  linkStyle 13 stroke:#d97706,stroke-width:2px;
+  linkStyle 14 stroke:#d97706,stroke-width:2px;
+  linkStyle 15 stroke:#d97706,stroke-width:2px;
+  linkStyle 16 stroke:#d97706,stroke-width:2px;
+  linkStyle 17 stroke:#d97706,stroke-width:2px;
+  linkStyle 18 stroke:#d97706,stroke-width:2px;
+  linkStyle 19 stroke:#d97706,stroke-width:2px;
+  linkStyle 20 stroke:#d97706,stroke-width:2px;
+  linkStyle 21 stroke:#d97706,stroke-width:2px;
+  linkStyle 22 stroke:#d97706,stroke-width:2px;
+  linkStyle 23 stroke:#d97706,stroke-width:2px;
+  linkStyle 24 stroke:#d97706,stroke-width:2px;
+  linkStyle 25 stroke:#d97706,stroke-width:2px;
+  linkStyle 26 stroke:#d97706,stroke-width:2px;
+  linkStyle 27 stroke:#d97706,stroke-width:2px;
+  linkStyle 28 stroke:#d97706,stroke-width:2px;
+  linkStyle 29 stroke:#d97706,stroke-width:2px;
+  linkStyle 30 stroke:#d97706,stroke-width:2px;
+  linkStyle 31 stroke:#d97706,stroke-width:2px;
+  linkStyle 32 stroke:#d97706,stroke-width:2px;
+  linkStyle 33 stroke:#d97706,stroke-width:2px;
+  linkStyle 34 stroke:#2563eb,stroke-width:2px;
+  linkStyle 35 stroke:#2563eb,stroke-width:2px;
+  linkStyle 36 stroke:#2563eb,stroke-width:2px;
+  linkStyle 37 stroke:#2563eb,stroke-width:2px;
+  linkStyle 38 stroke:#2563eb,stroke-width:2px;
+  linkStyle 39 stroke:#2563eb,stroke-width:2px;
+  linkStyle 40 stroke:#2563eb,stroke-width:2px;
+  linkStyle 41 stroke:#2563eb,stroke-width:2px;
+  linkStyle 42 stroke:#2563eb,stroke-width:2px;
+  linkStyle 43 stroke:#2563eb,stroke-width:2px;
+  linkStyle 44 stroke:#2563eb,stroke-width:2px;
+  linkStyle 45 stroke:#2563eb,stroke-width:2px;
+  linkStyle 46 stroke:#2563eb,stroke-width:2px;
+  linkStyle 47 stroke:#2563eb,stroke-width:2px;
+  linkStyle 48 stroke:#2563eb,stroke-width:2px;
+  linkStyle 49 stroke:#2563eb,stroke-width:2px;
+  linkStyle 50 stroke:#2563eb,stroke-width:2px;
+  linkStyle 51 stroke:#2563eb,stroke-width:2px;
+  linkStyle 52 stroke:#2563eb,stroke-width:2px;
+  linkStyle 53 stroke:#2563eb,stroke-width:2px;
+  linkStyle 54 stroke:#2563eb,stroke-width:2px;
+  linkStyle 55 stroke:#2563eb,stroke-width:2px;
+  linkStyle 56 stroke:#2563eb,stroke-width:2px;
+  linkStyle 57 stroke:#2563eb,stroke-width:2px;

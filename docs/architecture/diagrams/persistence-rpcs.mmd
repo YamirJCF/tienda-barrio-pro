@@ -1,0 +1,183 @@
+---
+title: "Invocaciones RPC desde produccion (deduplicadas con conteo, F-007 y F-011)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    R1["Rojo = RPC ausente en database.types.ts (F-007)"]
+    R2["Ambar = dispatch dinamico (F-011)"]
+  end
+  subgraph FE["Frontend"]
+    f_frontend_src_composables_useHistory_ts["composables/useHistory.ts"]
+    f_frontend_src_data_repositories_auditRepository_ts["data/repositories/auditRepository.ts"]
+    f_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts"]
+    f_frontend_src_data_repositories_cashRepository_ts["data/repositories/cashRepository.ts"]
+    f_frontend_src_data_repositories_clientRepository_ts["data/repositories/clientRepository.ts"]
+    f_frontend_src_data_repositories_employeeRepository_ts["data/repositories/employeeRepository.ts"]
+    f_frontend_src_data_repositories_expenseRepository_ts["data/repositories/expenseRepository.ts"]
+    f_frontend_src_data_repositories_legalRepository_ts["data/repositories/legalRepository.ts"]
+    f_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts"]
+    f_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts"]
+    f_frontend_src_data_syncQueue_ts["data/syncQueue.ts"]
+    f_frontend_src_stores_batches_ts["stores/batches.ts"]
+    f_frontend_src_stores_cashRegister_ts["stores/cashRegister.ts"]
+    f_frontend_src_stores_clients_ts["stores/clients.ts"]
+    f_frontend_src_stores_config_ts["stores/config.ts"]
+    f_frontend_src_stores_financial_ts["stores/financial.ts"]
+    f_frontend_src_stores_payables_ts["stores/payables.ts"]
+    f_frontend_src_stores_reports_ts["stores/reports.ts"]
+    f_frontend_src_stores_suppliers_ts["stores/suppliers.ts"]
+  end
+  subgraph RPCS["Funciones RPC"]
+    r_abrir_caja["abrir_caja"]
+    r_actualizar_pin_empleado["actualizar_pin_empleado"]
+    r_buscar_producto_pos["buscar_producto_pos"]
+    r_cerrar_caja["cerrar_caja"]
+    r_check_daily_pass_status["check_daily_pass_status"]
+    r_check_my_pass_status["check_my_pass_status"]
+    r_crear_empleado["crear_empleado"]
+    r_get_active_cash_session["get_active_cash_session"]
+    r_get_client_ledger_summary["get_client_ledger_summary"]
+    r_get_daily_summary["get_daily_summary"]
+    r_get_history_caja["get_history_caja"]
+    r_get_history_compras["get_history_compras"]
+    r_get_history_creditos["get_history_creditos"]
+    r_get_history_ventas["get_history_ventas"]
+    r_get_inventory_health["get_inventory_health"]
+    r_get_inventory_kardex["get_inventory_kardex"]
+    r_get_sale_detail["get_sale_detail"]
+    r_get_smart_supply_report["get_smart_supply_report"]
+    r_get_stagnant_products["get_stagnant_products"]
+    r_get_top_products_by_units["get_top_products_by_units"]
+    r_request_employee_access["request_employee_access"]
+    r_rpcName["rpcName"]:::dyn
+    r_rpc_aceptar_version_legal_tienda["rpc_aceptar_version_legal_tienda"]
+    r_rpc_actualizar_cliente["rpc_actualizar_cliente"]
+    r_rpc_actualizar_cupo_credito_global["rpc_actualizar_cupo_credito_global"]
+    r_rpc_actualizar_permisos_empleado["rpc_actualizar_permisos_empleado"]
+    r_rpc_actualizar_precio_lote["rpc_actualizar_precio_lote"]
+    r_rpc_actualizar_producto_catalogo["rpc_actualizar_producto_catalogo"]
+    r_rpc_admin_get_clients["rpc_admin_get_clients"]
+    r_rpc_anular_venta["rpc_anular_venta"]
+    r_rpc_aplicar_inventariado_fisico["rpc_aplicar_inventariado_fisico"]
+    r_rpc_asignar_proveedor_masivo["rpc_asignar_proveedor_masivo"]
+    r_rpc_buscar_ventas_para_reembolso["rpc_buscar_ventas_para_reembolso"]
+    r_rpc_check_and_force_close_shifts["rpc_check_and_force_close_shifts"]
+    r_rpc_crear_cliente_fiado["rpc_crear_cliente_fiado"]
+    r_rpc_crear_factura_proveedor["rpc_crear_factura_proveedor"]
+    r_rpc_eliminar_cliente["rpc_eliminar_cliente"]
+    r_rpc_force_sale["rpc_force_sale"]
+    r_rpc_gestionar_dispositivo["rpc_gestionar_dispositivo"]
+    r_rpc_get_comprehensive_financial_report["rpc_get_comprehensive_financial_report"]
+    r_rpc_get_comprehensive_shift_report["rpc_get_comprehensive_shift_report"]
+    r_rpc_get_system_config["rpc_get_system_config"]
+    r_rpc_log_security_event["rpc_log_security_event"]
+    r_rpc_marcar_auditoria_revisada["rpc_marcar_auditoria_revisada"]
+    r_rpc_obtener_auditoria_evidence_hub["rpc_obtener_auditoria_evidence_hub"]
+    r_rpc_obtener_cuentas_por_pagar["rpc_obtener_cuentas_por_pagar"]
+    r_rpc_obtener_documentos_legales_vigentes["rpc_obtener_documentos_legales_vigentes"]
+    r_rpc_obtener_empleados["rpc_obtener_empleados"]
+    r_rpc_obtener_estado_cuenta_cliente["rpc_obtener_estado_cuenta_cliente"]
+    r_rpc_obtener_gastos_turno["rpc_obtener_gastos_turno"]
+    r_rpc_obtener_historial_caja_multicanal["rpc_obtener_historial_caja_multicanal"]
+    r_rpc_obtener_lotes_activos_tienda["rpc_obtener_lotes_activos_tienda"]
+    r_rpc_obtener_mis_movimientos_turno["rpc_obtener_mis_movimientos_turno"]
+    r_rpc_obtener_proveedores_con_cxp["rpc_obtener_proveedores_con_cxp"]
+    r_rpc_obtener_turnos_forzados_pendientes["rpc_obtener_turnos_forzados_pendientes"]
+    r_rpc_pay_supplier_invoice["rpc_pay_supplier_invoice"]
+    r_rpc_procesar_reembolso_item["rpc_procesar_reembolso_item"]
+    r_rpc_procesar_venta_v3["rpc_procesar_venta_v3"]
+    r_rpc_publicar_version_legal["rpc_publicar_version_legal"]
+    r_rpc_reconciliar_cierre_forzado["rpc_reconciliar_cierre_forzado"]
+    r_rpc_registrar_abono["rpc_registrar_abono"]
+    r_rpc_registrar_contra_movimiento["rpc_registrar_contra_movimiento"]
+    r_rpc_registrar_entrada["rpc_registrar_entrada"]
+    r_rpc_registrar_entrada_masiva["rpc_registrar_entrada_masiva"]
+    r_rpc_registrar_gasto_v2["rpc_registrar_gasto_v2"]
+    r_rpc_registrar_movimiento_inventario["rpc_registrar_movimiento_inventario"]
+    r_rpc_registrar_salida_logistica["rpc_registrar_salida_logistica"]
+    r_rpc_soft_delete_product["rpc_soft_delete_product"]
+    r_rpc_verificar_estado_legal_tienda["rpc_verificar_estado_legal_tienda"]
+    r_rpc_verificar_estado_sesion["rpc_verificar_estado_sesion"]
+    r_solicitar_pase_diario["solicitar_pase_diario"]
+    r_toggle_empleado_activo["toggle_empleado_activo"]
+  end
+  f_frontend_src_composables_useHistory_ts -->|"x1"| r_get_history_caja
+  f_frontend_src_composables_useHistory_ts -->|"x1"| r_get_history_compras
+  f_frontend_src_composables_useHistory_ts -->|"x1"| r_get_history_creditos
+  f_frontend_src_composables_useHistory_ts -->|"x1"| r_get_history_ventas
+  f_frontend_src_data_repositories_auditRepository_ts -->|"x1"| r_rpc_log_security_event
+  f_frontend_src_data_repositories_auditRepository_ts -->|"x1"| r_rpc_marcar_auditoria_revisada
+  f_frontend_src_data_repositories_auditRepository_ts -->|"x1"| r_rpc_obtener_auditoria_evidence_hub
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_check_daily_pass_status
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_check_my_pass_status
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_request_employee_access
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_rpc_gestionar_dispositivo
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_rpc_verificar_estado_sesion
+  f_frontend_src_data_repositories_authRepository_ts -->|"x1"| r_solicitar_pase_diario
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_abrir_caja
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_cerrar_caja
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_get_active_cash_session
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpcName
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_get_comprehensive_shift_report
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_log_security_event
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_obtener_gastos_turno
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_obtener_historial_caja_multicanal
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_obtener_mis_movimientos_turno
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_obtener_turnos_forzados_pendientes
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_reconciliar_cierre_forzado
+  f_frontend_src_data_repositories_cashRepository_ts -->|"x1"| r_rpc_registrar_gasto_v2
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_actualizar_cliente
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_actualizar_cupo_credito_global
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_admin_get_clients
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_crear_cliente_fiado
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_eliminar_cliente
+  f_frontend_src_data_repositories_clientRepository_ts -->|"x1"| r_rpc_obtener_estado_cuenta_cliente
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x1"| r_actualizar_pin_empleado
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x1"| r_crear_empleado
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x1"| r_rpc_actualizar_permisos_empleado
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x1"| r_rpc_obtener_empleados
+  f_frontend_src_data_repositories_employeeRepository_ts -->|"x1"| r_toggle_empleado_activo
+  f_frontend_src_data_repositories_expenseRepository_ts -->|"x1"| r_rpc_registrar_gasto_v2
+  f_frontend_src_data_repositories_legalRepository_ts -->|"x1"| r_rpc_aceptar_version_legal_tienda
+  f_frontend_src_data_repositories_legalRepository_ts -->|"x1"| r_rpc_obtener_documentos_legales_vigentes
+  f_frontend_src_data_repositories_legalRepository_ts -->|"x1"| r_rpc_publicar_version_legal
+  f_frontend_src_data_repositories_legalRepository_ts -->|"x1"| r_rpc_verificar_estado_legal_tienda
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_buscar_producto_pos
+  f_frontend_src_data_repositories_productRepository_ts -->|"x2"| r_get_inventory_kardex
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_actualizar_precio_lote
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_actualizar_producto_catalogo
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_aplicar_inventariado_fisico
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_obtener_lotes_activos_tienda
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_registrar_contra_movimiento
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_registrar_entrada
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_registrar_entrada_masiva
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_registrar_movimiento_inventario
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_registrar_salida_logistica
+  f_frontend_src_data_repositories_productRepository_ts -->|"x1"| r_rpc_soft_delete_product
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_get_sale_detail
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_rpc_anular_venta
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_rpc_buscar_ventas_para_reembolso
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_rpc_force_sale
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_rpc_procesar_reembolso_item
+  f_frontend_src_data_repositories_saleRepository_ts -->|"x1"| r_rpc_procesar_venta_v3
+  f_frontend_src_data_syncQueue_ts -->|"x1"| r_rpc_procesar_venta_v3
+  f_frontend_src_stores_batches_ts -->|"x1"| r_rpc_actualizar_precio_lote
+  f_frontend_src_stores_cashRegister_ts -->|"x1"| r_rpc_check_and_force_close_shifts
+  f_frontend_src_stores_clients_ts -->|"x1"| r_rpc_registrar_abono
+  f_frontend_src_stores_config_ts -->|"x1"| r_rpc_get_system_config
+  f_frontend_src_stores_financial_ts -->|"x1"| r_get_client_ledger_summary
+  f_frontend_src_stores_financial_ts -->|"x1"| r_get_inventory_health
+  f_frontend_src_stores_financial_ts -->|"x1"| r_get_stagnant_products
+  f_frontend_src_stores_financial_ts -->|"x1"| r_get_top_products_by_units
+  f_frontend_src_stores_financial_ts -->|"x1"| r_rpc_get_comprehensive_financial_report
+  f_frontend_src_stores_payables_ts -->|"x1"| r_rpc_crear_factura_proveedor
+  f_frontend_src_stores_payables_ts -->|"x1"| r_rpc_obtener_cuentas_por_pagar
+  f_frontend_src_stores_payables_ts -->|"x1"| r_rpc_pay_supplier_invoice
+  f_frontend_src_stores_reports_ts -->|"x1"| r_get_daily_summary
+  f_frontend_src_stores_reports_ts -->|"x1"| r_get_smart_supply_report
+  f_frontend_src_stores_suppliers_ts -->|"x1"| r_rpc_asignar_proveedor_masivo
+  f_frontend_src_stores_suppliers_ts -->|"x1"| r_rpc_obtener_proveedores_con_cxp
+  classDef missing fill:#fee2e2,stroke:#dc2626,stroke-width:2px;
+  classDef dyn fill:#fef3c7,stroke:#d97706,stroke-width:2px;
+  style R1 fill:#fee2e2,stroke:#dc2626,stroke-width:2px
+  style R2 fill:#fef3c7,stroke:#d97706,stroke-width:2px

@@ -1,0 +1,91 @@
+---
+title: "Ciclos por Componente Fuertemente Conectado (2 SCCs no triviales, 29 ciclos)"
+---
+flowchart LR
+  subgraph Leyenda["Leyenda"]
+    C1["Rojo = arista inversa F-003 (sin 7 inversas: -18 ciclos)"]
+    C2["Azul = saliente auth.ts en SCC-18 (sin 11: -28 ciclos)"]
+    C3["Punteado = type-only | Solido = static"]
+  end
+  subgraph SCC_1["SCC #1: 18 nodos, 28 ciclos"]
+    n_frontend_src_data_repositories_authRepository_ts["data/repositories/authRepository.ts"]
+    n_frontend_src_data_repositories_clientRepository_ts["data/repositories/clientRepository.ts"]
+    n_frontend_src_data_repositories_employeeRepository_ts["data/repositories/employeeRepository.ts"]
+    n_frontend_src_data_repositories_productRepository_ts["data/repositories/productRepository.ts"]
+    n_frontend_src_data_repositories_saleRepository_ts["data/repositories/saleRepository.ts"]
+    n_frontend_src_data_repositories_supabaseAdapter_ts["data/repositories/supabaseAdapter.ts"]
+    n_frontend_src_data_syncQueue_ts["data/syncQueue.ts"]
+    n_frontend_src_services_syncInterceptor_ts["services/syncInterceptor.ts"]
+    n_frontend_src_stores_auth_ts["stores/auth.ts [HUB]"]
+    n_frontend_src_stores_cart_ts["stores/cart.ts"]
+    n_frontend_src_stores_cashRegister_ts["stores/cashRegister.ts"]
+    n_frontend_src_stores_clients_ts["stores/clients.ts"]
+    n_frontend_src_stores_employees_ts["stores/employees.ts"]
+    n_frontend_src_stores_financial_ts["stores/financial.ts"]
+    n_frontend_src_stores_inventory_ts["stores/inventory.ts"]
+    n_frontend_src_stores_payables_ts["stores/payables.ts"]
+    n_frontend_src_stores_sales_ts["stores/sales.ts"]
+    n_frontend_src_stores_suppliers_ts["stores/suppliers.ts"]
+  end
+  n_frontend_src_data_repositories_authRepository_ts -.-> n_frontend_src_stores_auth_ts
+  n_frontend_src_data_repositories_clientRepository_ts --> n_frontend_src_data_repositories_supabaseAdapter_ts
+  n_frontend_src_data_repositories_employeeRepository_ts --> n_frontend_src_data_repositories_supabaseAdapter_ts
+  n_frontend_src_data_repositories_productRepository_ts --> n_frontend_src_data_repositories_supabaseAdapter_ts
+  n_frontend_src_data_repositories_productRepository_ts --> n_frontend_src_data_syncQueue_ts
+  n_frontend_src_data_repositories_saleRepository_ts --> n_frontend_src_data_repositories_supabaseAdapter_ts
+  n_frontend_src_data_repositories_saleRepository_ts --> n_frontend_src_data_syncQueue_ts
+  n_frontend_src_data_repositories_saleRepository_ts --> n_frontend_src_stores_inventory_ts
+  n_frontend_src_data_repositories_saleRepository_ts --> n_frontend_src_stores_clients_ts
+  n_frontend_src_data_repositories_supabaseAdapter_ts --> n_frontend_src_services_syncInterceptor_ts
+  n_frontend_src_data_syncQueue_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_services_syncInterceptor_ts --> n_frontend_src_data_syncQueue_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_data_repositories_authRepository_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_inventory_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_sales_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_clients_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_cashRegister_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_suppliers_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_employees_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_financial_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_payables_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_stores_cart_ts
+  n_frontend_src_stores_auth_ts --> n_frontend_src_data_syncQueue_ts
+  n_frontend_src_stores_cart_ts --> n_frontend_src_stores_inventory_ts
+  n_frontend_src_stores_cart_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_cashRegister_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_clients_ts --> n_frontend_src_data_repositories_clientRepository_ts
+  n_frontend_src_stores_employees_ts --> n_frontend_src_data_repositories_employeeRepository_ts
+  n_frontend_src_stores_financial_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_inventory_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_inventory_ts --> n_frontend_src_data_repositories_productRepository_ts
+  n_frontend_src_stores_payables_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_stores_cashRegister_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_stores_auth_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_stores_inventory_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_stores_clients_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_data_repositories_saleRepository_ts
+  n_frontend_src_stores_sales_ts --> n_frontend_src_data_syncQueue_ts
+  n_frontend_src_stores_suppliers_ts --> n_frontend_src_stores_auth_ts
+  subgraph SCC_2["SCC #2: 2 nodos, 1 ciclos"]
+    n_frontend_src_composables_useHistory_ts["composables/useHistory.ts"]
+    n_frontend_src_utils_historyShortcutParser_ts["utils/historyShortcutParser.ts"]
+  end
+  n_frontend_src_composables_useHistory_ts --> n_frontend_src_utils_historyShortcutParser_ts
+  n_frontend_src_utils_historyShortcutParser_ts -.-> n_frontend_src_composables_useHistory_ts
+  style C1 stroke:#dc2626,stroke-width:2px
+  style C2 stroke:#2563eb,stroke-width:2px
+  linkStyle 0 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 7 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 8 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 10 stroke:#dc2626,stroke-width:2.5px;
+  linkStyle 12 stroke:#2563eb,stroke-width:2px;
+  linkStyle 13 stroke:#2563eb,stroke-width:2px;
+  linkStyle 14 stroke:#2563eb,stroke-width:2px;
+  linkStyle 15 stroke:#2563eb,stroke-width:2px;
+  linkStyle 16 stroke:#2563eb,stroke-width:2px;
+  linkStyle 17 stroke:#2563eb,stroke-width:2px;
+  linkStyle 18 stroke:#2563eb,stroke-width:2px;
+  linkStyle 19 stroke:#2563eb,stroke-width:2px;
+  linkStyle 20 stroke:#2563eb,stroke-width:2px;
+  linkStyle 21 stroke:#2563eb,stroke-width:2px;
+  linkStyle 22 stroke:#2563eb,stroke-width:2px;
