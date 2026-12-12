@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T15:31:55.310Z",
+  "generated_at": "2026-12-12T11:02:45-05:00",
   "basis": "aristas internas kind=static|type-only (dynamic excluidas; mismo criterio que edges.json summary.cycles_basis)",
   "method": "Componentes Fuertemente Conectados (Tarjan SCC) sobre aristas dirigidas + enumeración DFS de ciclos elementales dirigidos dentro de cada SCC no trivial",
   "limits": {

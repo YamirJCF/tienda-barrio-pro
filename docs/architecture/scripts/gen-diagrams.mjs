@@ -6,9 +6,10 @@
 //   client  (F-005, azul):   capas no-repositorio (incluidas vistas/router/stores via lib/supabase) -> data_client | library.
 // Salida ASCII-only; type-only en arista punteada aparte; leyenda interna en cada diagrama.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const edges = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/edges.json'), 'utf8'));
 const nodes = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/nodes.json'), 'utf8'));
 const persist = JSON.parse(readFileSync(join(ROOT, 'docs/architecture/persistence-matrix.json'), 'utf8'));

@@ -17,11 +17,21 @@
 
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const OUT = path.resolve(ROOT, 'docs', 'architecture');
 const SRC = path.resolve(ROOT, 'frontend', 'src');
 const MIGRATIONS = path.resolve(ROOT, 'supabase', 'migrations');
@@ -356,9 +366,9 @@ for (const r of references) {
 // ─── 7. Escritura ───
 
 const output = {
-  generated_at: new Date().toISOString(),
+  generated_at: GENERATED_AT,
   method: {
-    scanner: 'scripts/extract-persistence.mjs',
+    scanner: 'docs/architecture/scripts/extract-persistence.mjs',
     patterns: {
       table_literal: RE_FROM_LITERAL.source,
       table_identifier: RE_FROM_IDENT.source,

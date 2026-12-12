@@ -16,7 +16,16 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const OUT = path.resolve(ROOT, 'docs', 'architecture');
 
 function sha256(relPath) {
@@ -47,17 +56,17 @@ const artifactPaths = [
 ].sort();
 
 const scriptPaths = [
-  'scripts/extract-nodes.mjs',
-  'scripts/extract-edges.mjs',
-  'scripts/extract-edges-secondary.mjs',
-  'scripts/extract-persistence.mjs',
-  'scripts/measure-coverage.mjs',
-  'scripts/verify-edge-sample.mjs',
-  'scripts/gen-diagrams.mjs',
-  'scripts/build-write-path-matrix.mjs',
-  'scripts/cycles-by-component.mjs',
-  'scripts/verify-architecture-map.mjs',
-  'scripts/build-manifest.mjs',
+  'docs/architecture/scripts/extract-nodes.mjs',
+  'docs/architecture/scripts/extract-edges.mjs',
+  'docs/architecture/scripts/extract-edges-secondary.mjs',
+  'docs/architecture/scripts/extract-persistence.mjs',
+  'docs/architecture/scripts/measure-coverage.mjs',
+  'docs/architecture/scripts/verify-edge-sample.mjs',
+  'docs/architecture/scripts/gen-diagrams.mjs',
+  'docs/architecture/scripts/build-write-path-matrix.mjs',
+  'docs/architecture/scripts/cycles-by-component.mjs',
+  'docs/architecture/scripts/verify-architecture-map.mjs',
+  'docs/architecture/scripts/build-manifest.mjs',
 ].filter((p) => fs.existsSync(path.resolve(ROOT, p)));
 
 // Archivos de referencia citados en findings.md (checksum para trazabilidad)
@@ -104,7 +113,7 @@ try {
 } catch {}
 
 const manifest = {
-  generated_at: new Date().toISOString(),
+  generated_at: GENERATED_AT,
   base_commit: baseCommit,
   origin_master_sha: originMasterSha,
   branch,
@@ -153,19 +162,19 @@ const manifest = {
   artifacts,
   referenced_files: referenced,
   commands_executed: [
-    'node scripts/extract-nodes.mjs',
-    'node scripts/extract-edges.mjs',
-    'node scripts/extract-edges-secondary.mjs',
-    'node scripts/extract-persistence.mjs',
-    'node scripts/measure-coverage.mjs',
-    'node scripts/verify-edge-sample.mjs',
-    'node scripts/gen-diagrams.mjs',
+    'node docs/architecture/scripts/extract-nodes.mjs',
+    'node docs/architecture/scripts/extract-edges.mjs',
+    'node docs/architecture/scripts/extract-edges-secondary.mjs',
+    'node docs/architecture/scripts/extract-persistence.mjs',
+    'node docs/architecture/scripts/measure-coverage.mjs',
+    'node docs/architecture/scripts/verify-edge-sample.mjs',
+    'node docs/architecture/scripts/gen-diagrams.mjs',
     'mmdc -i docs/architecture/diagrams/<nombre>.mmd -o <nombre>.svg -b transparent',
-    'node scripts/build-write-path-matrix.mjs --generate',
-    'node scripts/build-write-path-matrix.mjs --verify',
-    'node scripts/cycles-by-component.mjs',
-    'node scripts/build-manifest.mjs',
-    'node scripts/verify-architecture-map.mjs',
+    'node docs/architecture/scripts/build-write-path-matrix.mjs --generate',
+    'node docs/architecture/scripts/build-write-path-matrix.mjs --verify',
+    'node docs/architecture/scripts/cycles-by-component.mjs',
+    'node docs/architecture/scripts/build-manifest.mjs',
+    'node docs/architecture/scripts/verify-architecture-map.mjs',
   ],
 };
 
@@ -188,8 +197,8 @@ function runTwice(cmd) {
 }
 
 manifest.verification_runs = {
-  verify_architecture_map: runTwice('node scripts/verify-architecture-map.mjs'),
-  write_path_matrix_verify: runTwice('node scripts/build-write-path-matrix.mjs --verify'),
+  verify_architecture_map: runTwice('node docs/architecture/scripts/verify-architecture-map.mjs'),
+  write_path_matrix_verify: runTwice('node docs/architecture/scripts/build-write-path-matrix.mjs --verify'),
 };
 
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

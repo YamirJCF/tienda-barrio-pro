@@ -13,11 +13,21 @@
 
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const OUT = path.resolve(ROOT, 'docs', 'architecture');
 
 const edgesDoc = JSON.parse(fs.readFileSync(path.join(OUT, 'edges.json'), 'utf8'));
@@ -146,9 +156,9 @@ for (const edge of sampleEdges) {
 }
 
 const output = {
-  generated_at: new Date().toISOString(),
+  generated_at: GENERATED_AT,
   method: {
-    script: 'scripts/verify-edge-sample.mjs',
+    script: 'docs/architecture/scripts/verify-edge-sample.mjs',
     sampling: 'determinista: stride uniforme; 20 aristas internas + 10 externas',
     checks: 'evidence_line_exists · target_in_evidence_line · internal_target_in_nodes · imported_symbol_in_line (static/type-only) · dynamic_import_in_line (kind=dynamic)',
     total_edges: edgesDoc.total_edges,

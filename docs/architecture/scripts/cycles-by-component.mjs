@@ -21,10 +21,20 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const OUT = path.resolve(ROOT, 'docs', 'architecture', 'cycles-by-component.json');
 
 const MAX_PATH_LENGTH = 12;
@@ -199,7 +209,7 @@ const remainingAfterF003 = allCycles.filter((c) => !dropF003.includes(c));
 const remainingAfterBoth = allCycles.filter((c) => !dropBoth.includes(c));
 
 const result = {
-  generated_at: new Date().toISOString(),
+  generated_at: GENERATED_AT,
   basis: 'aristas internas kind=static|type-only (dynamic excluidas; mismo criterio que edges.json summary.cycles_basis)',
   method: 'Componentes Fuertemente Conectados (Tarjan SCC) sobre aristas dirigidas + enumeración DFS de ciclos elementales dirigidos dentro de cada SCC no trivial',
   limits: {

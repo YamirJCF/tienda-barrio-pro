@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T19:28:17.445Z",
+  "generated_at": "2026-12-12T11:02:45-05:00",
   "total_nodes": 306,
   "layers": {
     "root_component": 1,
@@ -32,7 +32,11 @@
       "layer": "root_component",
       "layer_label": "Root Component",
       "path": "frontend/src/App.vue",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'app'",
       "type": "vue_sfc",
+      "loc": 256,
+      "sloc": 197,
       "size_bytes": 9778,
       "exports": [
         {
@@ -46,7 +50,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/BottomNav.vue",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'bottomnav'",
       "type": "vue_sfc",
+      "loc": 125,
+      "sloc": 113,
       "size_bytes": 4788,
       "exports": [
         {
@@ -60,7 +68,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/cash/OwnShiftMovementsTab.vue",
+      "domain": "caja",
+      "domain_reason": "components/cash",
       "type": "vue_sfc",
+      "loc": 196,
+      "sloc": 176,
       "size_bytes": 7840,
       "exports": [
         {
@@ -74,7 +86,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/cash/ShiftExpensesTab.vue",
+      "domain": "caja",
+      "domain_reason": "components/cash",
       "type": "vue_sfc",
+      "loc": 447,
+      "sloc": 405,
       "size_bytes": 16431,
       "exports": [
         {
@@ -88,7 +104,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ClientFormModal.vue",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientformmodal'",
       "type": "vue_sfc",
+      "loc": 367,
+      "sloc": 328,
       "size_bytes": 14052,
       "exports": [
         {
@@ -102,7 +122,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/common/ConflictResolver.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 327,
+      "sloc": 292,
       "size_bytes": 11461,
       "exports": [
         {
@@ -116,7 +140,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/common/GlobalNetworkHandler.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 94,
+      "sloc": 70,
       "size_bytes": 3841,
       "exports": [
         {
@@ -131,7 +159,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/common/OfflineBanner.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 64,
+      "sloc": 58,
       "size_bytes": 2506,
       "exports": [
         {
@@ -145,7 +177,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/common/SyncIndicator.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 104,
+      "sloc": 88,
       "size_bytes": 3846,
       "exports": [
         {
@@ -159,7 +195,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/CriticalAlertModal.vue",
+      "domain": "infraestructura",
+      "domain_reason": "alerta global montada en App.vue (shell; transversal)",
       "type": "vue_sfc",
+      "loc": 162,
+      "sloc": 140,
       "size_bytes": 4647,
       "exports": [
         {
@@ -174,7 +214,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/EmployeeFormModal.vue",
+      "domain": "empleados",
+      "domain_reason": "basename 'employeeformmodal'",
       "type": "vue_sfc",
+      "loc": 312,
+      "sloc": 262,
       "size_bytes": 9961,
       "exports": [
         {
@@ -188,7 +232,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ForcedCloseAuditModal.vue",
+      "domain": "caja",
+      "domain_reason": "basename 'forcedcloseauditmodal'",
       "type": "vue_sfc",
+      "loc": 260,
+      "sloc": 220,
       "size_bytes": 10941,
       "exports": [
         {
@@ -203,7 +251,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ForceSaleModal.vue",
+      "domain": "pos",
+      "domain_reason": "basename 'forcesalemodal'",
       "type": "vue_sfc",
+      "loc": 319,
+      "sloc": 275,
       "size_bytes": 6616,
       "exports": [
         {
@@ -217,7 +269,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/GlobalAccessRequestModal.vue",
+      "domain": "auth",
+      "domain_reason": "solicitud de acceso global (store devices/auth)",
       "type": "vue_sfc",
+      "loc": 210,
+      "sloc": 164,
       "size_bytes": 8439,
       "exports": [
         {
@@ -232,7 +288,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/history/HistoryItemCard.vue",
+      "domain": "reportes",
+      "domain_reason": "components/history (historial de ventas/turnos)",
       "type": "vue_sfc",
+      "loc": 96,
+      "sloc": 87,
       "size_bytes": 3047,
       "exports": [
         {
@@ -246,7 +306,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/history/SaleDetailModal.vue",
+      "domain": "reportes",
+      "domain_reason": "components/history (historial de ventas/turnos)",
       "type": "vue_sfc",
+      "loc": 370,
+      "sloc": 341,
       "size_bytes": 15453,
       "exports": [
         {
@@ -261,7 +325,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/history/ShiftForensicDetailModal.vue",
+      "domain": "reportes",
+      "domain_reason": "components/history (historial de ventas/turnos)",
       "type": "vue_sfc",
+      "loc": 323,
+      "sloc": 299,
       "size_bytes": 15645,
       "exports": [
         {
@@ -275,7 +343,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/inventory/BatchShelfSelector.vue",
+      "domain": "inventario",
+      "domain_reason": "components/inventory",
       "type": "vue_sfc",
+      "loc": 136,
+      "sloc": 121,
       "size_bytes": 5167,
       "exports": [
         {
@@ -289,7 +361,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/inventory/InventorySearchBar.vue",
+      "domain": "inventario",
+      "domain_reason": "components/inventory",
       "type": "vue_sfc",
+      "loc": 102,
+      "sloc": 88,
       "size_bytes": 3250,
       "exports": [
         {
@@ -303,7 +379,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/inventory/ProductBatchesTab.vue",
+      "domain": "inventario",
+      "domain_reason": "components/inventory",
       "type": "vue_sfc",
+      "loc": 666,
+      "sloc": 604,
       "size_bytes": 27480,
       "exports": [
         {
@@ -317,7 +397,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/inventory/ProductKardexTab.vue",
+      "domain": "inventario",
+      "domain_reason": "components/inventory",
       "type": "vue_sfc",
+      "loc": 423,
+      "sloc": 388,
       "size_bytes": 16857,
       "exports": [
         {
@@ -331,7 +415,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/legal/LegalComplianceGate.vue",
+      "domain": "legal",
+      "domain_reason": "components/legal",
       "type": "vue_sfc",
+      "loc": 335,
+      "sloc": 308,
       "size_bytes": 14184,
       "exports": [
         {
@@ -345,7 +433,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/NotificationSecurityWidget.vue",
+      "domain": "notificaciones",
+      "domain_reason": "basename 'notificationsecuritywidget'",
       "type": "vue_sfc",
+      "loc": 180,
+      "sloc": 157,
       "size_bytes": 7074,
       "exports": [
         {
@@ -359,7 +451,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/PinChallengeModal.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'pinchallengemodal'",
       "type": "vue_sfc",
+      "loc": 283,
+      "sloc": 230,
       "size_bytes": 6581,
       "exports": [
         {
@@ -374,7 +470,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/PinKeypad.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'pinkeypad'",
       "type": "vue_sfc",
+      "loc": 276,
+      "sloc": 236,
       "size_bytes": 5332,
       "exports": [
         {
@@ -389,7 +489,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/PinUnlockModal.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'pinunlockmodal'",
       "type": "vue_sfc",
+      "loc": 210,
+      "sloc": 179,
       "size_bytes": 4721,
       "exports": [
         {
@@ -403,7 +507,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/pos/POSNumpad.vue",
+      "domain": "pos",
+      "domain_reason": "components/pos",
       "type": "vue_sfc",
+      "loc": 109,
+      "sloc": 99,
       "size_bytes": 4175,
       "exports": [
         {
@@ -417,7 +525,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ProductFormModal.vue",
+      "domain": "inventario",
+      "domain_reason": "basename 'productformmodal'",
       "type": "vue_sfc",
+      "loc": 720,
+      "sloc": 662,
       "size_bytes": 25686,
       "exports": [
         {
@@ -431,7 +543,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ProductSearchModal.vue",
+      "domain": "inventario",
+      "domain_reason": "basename 'productsearchmodal'",
       "type": "vue_sfc",
+      "loc": 362,
+      "sloc": 322,
       "size_bytes": 11780,
       "exports": [
         {
@@ -445,7 +561,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/reports/AuditHistoryTab.vue",
+      "domain": "reportes",
+      "domain_reason": "components/reports (widgets del hub de reportes)",
       "type": "vue_sfc",
+      "loc": 595,
+      "sloc": 530,
       "size_bytes": 21143,
       "exports": [
         {
@@ -459,7 +579,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/reports/ClientLedgerWidget.vue",
+      "domain": "reportes",
+      "domain_reason": "components/reports (widgets del hub de reportes)",
       "type": "vue_sfc",
+      "loc": 115,
+      "sloc": 103,
       "size_bytes": 5802,
       "exports": [
         {
@@ -473,7 +597,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/reports/FinancialDashboardTab.vue",
+      "domain": "reportes",
+      "domain_reason": "components/reports (widgets del hub de reportes)",
       "type": "vue_sfc",
+      "loc": 447,
+      "sloc": 407,
       "size_bytes": 22992,
       "exports": [
         {
@@ -487,7 +615,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/reports/InventoryHealthWidget.vue",
+      "domain": "reportes",
+      "domain_reason": "components/reports (widgets del hub de reportes)",
       "type": "vue_sfc",
+      "loc": 159,
+      "sloc": 142,
       "size_bytes": 8240,
       "exports": [
         {
@@ -501,7 +633,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/sales/CheckoutModal.vue",
+      "domain": "pos",
+      "domain_reason": "components/sales (checkout/reembolso de venta)",
       "type": "vue_sfc",
+      "loc": 886,
+      "sloc": 768,
       "size_bytes": 44147,
       "exports": [
         {
@@ -516,7 +652,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/sales/PersonalWithdrawalModal.vue",
+      "domain": "pos",
+      "domain_reason": "components/sales (checkout/reembolso de venta)",
       "type": "vue_sfc",
+      "loc": 207,
+      "sloc": 184,
       "size_bytes": 7855,
       "exports": [
         {
@@ -530,7 +670,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/sales/RefundModal.vue",
+      "domain": "pos",
+      "domain_reason": "components/sales (checkout/reembolso de venta)",
       "type": "vue_sfc",
+      "loc": 482,
+      "sloc": 438,
       "size_bytes": 19587,
       "exports": [
         {
@@ -544,7 +688,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/security/ChangePasswordModal.vue",
+      "domain": "auth",
+      "domain_reason": "components/security (cambio de contraseña)",
       "type": "vue_sfc",
+      "loc": 224,
+      "sloc": 195,
       "size_bytes": 7190,
       "exports": [
         {
@@ -559,7 +707,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/suppliers/PayInvoiceModal.vue",
+      "domain": "proveedores",
+      "domain_reason": "components/suppliers",
       "type": "vue_sfc",
+      "loc": 371,
+      "sloc": 340,
       "size_bytes": 15234,
       "exports": [
         {
@@ -573,7 +725,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/suppliers/SupplierDirectoryTab.vue",
+      "domain": "proveedores",
+      "domain_reason": "components/suppliers",
       "type": "vue_sfc",
+      "loc": 451,
+      "sloc": 403,
       "size_bytes": 16141,
       "exports": [
         {
@@ -587,7 +743,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/suppliers/SupplierPayablesTab.vue",
+      "domain": "proveedores",
+      "domain_reason": "components/suppliers",
       "type": "vue_sfc",
+      "loc": 522,
+      "sloc": 472,
       "size_bytes": 21393,
       "exports": [
         {
@@ -601,7 +761,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/ToastNotification.vue",
+      "domain": "notificaciones",
+      "domain_reason": "basename 'toastnotification'",
       "type": "vue_sfc",
+      "loc": 131,
+      "sloc": 114,
       "size_bytes": 3200,
       "exports": [
         {
@@ -616,7 +780,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseButton.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 66,
+      "sloc": 57,
       "size_bytes": 2891,
       "exports": [
         {
@@ -630,7 +798,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseDropdown.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 179,
+      "sloc": 158,
       "size_bytes": 6682,
       "exports": [
         {
@@ -644,7 +816,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseEmptyState.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 97,
+      "sloc": 68,
       "size_bytes": 2686,
       "exports": [
         {
@@ -659,7 +835,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseInput.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 105,
+      "sloc": 88,
       "size_bytes": 3892,
       "exports": [
         {
@@ -673,7 +853,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseListSkeleton.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 94,
+      "sloc": 79,
       "size_bytes": 3294,
       "exports": [
         {
@@ -688,7 +872,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/BaseModal.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 135,
+      "sloc": 116,
       "size_bytes": 3816,
       "exports": [
         {
@@ -703,7 +891,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/FormInputCurrency.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 93,
+      "sloc": 80,
       "size_bytes": 2591,
       "exports": [
         {
@@ -717,7 +909,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/NoPermissionOverlay.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 52,
+      "sloc": 41,
       "size_bytes": 1430,
       "exports": [
         {
@@ -732,7 +928,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/Skeleton.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 38,
+      "sloc": 33,
       "size_bytes": 790,
       "exports": [
         {
@@ -746,7 +946,11 @@
       "layer": "shared_component",
       "layer_label": "Shared Component",
       "path": "frontend/src/components/ui/StatCard.vue",
+      "domain": "infraestructura",
+      "domain_reason": "components/ui|common genéricos",
       "type": "vue_sfc",
+      "loc": 103,
+      "sloc": 90,
       "size_bytes": 2833,
       "exports": [
         {
@@ -761,7 +965,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/UserProfileSidebar.vue",
+      "domain": "auth",
+      "domain_reason": "perfil de sesión (stores auth/preferences)",
       "type": "vue_sfc",
+      "loc": 555,
+      "sloc": 495,
       "size_bytes": 26507,
       "exports": [
         {
@@ -775,7 +983,11 @@
       "layer": "domain_component",
       "layer_label": "Domain Component",
       "path": "frontend/src/components/WeightCalculatorModal.vue",
+      "domain": "pos",
+      "domain_reason": "basename 'weightcalculatormodal'",
       "type": "vue_sfc",
+      "loc": 342,
+      "sloc": 284,
       "size_bytes": 11643,
       "exports": [
         {
@@ -789,7 +1001,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useAsyncAction.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'useasyncaction'",
       "type": "typescript",
+      "loc": 99,
+      "sloc": 70,
       "size_bytes": 2996,
       "exports": [
         {
@@ -804,7 +1020,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useCriticalAlerts.ts",
+      "domain": "infraestructura",
+      "domain_reason": "alertas globales montadas en App.vue (shell; transversal)",
       "type": "typescript",
+      "loc": 147,
+      "sloc": 100,
       "size_bytes": 3750,
       "exports": [
         {
@@ -827,7 +1047,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useCurrencyFormat.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'usecurrencyformat'",
       "type": "typescript",
+      "loc": 65,
+      "sloc": 33,
       "size_bytes": 2279,
       "exports": [
         {
@@ -842,7 +1066,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useDataIntegrity.ts",
+      "domain": "auditoria",
+      "domain_reason": "basename 'usedataintegrity'",
       "type": "typescript",
+      "loc": 254,
+      "sloc": 177,
       "size_bytes": 7977,
       "exports": [
         {
@@ -873,7 +1101,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useDataSource.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'usedatasource'",
       "type": "typescript",
+      "loc": 186,
+      "sloc": 111,
       "size_bytes": 5875,
       "exports": [
         {
@@ -892,7 +1124,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useDeviceFingerprint.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'usedevicefingerprint'",
       "type": "typescript",
+      "loc": 92,
+      "sloc": 56,
       "size_bytes": 2750,
       "exports": [
         {
@@ -911,7 +1147,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useHeartbeat.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'useheartbeat'",
       "type": "typescript",
+      "loc": 126,
+      "sloc": 102,
       "size_bytes": 3787,
       "exports": [
         {
@@ -925,7 +1165,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useHistory.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'usehistory'",
       "type": "typescript",
+      "loc": 748,
+      "sloc": 618,
       "size_bytes": 31631,
       "exports": [
         {
@@ -956,7 +1200,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useInventoryFilter.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'useinventoryfilter'",
       "type": "typescript",
+      "loc": 293,
+      "sloc": 238,
       "size_bytes": 9145,
       "exports": [
         {
@@ -982,7 +1230,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useNetworkStatus.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'usenetworkstatus'",
       "type": "typescript",
+      "loc": 46,
+      "sloc": 30,
       "size_bytes": 1402,
       "exports": [
         {
@@ -997,7 +1249,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useNotifications.ts",
+      "domain": "notificaciones",
+      "domain_reason": "basename 'usenotifications'",
       "type": "typescript",
+      "loc": 91,
+      "sloc": 67,
       "size_bytes": 2140,
       "exports": [
         {
@@ -1020,7 +1276,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useNumpad.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'usenumpad'",
       "type": "typescript",
+      "loc": 34,
+      "sloc": 23,
       "size_bytes": 947,
       "exports": [
         {
@@ -1035,7 +1295,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/usePOS.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'usepos'",
       "type": "typescript",
+      "loc": 166,
+      "sloc": 131,
       "size_bytes": 5654,
       "exports": [
         {
@@ -1049,7 +1313,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useQuantityFormat.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'usequantityformat'",
       "type": "typescript",
+      "loc": 71,
+      "sloc": 40,
       "size_bytes": 2144,
       "exports": [
         {
@@ -1064,7 +1332,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useRateLimiter.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'useratelimiter'",
       "type": "typescript",
+      "loc": 188,
+      "sloc": 115,
       "size_bytes": 5047,
       "exports": [
         {
@@ -1083,7 +1355,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useRelativeTime.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'userelativetime'",
       "type": "typescript",
+      "loc": 79,
+      "sloc": 51,
       "size_bytes": 1807,
       "exports": [
         {
@@ -1102,7 +1378,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useSaleProcessor.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'usesaleprocessor'",
       "type": "typescript",
+      "loc": 322,
+      "sloc": 226,
       "size_bytes": 12737,
       "exports": [
         {
@@ -1121,7 +1401,11 @@
       "layer": "composable",
       "layer_label": "Composable",
       "path": "frontend/src/composables/useSessionGuard.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'usesessionguard'",
       "type": "typescript",
+      "loc": 259,
+      "sloc": 198,
       "size_bytes": 8977,
       "exports": [
         {
@@ -1144,7 +1428,11 @@
       "layer": "data_interface",
       "layer_label": "Data Interface",
       "path": "frontend/src/data/interfaces/DataSource.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'datasource'",
       "type": "typescript",
+      "loc": 65,
+      "sloc": 16,
       "size_bytes": 2178,
       "exports": [
         {
@@ -1163,7 +1451,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/auditRepository.ts",
+      "domain": "auditoria",
+      "domain_reason": "basename 'auditrepository'",
       "type": "typescript",
+      "loc": 280,
+      "sloc": 242,
       "size_bytes": 11239,
       "exports": [
         {
@@ -1206,7 +1498,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/authRepository.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'authrepository'",
       "type": "typescript",
+      "loc": 714,
+      "sloc": 559,
       "size_bytes": 26279,
       "exports": [
         {
@@ -1241,7 +1537,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/cashRepository.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'cashrepository'",
       "type": "typescript",
+      "loc": 707,
+      "sloc": 606,
       "size_bytes": 27949,
       "exports": [
         {
@@ -1308,7 +1608,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/clientRepository.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientrepository'",
       "type": "typescript",
+      "loc": 657,
+      "sloc": 578,
       "size_bytes": 25186,
       "exports": [
         {
@@ -1363,7 +1667,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/employeeRepository.ts",
+      "domain": "empleados",
+      "domain_reason": "basename 'employeerepository'",
       "type": "typescript",
+      "loc": 282,
+      "sloc": 203,
       "size_bytes": 11118,
       "exports": [
         {
@@ -1390,7 +1698,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/expenseRepository.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'expenserepository'",
       "type": "typescript",
+      "loc": 234,
+      "sloc": 185,
       "size_bytes": 9624,
       "exports": [
         {
@@ -1417,7 +1729,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/legalRepository.ts",
+      "domain": "legal",
+      "domain_reason": "basename 'legalrepository'",
       "type": "typescript",
+      "loc": 274,
+      "sloc": 241,
       "size_bytes": 9940,
       "exports": [
         {
@@ -1471,7 +1787,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/localStorageAdapter.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'localstorageadapter'",
       "type": "typescript",
+      "loc": 73,
+      "sloc": 51,
       "size_bytes": 2137,
       "exports": [
         {
@@ -1490,7 +1810,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/productRepository.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'productrepository'",
       "type": "typescript",
+      "loc": 1156,
+      "sloc": 885,
       "size_bytes": 46467,
       "exports": [
         {
@@ -1573,7 +1897,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/saleRepository.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'salerepository'",
       "type": "typescript",
+      "loc": 770,
+      "sloc": 622,
       "size_bytes": 33254,
       "exports": [
         {
@@ -1620,7 +1948,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/supabaseAdapter.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'supabaseadapter'",
       "type": "typescript",
+      "loc": 410,
+      "sloc": 266,
       "size_bytes": 15989,
       "exports": [
         {
@@ -1647,7 +1979,11 @@
       "layer": "repository",
       "layer_label": "Repository",
       "path": "frontend/src/data/repositories/types.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'types'",
       "type": "typescript",
+      "loc": 23,
+      "sloc": 14,
       "size_bytes": 547,
       "exports": [
         {
@@ -1666,7 +2002,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/cartSerializer.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'cartserializer'",
       "type": "typescript",
+      "loc": 62,
+      "sloc": 54,
       "size_bytes": 1599,
       "exports": [
         {
@@ -1692,7 +2032,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/clientsSerializer.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientsserializer'",
       "type": "typescript",
+      "loc": 117,
+      "sloc": 97,
       "size_bytes": 3800,
       "exports": [
         {
@@ -1726,7 +2070,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/decimalSerializer.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'decimalserializer'",
       "type": "typescript",
+      "loc": 20,
+      "sloc": 5,
       "size_bytes": 697,
       "exports": [
         {
@@ -1749,7 +2097,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/index.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'index'",
       "type": "typescript",
+      "loc": 6,
+      "sloc": 5,
       "size_bytes": 264
     },
     {
@@ -1757,7 +2109,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/inventorySerializer.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventoryserializer'",
       "type": "typescript",
+      "loc": 88,
+      "sloc": 80,
       "size_bytes": 2355,
       "exports": [
         {
@@ -1783,7 +2139,11 @@
       "layer": "serializer",
       "layer_label": "Serializer",
       "path": "frontend/src/data/serializers/salesSerializer.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'salesserializer'",
       "type": "typescript",
+      "loc": 130,
+      "sloc": 101,
       "size_bytes": 4517,
       "exports": [
         {
@@ -1817,7 +2177,11 @@
       "layer": "data_source",
       "layer_label": "Data Source",
       "path": "frontend/src/data/sources/IndexedDBDataSource.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'indexeddbdatasource'",
       "type": "typescript",
+      "loc": 258,
+      "sloc": 162,
       "size_bytes": 9238,
       "exports": [
         {
@@ -1840,7 +2204,11 @@
       "layer": "data_client",
       "layer_label": "Data Client",
       "path": "frontend/src/data/supabaseClient.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'supabaseclient'",
       "type": "typescript",
+      "loc": 136,
+      "sloc": 72,
       "size_bytes": 3869,
       "exports": [
         {
@@ -1887,7 +2255,11 @@
       "layer": "sync_queue",
       "layer_label": "Sync Queue",
       "path": "frontend/src/data/syncQueue.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'syncqueue'",
       "type": "typescript",
+      "loc": 814,
+      "sloc": 628,
       "size_bytes": 31377,
       "exports": [
         {
@@ -1930,7 +2302,11 @@
       "layer": "global_styles",
       "layer_label": "Global Styles",
       "path": "frontend/src/index.css",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'index'",
       "type": "other",
+      "loc": 216,
+      "sloc": 136,
       "size_bytes": 4538,
       "description": "Mostrador Cálido - Official Semantic Palette"
     },
@@ -1939,7 +2315,11 @@
       "layer": "initialization",
       "layer_label": "Initialization",
       "path": "frontend/src/init.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'init'",
       "type": "typescript",
+      "loc": 22,
+      "sloc": 16,
       "size_bytes": 865
     },
     {
@@ -1947,7 +2327,11 @@
       "layer": "library",
       "layer_label": "Library",
       "path": "frontend/src/lib/supabase.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'supabase'",
       "type": "typescript",
+      "loc": 20,
+      "sloc": 10,
       "size_bytes": 831,
       "exports": [
         {
@@ -1962,7 +2346,11 @@
       "layer": "entry_point",
       "layer_label": "Entry Point",
       "path": "frontend/src/main.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'main'",
       "type": "typescript",
+      "loc": 73,
+      "sloc": 54,
       "size_bytes": 2758
     },
     {
@@ -1970,7 +2358,11 @@
       "layer": "router",
       "layer_label": "Router",
       "path": "frontend/src/router/index.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'index'",
       "type": "typescript",
+      "loc": 388,
+      "sloc": 312,
       "size_bytes": 14497,
       "exports": [
         {
@@ -1984,7 +2376,11 @@
       "layer": "service",
       "layer_label": "Service",
       "path": "frontend/src/services/schemaValidator.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'schemavalidator'",
       "type": "typescript",
+      "loc": 367,
+      "sloc": 245,
       "size_bytes": 12409,
       "exports": [
         {
@@ -2023,7 +2419,11 @@
       "layer": "service",
       "layer_label": "Service",
       "path": "frontend/src/services/syncInterceptor.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'syncinterceptor'",
       "type": "typescript",
+      "loc": 415,
+      "sloc": 266,
       "size_bytes": 12819,
       "exports": [
         {
@@ -2058,7 +2458,11 @@
       "layer": "service",
       "layer_label": "Service",
       "path": "frontend/src/services/systemCacheManager.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'systemcachemanager'",
       "type": "typescript",
+      "loc": 512,
+      "sloc": 369,
       "size_bytes": 16644,
       "exports": [
         {
@@ -2101,7 +2505,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/auth.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'auth'",
       "type": "typescript",
+      "loc": 876,
+      "sloc": 679,
       "size_bytes": 30732,
       "exports": [
         {
@@ -2132,7 +2540,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/batches.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'batches'",
       "type": "typescript",
+      "loc": 169,
+      "sloc": 128,
       "size_bytes": 6200,
       "exports": [
         {
@@ -2151,7 +2563,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/cart.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'cart'",
       "type": "typescript",
+      "loc": 389,
+      "sloc": 304,
       "size_bytes": 14746,
       "exports": [
         {
@@ -2170,7 +2586,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/cashRegister.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'cashregister'",
       "type": "typescript",
+      "loc": 620,
+      "sloc": 526,
       "size_bytes": 28439,
       "exports": [
         {
@@ -2184,7 +2604,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/clients.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clients'",
       "type": "typescript",
+      "loc": 364,
+      "sloc": 320,
       "size_bytes": 12302,
       "exports": [
         {
@@ -2198,7 +2622,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/config.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'config'",
       "type": "typescript",
+      "loc": 153,
+      "sloc": 120,
       "size_bytes": 4919,
       "exports": [
         {
@@ -2229,7 +2657,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/devices.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'devices'",
       "type": "typescript",
+      "loc": 312,
+      "sloc": 246,
       "size_bytes": 12939,
       "exports": [
         {
@@ -2247,7 +2679,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/employees.ts",
+      "domain": "empleados",
+      "domain_reason": "basename 'employees'",
       "type": "typescript",
+      "loc": 245,
+      "sloc": 182,
       "size_bytes": 8080,
       "exports": [
         {
@@ -2262,7 +2698,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/financial.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'financial'",
       "type": "typescript",
+      "loc": 336,
+      "sloc": 288,
       "size_bytes": 12313,
       "exports": [
         {
@@ -2313,7 +2753,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/inventory.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventory'",
       "type": "typescript",
+      "loc": 749,
+      "sloc": 636,
       "size_bytes": 28239,
       "exports": [
         {
@@ -2328,7 +2772,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/notificationsStore.ts",
+      "domain": "notificaciones",
+      "domain_reason": "basename 'notificationsstore'",
       "type": "typescript",
+      "loc": 428,
+      "sloc": 341,
       "size_bytes": 14895,
       "exports": [
         {
@@ -2363,7 +2811,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/payables.ts",
+      "domain": "proveedores",
+      "domain_reason": "basename 'payables'",
       "type": "typescript",
+      "loc": 226,
+      "sloc": 200,
       "size_bytes": 8284,
       "exports": [
         {
@@ -2393,7 +2845,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/preferences.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'preferences'",
       "type": "typescript",
+      "loc": 120,
+      "sloc": 96,
       "size_bytes": 3549,
       "exports": [
         {
@@ -2412,7 +2868,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/presence.ts",
+      "domain": "infraestructura",
+      "domain_reason": "telemetría de presencia/heartbeat (transversal)",
       "type": "typescript",
+      "loc": 135,
+      "sloc": 103,
       "size_bytes": 4414,
       "exports": [
         {
@@ -2434,7 +2894,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/reports.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'reports'",
       "type": "typescript",
+      "loc": 176,
+      "sloc": 148,
       "size_bytes": 5269,
       "exports": [
         {
@@ -2472,7 +2936,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/sales.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'sales'",
       "type": "typescript",
+      "loc": 461,
+      "sloc": 338,
       "size_bytes": 19141,
       "exports": [
         {
@@ -2491,7 +2959,11 @@
       "layer": "store",
       "layer_label": "Store (Pinia)",
       "path": "frontend/src/stores/suppliers.ts",
+      "domain": "proveedores",
+      "domain_reason": "basename 'suppliers'",
       "type": "typescript",
+      "loc": 248,
+      "sloc": 189,
       "size_bytes": 9714,
       "exports": [
         {
@@ -2510,7 +2982,11 @@
       "layer": "type_definition",
       "layer_label": "Type Definition",
       "path": "frontend/src/types/database.types.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'database.types'",
       "type": "typescript",
+      "loc": 2210,
+      "sloc": 2198,
       "size_bytes": 66847,
       "exports": [
         {
@@ -2552,7 +3028,11 @@
       "layer": "type_definition",
       "layer_label": "Type Definition",
       "path": "frontend/src/types/index.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'index'",
       "type": "typescript",
+      "loc": 196,
+      "sloc": 166,
       "size_bytes": 6075,
       "exports": [
         {
@@ -2622,7 +3102,11 @@
       "layer": "type_definition",
       "layer_label": "Type Definition",
       "path": "frontend/src/types/supabase.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'supabase'",
       "type": "typescript",
+      "loc": 238,
+      "sloc": 236,
       "size_bytes": 8415,
       "exports": [
         {
@@ -2640,7 +3124,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/audit.ts",
+      "domain": "auditoria",
+      "domain_reason": "basename 'audit'",
       "type": "typescript",
+      "loc": 41,
+      "sloc": 25,
       "size_bytes": 1276,
       "exports": [
         {
@@ -2659,7 +3147,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/authTokenInterceptor.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'authtokeninterceptor'",
       "type": "typescript",
+      "loc": 173,
+      "sloc": 100,
       "size_bytes": 6386,
       "exports": [
         {
@@ -2674,7 +3166,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/crypto.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'crypto'",
       "type": "typescript",
+      "loc": 113,
+      "sloc": 70,
       "size_bytes": 3578,
       "description": "@module utils/crypto"
     },
@@ -2683,7 +3179,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/currency.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'currency'",
       "type": "typescript",
+      "loc": 60,
+      "sloc": 25,
       "size_bytes": 1925,
       "exports": [
         {
@@ -2710,7 +3210,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/historyShortcutParser.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'historyshortcutparser'",
       "type": "typescript",
+      "loc": 209,
+      "sloc": 176,
       "size_bytes": 6199,
       "exports": [
         {
@@ -2741,7 +3245,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/inventoryShortcutParser.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventoryshortcutparser'",
       "type": "typescript",
+      "loc": 174,
+      "sloc": 136,
       "size_bytes": 5387,
       "exports": [
         {
@@ -2767,7 +3275,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/logger.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'logger'",
       "type": "typescript",
+      "loc": 39,
+      "sloc": 17,
       "size_bytes": 765,
       "exports": [
         {
@@ -2786,7 +3298,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/offlineGuards.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'offlineguards'",
       "type": "typescript",
+      "loc": 50,
+      "sloc": 37,
       "size_bytes": 1749,
       "exports": [
         {
@@ -2805,7 +3321,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/storage.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'storage'",
       "type": "typescript",
+      "loc": 9,
+      "sloc": 7,
       "size_bytes": 212,
       "exports": [
         {
@@ -2819,7 +3339,11 @@
       "layer": "utility",
       "layer_label": "Utility",
       "path": "frontend/src/utils/uuid.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'uuid'",
       "type": "typescript",
+      "loc": 35,
+      "sloc": 15,
       "size_bytes": 983,
       "exports": [
         {
@@ -2842,7 +3366,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/AdminHubView.vue",
+      "domain": "infraestructura",
+      "domain_reason": "shell administrativo de plataforma (presence/caja; transversal)",
       "type": "vue_sfc",
+      "loc": 429,
+      "sloc": 389,
       "size_bytes": 19199,
       "exports": [
         {
@@ -2856,7 +3384,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/auth/AuthCallbackView.vue",
+      "domain": "auth",
+      "domain_reason": "subárbol views/auth",
       "type": "vue_sfc",
+      "loc": 227,
+      "sloc": 169,
       "size_bytes": 8647,
       "exports": [
         {
@@ -2871,7 +3403,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/auth/UpdatePasswordView.vue",
+      "domain": "auth",
+      "domain_reason": "subárbol views/auth",
       "type": "vue_sfc",
+      "loc": 123,
+      "sloc": 106,
       "size_bytes": 4828,
       "exports": [
         {
@@ -2885,7 +3421,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/auth/WaitingRoomView.vue",
+      "domain": "auth",
+      "domain_reason": "subárbol views/auth",
       "type": "vue_sfc",
+      "loc": 238,
+      "sloc": 208,
       "size_bytes": 10101,
       "exports": [
         {
@@ -2899,7 +3439,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/CashControlView.vue",
+      "domain": "caja",
+      "domain_reason": "basename 'cashcontrolview'",
       "type": "vue_sfc",
+      "loc": 754,
+      "sloc": 672,
       "size_bytes": 33766,
       "exports": [
         {
@@ -2913,7 +3457,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/CheckEmailView.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'checkemailview'",
       "type": "vue_sfc",
+      "loc": 131,
+      "sloc": 102,
       "size_bytes": 4310,
       "exports": [
         {
@@ -2928,7 +3476,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/ClientDetailView.vue",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientdetailview'",
       "type": "vue_sfc",
+      "loc": 893,
+      "sloc": 820,
       "size_bytes": 34764,
       "exports": [
         {
@@ -2942,7 +3494,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/ClientListView.vue",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientlistview'",
       "type": "vue_sfc",
+      "loc": 496,
+      "sloc": 449,
       "size_bytes": 19557,
       "exports": [
         {
@@ -2956,7 +3512,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/DailyWaitingRoom.vue",
+      "domain": "auth",
+      "domain_reason": "sala de espera de acceso diario (stores auth+devices)",
       "type": "vue_sfc",
+      "loc": 205,
+      "sloc": 155,
       "size_bytes": 7574,
       "exports": [
         {
@@ -2971,7 +3531,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/DashboardView.vue",
+      "domain": "reportes",
+      "domain_reason": "dashboard de métricas (usa store reports y métricas de caja/ventas/inventario)",
       "type": "vue_sfc",
+      "loc": 525,
+      "sloc": 473,
       "size_bytes": 20607,
       "exports": [
         {
@@ -2985,7 +3549,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/EmployeeManagerView.vue",
+      "domain": "empleados",
+      "domain_reason": "basename 'employeemanagerview'",
       "type": "vue_sfc",
+      "loc": 544,
+      "sloc": 487,
       "size_bytes": 20105,
       "exports": [
         {
@@ -2999,7 +3567,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/ForgotPasswordView.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'forgotpasswordview'",
       "type": "vue_sfc",
+      "loc": 179,
+      "sloc": 149,
       "size_bytes": 5598,
       "exports": [
         {
@@ -3013,7 +3585,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/GatekeeperPending.vue",
+      "domain": "auth",
+      "domain_reason": "gate de aprobación de dispositivo (device fingerprint + store auth)",
       "type": "vue_sfc",
+      "loc": 247,
+      "sloc": 184,
       "size_bytes": 7785,
       "exports": [
         {
@@ -3028,7 +3604,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/InventoryCountView.vue",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventorycountview'",
       "type": "vue_sfc",
+      "loc": 842,
+      "sloc": 760,
       "size_bytes": 34809,
       "exports": [
         {
@@ -3042,7 +3622,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/InventoryView.vue",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventoryview'",
       "type": "vue_sfc",
+      "loc": 652,
+      "sloc": 591,
       "size_bytes": 26353,
       "exports": [
         {
@@ -3056,7 +3640,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/LoginView.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'loginview'",
       "type": "vue_sfc",
+      "loc": 371,
+      "sloc": 304,
       "size_bytes": 14689,
       "exports": [
         {
@@ -3070,7 +3658,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/NotificationCenterView.vue",
+      "domain": "notificaciones",
+      "domain_reason": "basename 'notificationcenterview'",
       "type": "vue_sfc",
+      "loc": 330,
+      "sloc": 288,
       "size_bytes": 11805,
       "exports": [
         {
@@ -3085,7 +3677,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/PlatformLegalAdminView.vue",
+      "domain": "legal",
+      "domain_reason": "basename 'platformlegaladminview'",
       "type": "vue_sfc",
+      "loc": 301,
+      "sloc": 276,
       "size_bytes": 12468,
       "exports": [
         {
@@ -3099,7 +3695,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/POSView.vue",
+      "domain": "pos",
+      "domain_reason": "basename 'posview'",
       "type": "vue_sfc",
+      "loc": 733,
+      "sloc": 648,
       "size_bytes": 28815,
       "exports": [
         {
@@ -3113,7 +3713,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/PrivacyPolicyView.vue",
+      "domain": "legal",
+      "domain_reason": "basename 'privacypolicyview'",
       "type": "vue_sfc",
+      "loc": 255,
+      "sloc": 234,
       "size_bytes": 9902,
       "exports": [
         {
@@ -3127,7 +3731,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/RegisterStoreView.vue",
+      "domain": "auth",
+      "domain_reason": "basename 'registerstoreview'",
       "type": "vue_sfc",
+      "loc": 628,
+      "sloc": 541,
       "size_bytes": 24901,
       "exports": [
         {
@@ -3141,7 +3749,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/ReportsHubView.vue",
+      "domain": "reportes",
+      "domain_reason": "basename 'reportshubview'",
       "type": "vue_sfc",
+      "loc": 160,
+      "sloc": 144,
       "size_bytes": 5535,
       "exports": [
         {
@@ -3155,7 +3767,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/StockEntryView.vue",
+      "domain": "inventario",
+      "domain_reason": "basename 'stockentryview'",
       "type": "vue_sfc",
+      "loc": 548,
+      "sloc": 500,
       "size_bytes": 24022,
       "exports": [
         {
@@ -3169,7 +3785,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/SuppliersView.vue",
+      "domain": "proveedores",
+      "domain_reason": "basename 'suppliersview'",
       "type": "vue_sfc",
+      "loc": 177,
+      "sloc": 157,
       "size_bytes": 6282,
       "exports": [
         {
@@ -3183,7 +3803,11 @@
       "layer": "view",
       "layer_label": "View",
       "path": "frontend/src/views/SystemAuditView.vue",
+      "domain": "auditoria",
+      "domain_reason": "basename 'systemauditview'",
       "type": "vue_sfc",
+      "loc": 424,
+      "sloc": 316,
       "size_bytes": 15234,
       "exports": [
         {
@@ -3198,7 +3822,11 @@
       "layer": "type_definition",
       "layer_label": "Type Definition",
       "path": "frontend/src/vite-env.d.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'vite-env'",
       "type": "typescript",
+      "loc": 20,
+      "sloc": 12,
       "size_bytes": 462
     },
     {
@@ -3206,7 +3834,11 @@
       "layer": "worker",
       "layer_label": "Web Worker",
       "path": "frontend/src/workers/heartbeat.worker.ts",
+      "domain": "infraestructura",
+      "domain_reason": "worker de heartbeat del sistema (transversal)",
       "type": "typescript",
+      "loc": 28,
+      "sloc": 18,
       "size_bytes": 753
     },
     {
@@ -3214,7 +3846,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/architecture/code-walls-fitness.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'code-walls-fitness'",
       "type": "typescript",
+      "loc": 100,
+      "sloc": 86,
       "size_bytes": 4204
     },
     {
@@ -3222,7 +3858,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'contract-harness-fitness'",
       "type": "typescript",
+      "loc": 150,
+      "sloc": 136,
       "size_bytes": 6014
     },
     {
@@ -3230,7 +3870,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/architecture/modal-geometry-fidelity.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'modal-geometry-fidelity'",
       "type": "typescript",
+      "loc": 133,
+      "sloc": 109,
       "size_bytes": 5664
     },
     {
@@ -3238,7 +3882,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/architecture/ux-fitness.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'ux-fitness'",
       "type": "typescript",
+      "loc": 873,
+      "sloc": 761,
       "size_bytes": 32644
     },
     {
@@ -3246,7 +3894,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/clientMapper.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientmapper'",
       "type": "typescript",
+      "loc": 54,
+      "sloc": 47,
       "size_bytes": 1731
     },
     {
@@ -3254,7 +3906,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/clients/clientLifecycleRpc.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientlifecyclerpc'",
       "type": "typescript",
+      "loc": 306,
+      "sloc": 272,
       "size_bytes": 10671
     },
     {
@@ -3262,7 +3918,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/BatchShelfSelector.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'batchshelfselector'",
       "type": "typescript",
+      "loc": 80,
+      "sloc": 67,
       "size_bytes": 3071
     },
     {
@@ -3270,7 +3930,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/CheckoutModal.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'checkoutmodal'",
       "type": "typescript",
+      "loc": 473,
+      "sloc": 387,
       "size_bytes": 18901
     },
     {
@@ -3278,7 +3942,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/ClientFormModal.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientformmodal'",
       "type": "typescript",
+      "loc": 223,
+      "sloc": 178,
       "size_bytes": 6998
     },
     {
@@ -3286,7 +3954,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/PayInvoiceModal.spec.ts",
+      "domain": "proveedores",
+      "domain_reason": "basename 'payinvoicemodal'",
       "type": "typescript",
+      "loc": 205,
+      "sloc": 165,
       "size_bytes": 8378
     },
     {
@@ -3294,7 +3966,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/POSViewKeypadCollapse.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'posviewkeypadcollapse'",
       "type": "typescript",
+      "loc": 238,
+      "sloc": 194,
       "size_bytes": 8348
     },
     {
@@ -3302,7 +3978,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/ProductSearchModal.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'productsearchmodal'",
       "type": "typescript",
+      "loc": 441,
+      "sloc": 388,
       "size_bytes": 14021
     },
     {
@@ -3310,7 +3990,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/RefundModal.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'refundmodal'",
       "type": "typescript",
+      "loc": 221,
+      "sloc": 188,
       "size_bytes": 8776
     },
     {
@@ -3318,7 +4002,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/components/WeightCalculatorModal.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'weightcalculatormodal'",
       "type": "typescript",
+      "loc": 147,
+      "sloc": 117,
       "size_bytes": 6407
     },
     {
@@ -3326,7 +4014,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/composables/useInventoryFilter.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'useinventoryfilter'",
       "type": "typescript",
+      "loc": 272,
+      "sloc": 217,
       "size_bytes": 10035
     },
     {
@@ -3334,7 +4026,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/composables/useSessionGuard.spec.ts",
+      "domain": "auth",
+      "domain_reason": "basename 'usesessionguard'",
       "type": "typescript",
+      "loc": 166,
+      "sloc": 131,
       "size_bytes": 6007
     },
     {
@@ -3342,7 +4038,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/data/syncQueue.spec.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'syncqueue'",
       "type": "typescript",
+      "loc": 476,
+      "sloc": 413,
       "size_bytes": 15841
     },
     {
@@ -3350,7 +4050,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/legal/legalConsent.spec.ts",
+      "domain": "legal",
+      "domain_reason": "basename 'legalconsent'",
       "type": "typescript",
+      "loc": 322,
+      "sloc": 270,
       "size_bytes": 12078
     },
     {
@@ -3358,7 +4062,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/mocks/supabase.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'supabase'",
       "type": "typescript",
+      "loc": 35,
+      "sloc": 29,
       "size_bytes": 998,
       "exports": [
         {
@@ -3376,7 +4084,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/ola1RbacAndChannels.spec.ts",
+      "domain": "auth",
+      "domain_reason": "test ola1 centrado en RBAC/auth (usa stores auth/employees/payables)",
       "type": "typescript",
+      "loc": 477,
+      "sloc": 412,
       "size_bytes": 18921
     },
     {
@@ -3384,7 +4096,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/ola2CashAndExpenses.spec.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'ola2cashandexpenses'",
       "type": "typescript",
+      "loc": 572,
+      "sloc": 475,
       "size_bytes": 22750,
       "description": "Cubre CHK-201 a CHK-210 (caminos felices + ramas de rechazo)."
     },
@@ -3393,7 +4109,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/ola3ReportsAuditAndOwnMovements.spec.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'ola3reportsauditandownmovements'",
       "type": "typescript",
+      "loc": 584,
+      "sloc": 534,
       "size_bytes": 20222
     },
     {
@@ -3401,7 +4121,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/ola4PosClientsPayables.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'ola4posclientspayables'",
       "type": "typescript",
+      "loc": 686,
+      "sloc": 614,
       "size_bytes": 27049
     },
     {
@@ -3409,7 +4133,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/ola5InventoryRefundsPnL.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'ola5inventoryrefundspnl'",
       "type": "typescript",
+      "loc": 533,
+      "sloc": 481,
       "size_bytes": 17548
     },
     {
@@ -3417,7 +4145,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/productMapper.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'productmapper'",
       "type": "typescript",
+      "loc": 76,
+      "sloc": 65,
       "size_bytes": 2679
     },
     {
@@ -3425,7 +4157,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/saleMapper.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'salemapper'",
       "type": "typescript",
+      "loc": 71,
+      "sloc": 62,
       "size_bytes": 2200
     },
     {
@@ -3433,7 +4169,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/services/systemCacheManager.spec.ts",
+      "domain": "offline",
+      "domain_reason": "basename 'systemcachemanager'",
       "type": "typescript",
+      "loc": 196,
+      "sloc": 142,
       "size_bytes": 7777
     },
     {
@@ -3441,7 +4181,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/cart.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'cart'",
       "type": "typescript",
+      "loc": 121,
+      "sloc": 86,
       "size_bytes": 4705
     },
     {
@@ -3449,7 +4193,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/cashRegister.spec.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'cashregister'",
       "type": "typescript",
+      "loc": 419,
+      "sloc": 302,
       "size_bytes": 18664,
       "description": "@module __tests__/stores/cashRegister.spec.ts"
     },
@@ -3458,7 +4206,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/clients.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clients'",
       "type": "typescript",
+      "loc": 76,
+      "sloc": 60,
       "size_bytes": 2292
     },
     {
@@ -3466,7 +4218,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/inventory.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventory'",
       "type": "typescript",
+      "loc": 398,
+      "sloc": 327,
       "size_bytes": 13133,
       "description": "- getProductByPLU: encuentra producto"
     },
@@ -3475,7 +4231,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/persistenceFactory.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'persistencefactory'",
       "type": "typescript",
+      "loc": 20,
+      "sloc": 16,
       "size_bytes": 865
     },
     {
@@ -3483,7 +4243,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/stores/preferences.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'preferences'",
       "type": "typescript",
+      "loc": 79,
+      "sloc": 67,
       "size_bytes": 3313
     },
     {
@@ -3491,7 +4255,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/triad_integrity.spec.ts",
+      "domain": "auditoria",
+      "domain_reason": "basename 'triad_integrity'",
       "type": "typescript",
+      "loc": 115,
+      "sloc": 86,
       "size_bytes": 3892,
       "description": "3. Username persistence for 1-touch daily pass request on midnight rollover (RN-013-01)."
     },
@@ -3500,7 +4268,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/useHistory.spec.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'usehistory'",
       "type": "typescript",
+      "loc": 267,
+      "sloc": 234,
       "size_bytes": 9189
     },
     {
@@ -3508,7 +4280,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/utils/historyShortcutParser.spec.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'historyshortcutparser'",
       "type": "typescript",
+      "loc": 87,
+      "sloc": 75,
       "size_bytes": 4560
     },
     {
@@ -3516,7 +4292,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/utils/inventoryShortcutParser.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventoryshortcutparser'",
       "type": "typescript",
+      "loc": 126,
+      "sloc": 108,
       "size_bytes": 5510
     },
     {
@@ -3524,7 +4304,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/CashControlView.spec.ts",
+      "domain": "caja",
+      "domain_reason": "basename 'cashcontrolview'",
       "type": "typescript",
+      "loc": 556,
+      "sloc": 455,
       "size_bytes": 23163,
       "description": "+ Consolidación C2 Workspace (/cash-control?tab=shift|expenses|movements) (UX-ADR-002)."
     },
@@ -3533,7 +4317,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/ClientDetailView.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientdetailview'",
       "type": "typescript",
+      "loc": 434,
+      "sloc": 360,
       "size_bytes": 15320
     },
     {
@@ -3541,7 +4329,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/ClientListView.spec.ts",
+      "domain": "clientes",
+      "domain_reason": "basename 'clientlistview'",
       "type": "typescript",
+      "loc": 187,
+      "sloc": 153,
       "size_bytes": 7262
     },
     {
@@ -3549,7 +4341,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/InventoryCountView.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventorycountview'",
       "type": "typescript",
+      "loc": 284,
+      "sloc": 237,
       "size_bytes": 10633
     },
     {
@@ -3557,7 +4353,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/InventoryView.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'inventoryview'",
       "type": "typescript",
+      "loc": 256,
+      "sloc": 214,
       "size_bytes": 9241
     },
     {
@@ -3565,7 +4365,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/POSView.spec.ts",
+      "domain": "pos",
+      "domain_reason": "basename 'posview'",
       "type": "typescript",
+      "loc": 298,
+      "sloc": 244,
       "size_bytes": 11998
     },
     {
@@ -3573,7 +4377,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/ReportsHubView.spec.ts",
+      "domain": "reportes",
+      "domain_reason": "basename 'reportshubview'",
       "type": "typescript",
+      "loc": 687,
+      "sloc": 613,
       "size_bytes": 22576
     },
     {
@@ -3581,7 +4389,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/ShellAndC7Governance.spec.ts",
+      "domain": "infraestructura",
+      "domain_reason": "basename 'shellandc7governance'",
       "type": "typescript",
+      "loc": 449,
+      "sloc": 384,
       "size_bytes": 19583
     },
     {
@@ -3589,7 +4401,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/StockEntryView.spec.ts",
+      "domain": "inventario",
+      "domain_reason": "basename 'stockentryview'",
       "type": "typescript",
+      "loc": 162,
+      "sloc": 132,
       "size_bytes": 6023
     },
     {
@@ -3597,7 +4413,11 @@
       "layer": "test",
       "layer_label": "Test",
       "path": "frontend/src/__tests__/views/SuppliersView.spec.ts",
+      "domain": "proveedores",
+      "domain_reason": "basename 'suppliersview'",
       "type": "typescript",
+      "loc": 342,
+      "sloc": 296,
       "size_bytes": 12831
     },
     {
@@ -3605,7 +4425,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260329000000_init.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 1967,
+      "sloc": 1069,
       "size_bytes": 60069
     },
     {
@@ -3613,7 +4437,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260405013107_secure_baseline.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 347,
+      "sloc": 260,
       "size_bytes": 11419
     },
     {
@@ -3621,7 +4449,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413020114_restore_auth_trigger_and_rls.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 115,
+      "sloc": 77,
       "size_bytes": 4129
     },
     {
@@ -3629,7 +4461,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413023500_complete_init_consolidation.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 811,
+      "sloc": 619,
       "size_bytes": 26864
     },
     {
@@ -3637,7 +4473,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413033500_fix_cash_movements_constraint.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 160,
+      "sloc": 134,
       "size_bytes": 7894
     },
     {
@@ -3645,7 +4485,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413040000_restore_analytics_and_config.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 692,
+      "sloc": 589,
       "size_bytes": 29112
     },
     {
@@ -3653,7 +4497,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413040500_fix_assert_store_access.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 19,
+      "sloc": 13,
       "size_bytes": 673
     },
     {
@@ -3661,7 +4509,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413041000_fix_unit_cost_sale_items.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 80,
+      "sloc": 69,
       "size_bytes": 5255
     },
     {
@@ -3669,7 +4521,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413042000_restore_get_sale_detail.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 72,
+      "sloc": 57,
       "size_bytes": 2326
     },
     {
@@ -3677,7 +4533,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413043000_update_audit_logs_schema.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 89,
+      "sloc": 63,
       "size_bytes": 3841
     },
     {
@@ -3685,7 +4545,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260413044000_audit_logs_grants.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 10,
+      "sloc": 3,
       "size_bytes": 493
     },
     {
@@ -3693,7 +4557,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260417160127_restore_gatekeeper_history.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 126,
+      "sloc": 108,
       "size_bytes": 3971
     },
     {
@@ -3701,7 +4569,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260417161550_fix_employee_rls_scoping.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 52,
+      "sloc": 33,
       "size_bytes": 1400
     },
     {
@@ -3709,7 +4581,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260417164017_fix_trigger_ignore_anonymous.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 79,
+      "sloc": 55,
       "size_bytes": 2964
     },
     {
@@ -3717,7 +4593,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260706173000_fix_trigger_expire_daily_passes.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 113,
+      "sloc": 74,
       "size_bytes": 4070
     },
     {
@@ -3725,7 +4605,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260711170000_reconcile_client_transactions_and_ledger.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 177,
+      "sloc": 126,
       "size_bytes": 6350
     },
     {
@@ -3733,7 +4617,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260718130000_audit_remediation.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 455,
+      "sloc": 307,
       "size_bytes": 17636
     },
     {
@@ -3741,7 +4629,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260722000000_fifo_inventory_batches.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 345,
+      "sloc": 258,
       "size_bytes": 14145
     },
     {
@@ -3749,7 +4641,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260723221255_fifo_pricing_tables.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 75,
+      "sloc": 47,
       "size_bytes": 3582
     },
     {
@@ -3757,7 +4653,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260723223000_fifo_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 323,
+      "sloc": 249,
       "size_bytes": 13370
     },
     {
@@ -3765,7 +4665,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260723231757_fifo_fixes_and_batch_edit.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 265,
+      "sloc": 206,
       "size_bytes": 11493
     },
     {
@@ -3773,7 +4677,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260723235000_drop_redundant_trigger.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 5,
+      "sloc": 2,
       "size_bytes": 276
     },
     {
@@ -3781,7 +4689,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260723235500_fix_rpc_column_names.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 138,
+      "sloc": 104,
       "size_bytes": 6556
     },
     {
@@ -3789,7 +4701,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260724150000_fix_rpc_registrar_entrada.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 104,
+      "sloc": 78,
       "size_bytes": 3214
     },
     {
@@ -3797,7 +4713,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260725000001_add_pin_to_stores.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 33,
+      "sloc": 19,
       "size_bytes": 1053
     },
     {
@@ -3805,7 +4725,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260725220909_forced_close_24h.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 96,
+      "sloc": 78,
       "size_bytes": 2762
     },
     {
@@ -3813,7 +4737,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260725230001_forced_close_column_and_reconcile_rpc.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 182,
+      "sloc": 139,
       "size_bytes": 6545
     },
     {
@@ -3821,7 +4749,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726000001_comprehensive_financial_report.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 177,
+      "sloc": 141,
       "size_bytes": 6528
     },
     {
@@ -3829,7 +4761,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726000002_financial_report_indexes.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 30,
+      "sloc": 14,
       "size_bytes": 1263
     },
     {
@@ -3837,7 +4773,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726000003_drop_legacy_financial_summary.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 7,
+      "sloc": 1,
       "size_bytes": 289
     },
     {
@@ -3845,7 +4785,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726192000_cuentas_por_pagar.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 342,
+      "sloc": 289,
       "size_bytes": 13290
     },
     {
@@ -3853,7 +4797,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726194000_secure_rpc_pay_supplier.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 75,
+      "sloc": 51,
       "size_bytes": 2736
     },
     {
@@ -3861,7 +4809,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726220000_rls_admin_profiles_patch.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 57,
+      "sloc": 38,
       "size_bytes": 2623
     },
     {
@@ -3869,7 +4821,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726221000_create_notifications_table.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 36,
+      "sloc": 21,
       "size_bytes": 1548
     },
     {
@@ -3877,7 +4833,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726222000_fix_notifications_audience.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 41,
+      "sloc": 30,
       "size_bytes": 1534
     },
     {
@@ -3885,7 +4845,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726223000_fix_notifications_update_check.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 34,
+      "sloc": 25,
       "size_bytes": 1306
     },
     {
@@ -3893,7 +4857,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726230000_grant_privileges_to_new_tables.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 27,
+      "sloc": 9,
       "size_bytes": 1614
     },
     {
@@ -3901,7 +4869,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260726235000_fix_rpc_fifo_payables.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 236,
+      "sloc": 189,
       "size_bytes": 9797
     },
     {
@@ -3909,7 +4881,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260727003000_fix_fifo_payables_v2.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 207,
+      "sloc": 171,
       "size_bytes": 9652
     },
     {
@@ -3917,7 +4893,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260727004000_rpc_movimientos_inventario.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 69,
+      "sloc": 51,
       "size_bytes": 2821
     },
     {
@@ -3925,7 +4905,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260727005000_fix_fifo_phantom_movements.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 148,
+      "sloc": 118,
       "size_bytes": 7684
     },
     {
@@ -3933,7 +4917,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260727010000_update_movement_type_check.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 10,
+      "sloc": 5,
       "size_bytes": 453
     },
     {
@@ -3941,7 +4929,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20260727013000_cleanup_legacy_movement_types.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 20,
+      "sloc": 13,
       "size_bytes": 631
     },
     {
@@ -3949,7 +4941,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017130000_wave1_multichannel_cash_and_expenses.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 374,
+      "sloc": 289,
       "size_bytes": 13325
     },
     {
@@ -3957,7 +4953,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017131000_wave2_inventory_fifo_plu_and_payables.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 269,
+      "sloc": 203,
       "size_bytes": 10236
     },
     {
@@ -3965,7 +4965,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017132000_wave3_sales_pos_voids_and_clients.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 935,
+      "sloc": 760,
       "size_bytes": 36082
     },
     {
@@ -3973,7 +4977,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017133000_wave4_histories_audit_and_smart_reports.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 563,
+      "sloc": 484,
       "size_bytes": 21188
     },
     {
@@ -3981,7 +4989,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017134000_wave5_daily_security_devices_and_employees.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 892,
+      "sloc": 712,
       "size_bytes": 30708
     },
     {
@@ -3989,7 +5001,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261017135000_wave6_remediation_debts_and_offline.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 668,
+      "sloc": 539,
       "size_bytes": 24609
     },
     {
@@ -3997,7 +5013,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261021140000_fix_rpc_reconciliar_cierre_forzado.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 137,
+      "sloc": 93,
       "size_bytes": 5594
     },
     {
@@ -4005,7 +5025,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261024170000_triad_offline_session_cash_integrity.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 696,
+      "sloc": 537,
       "size_bytes": 27919
     },
     {
@@ -4013,7 +5037,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261024174000_fix_get_history_caja_forced_close_and_expenses.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 114,
+      "sloc": 101,
       "size_bytes": 5160
     },
     {
@@ -4021,7 +5049,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261026180000_audit_seguridad_concurrency_type.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 82,
+      "sloc": 60,
       "size_bytes": 2860
     },
     {
@@ -4029,7 +5061,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261026181000_rpc_actualizar_producto_catalogo.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 215,
+      "sloc": 170,
       "size_bytes": 8692
     },
     {
@@ -4037,7 +5073,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261031000000_session_continuous_verification_sdd_013.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 199,
+      "sloc": 167,
       "size_bytes": 6014
     },
     {
@@ -4045,7 +5085,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261031140000_fix_employee_pgcrypto_search_path.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 359,
+      "sloc": 293,
       "size_bytes": 11642
     },
     {
@@ -4053,7 +5097,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261111172500_sdd_029_legal_consent_versioning.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 712,
+      "sloc": 584,
       "size_bytes": 28694
     },
     {
@@ -4061,7 +5109,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261111173000_sdd_030_client_lifecycle_and_hardening.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 1791,
+      "sloc": 1497,
       "size_bytes": 68779
     },
     {
@@ -4069,7 +5121,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261114154500_remove_unauthorized_card_payment_method.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 18,
+      "sloc": 7,
       "size_bytes": 892
     },
     {
@@ -4077,7 +5133,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261114173000_fix_buscar_producto_pos_prefix_and_pagination.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 199,
+      "sloc": 177,
       "size_bytes": 6960
     },
     {
@@ -4085,7 +5145,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261119160000_ola1_rbac_4perms_snapshots_channels.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 2841,
+      "sloc": 2469,
       "size_bytes": 107553
     },
     {
@@ -4093,7 +5157,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261119173000_ola2_cash_control_assisted_close_expenses.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 1105,
+      "sloc": 932,
       "size_bytes": 42693
     },
     {
@@ -4101,7 +5169,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261119183000_ola3_reports_audit_admin_only_own_movements.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 2070,
+      "sloc": 1859,
       "size_bytes": 86444
     },
     {
@@ -4109,7 +5181,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261119220000_ola4_pos_retiro_clientes_canfiar_cxp.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 1614,
+      "sloc": 1388,
       "size_bytes": 63201
     },
     {
@@ -4117,7 +5193,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261120000000_ola5_inventario_salidas_reembolsos_pnl.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 2807,
+      "sloc": 2474,
       "size_bytes": 112851
     },
     {
@@ -4125,7 +5205,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261120010000_fix_price_history_created_by_auth_uid.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 223,
+      "sloc": 179,
       "size_bytes": 9320
     },
     {
@@ -4133,7 +5217,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261124180000_ola2_c2_admin_only_opex_expenses_and_read_model.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 210,
+      "sloc": 172,
       "size_bytes": 8329
     },
     {
@@ -4141,7 +5229,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261124200000_ola2_c3_fifo_batch_exit_and_atomic_bulk_entry.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 625,
+      "sloc": 522,
       "size_bytes": 26796
     },
     {
@@ -4149,7 +5241,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261125003000_ola2_c3_physical_inventory_count.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 405,
+      "sloc": 350,
       "size_bytes": 16140
     },
     {
@@ -4157,7 +5253,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261125020000_ola2_c5_payables_read_model_and_fk.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 283,
+      "sloc": 260,
       "size_bytes": 10807
     },
     {
@@ -4165,7 +5265,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261125060000_ola2_c4_portfolio_summary_and_credit_policy.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 156,
+      "sloc": 137,
       "size_bytes": 6181
     },
     {
@@ -4173,7 +5277,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261125080000_ola2_c1_refund_candidates_fifo_read_model.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 124,
+      "sloc": 110,
       "size_bytes": 5542
     },
     {
@@ -4181,7 +5289,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261125100000_ola2_c6_sale_detail_entity_links.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 102,
+      "sloc": 84,
       "size_bytes": 4151
     },
     {
@@ -4189,7 +5301,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261126231500_arq005_cash_physical_close_and_margin.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 442,
+      "sloc": 354,
       "size_bytes": 17938
     },
     {
@@ -4197,7 +5313,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261127204500_forced_close_mandatory_declaration.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 361,
+      "sloc": 300,
       "size_bytes": 14614
     },
     {
@@ -4205,7 +5325,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261128163000_catalog_update_brand_support.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 241,
+      "sloc": 207,
       "size_bytes": 8862
     },
     {
@@ -4213,7 +5337,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261203145835_revoke_internal_and_anon_rpc_privileges.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 120,
+      "sloc": 99,
       "size_bytes": 5135
     },
     {
@@ -4221,7 +5349,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261203160006_align_h12_products_is_active_and_invoice_number.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 22,
+      "sloc": 10,
       "size_bytes": 1052
     },
     {
@@ -4229,7 +5361,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261204195606_harden_stores_privileges_and_security_event_rpc.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 147,
+      "sloc": 122,
       "size_bytes": 5938
     },
     {
@@ -4237,7 +5373,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261204212148_harden_daily_pass_rpcs_auth_and_ownership.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 328,
+      "sloc": 286,
       "size_bytes": 10778
     },
     {
@@ -4245,7 +5385,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261204214500_drop_get_employee_public_info.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 12,
+      "sloc": 4,
       "size_bytes": 578
     },
     {
@@ -4253,7 +5397,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205190700_fix_rpc_crear_factura_proveedor_supplier_name.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 102,
+      "sloc": 88,
       "size_bytes": 4170
     },
     {
@@ -4261,7 +5409,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205213200_harden_p2_lote1_stock_fifo_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 126,
+      "sloc": 104,
       "size_bytes": 4605
     },
     {
@@ -4269,7 +5421,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205215300_harden_p2_lote2_catalog_product_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 260,
+      "sloc": 222,
       "size_bytes": 10024
     },
     {
@@ -4277,7 +5433,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205221800_harden_p2_lote3_iam_employees_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 322,
+      "sloc": 252,
       "size_bytes": 11839
     },
     {
@@ -4285,7 +5445,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205223500_harden_p2_lote4_iam_passes_session_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 218,
+      "sloc": 181,
       "size_bytes": 7861
     },
     {
@@ -4293,7 +5457,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205230200_harden_p3_lote1_legal_and_assert_store_access.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 254,
+      "sloc": 206,
       "size_bytes": 9755
     },
     {
@@ -4301,7 +5469,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205232500_harden_p3_lote2_admin_ops_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 176,
+      "sloc": 126,
       "size_bytes": 6271
     },
     {
@@ -4309,7 +5481,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205234200_harden_p4_lote1_financial_reports_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 663,
+      "sloc": 580,
       "size_bytes": 28208
     },
     {
@@ -4317,7 +5493,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261205235900_harden_p4_lote2_operational_history_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 289,
+      "sloc": 256,
       "size_bytes": 11903
     },
     {
@@ -4325,7 +5505,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261206001500_harden_p4_lote3_cash_shifts_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 322,
+      "sloc": 289,
       "size_bytes": 12897
     },
     {
@@ -4333,7 +5517,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261206003000_harden_p4_lote4_clients_payables_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 462,
+      "sloc": 422,
       "size_bytes": 17497
     },
     {
@@ -4341,7 +5529,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261206004500_harden_p4_lote5_pos_kardex_refunds_rpcs.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 373,
+      "sloc": 329,
       "size_bytes": 14621
     },
     {
@@ -4349,7 +5541,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/20261206123500_fase3_0a_drop_legacy_rpcs_and_default_acl.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 44,
+      "sloc": 39,
       "size_bytes": 1907
     },
     {
@@ -4357,7 +5553,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727000000_multichannel_schema.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 112,
+      "sloc": 89,
       "size_bytes": 3752
     },
     {
@@ -4365,7 +5565,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727010000_multichannel_writers.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 325,
+      "sloc": 243,
       "size_bytes": 14492
     },
     {
@@ -4373,7 +5577,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727010001_multichannel_readers.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 149,
+      "sloc": 118,
       "size_bytes": 6081
     },
     {
@@ -4381,7 +5589,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727020000_soft_delete_products.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 85,
+      "sloc": 65,
       "size_bytes": 2933
     },
     {
@@ -4389,7 +5601,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727021500_fix_bridge_invoice_link.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 152,
+      "sloc": 124,
       "size_bytes": 7368
     },
     {
@@ -4397,7 +5613,11 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727030000_invoice_number_and_grouping.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 178,
+      "sloc": 145,
       "size_bytes": 8830
     },
     {
@@ -4405,8 +5625,1169 @@
       "layer": "supabase_migration",
       "layer_label": "Supabase Migration",
       "path": "supabase/migrations/_archived_unapplied/20260727031000_fix_rpc_pay_supplier_multichannel.sql",
+      "domain": "backend_migration",
+      "domain_reason": "migración SQL; el dominio funcional no aplica a nivel de archivo",
       "type": "sql",
+      "loc": 81,
+      "sloc": 54,
       "size_bytes": 2967
     }
-  ]
+  ],
+  "backend_nodes": [
+    {
+      "id": "db_table:admin_profiles",
+      "kind": "db_table",
+      "path": "public.admin_profiles",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:audit_caja",
+      "kind": "db_table",
+      "path": "public.audit_caja",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:audit_logs",
+      "kind": "db_table",
+      "path": "public.audit_logs",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:audit_precios",
+      "kind": "db_table",
+      "path": "public.audit_precios",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:audit_seguridad",
+      "kind": "db_table",
+      "path": "public.audit_seguridad",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:audit_ventas",
+      "kind": "db_table",
+      "path": "public.audit_ventas",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:cash_movements",
+      "kind": "db_table",
+      "path": "public.cash_movements",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:cash_sessions",
+      "kind": "db_table",
+      "path": "public.cash_sessions",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:client_ledger",
+      "kind": "db_table",
+      "path": "public.client_ledger",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:client_lifecycle_audit",
+      "kind": "db_table",
+      "path": "public.client_lifecycle_audit",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:client_registration_confirmations",
+      "kind": "db_table",
+      "path": "public.client_registration_confirmations",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:clients",
+      "kind": "db_table",
+      "path": "public.clients",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:daily_passes",
+      "kind": "db_table",
+      "path": "public.daily_passes",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:employees",
+      "kind": "db_table",
+      "path": "public.employees",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:inventory_batches",
+      "kind": "db_table",
+      "path": "public.inventory_batches",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:inventory_movement_batches",
+      "kind": "db_table",
+      "path": "public.inventory_movement_batches",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:inventory_movements",
+      "kind": "db_table",
+      "path": "public.inventory_movements",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:legal_document_versions",
+      "kind": "db_table",
+      "path": "public.legal_document_versions",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:notifications",
+      "kind": "db_table",
+      "path": "public.notifications",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:payment_methods",
+      "kind": "db_table",
+      "path": "public.payment_methods",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:product_price_history",
+      "kind": "db_table",
+      "path": "public.product_price_history",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:products",
+      "kind": "db_table",
+      "path": "public.products",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:sale_item_batches",
+      "kind": "db_table",
+      "path": "public.sale_item_batches",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:sale_items",
+      "kind": "db_table",
+      "path": "public.sale_items",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:sales",
+      "kind": "db_table",
+      "path": "public.sales",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:store_legal_acceptances",
+      "kind": "db_table",
+      "path": "public.store_legal_acceptances",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:stores",
+      "kind": "db_table",
+      "path": "public.stores",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:supplier_invoices",
+      "kind": "db_table",
+      "path": "public.supplier_invoices",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:supplier_payments",
+      "kind": "db_table",
+      "path": "public.supplier_payments",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:suppliers",
+      "kind": "db_table",
+      "path": "public.suppliers",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:system_parameters",
+      "kind": "db_table",
+      "path": "public.system_parameters",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_table:transaction_types",
+      "kind": "db_table",
+      "path": "public.transaction_types",
+      "rls_enabled": true,
+      "policy_count": 0
+    },
+    {
+      "id": "db_rpc:_resolve_store_actor_name",
+      "kind": "db_rpc",
+      "path": "public._resolve_store_actor_name",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:abrir_caja",
+      "kind": "db_rpc",
+      "path": "public.abrir_caja",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:actualizar_pin_empleado",
+      "kind": "db_rpc",
+      "path": "public.actualizar_pin_empleado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:assert_employee_permission",
+      "kind": "db_rpc",
+      "path": "public.assert_employee_permission",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:assert_platform_owner",
+      "kind": "db_rpc",
+      "path": "public.assert_platform_owner",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:assert_store_access",
+      "kind": "db_rpc",
+      "path": "public.assert_store_access",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:assert_store_admin",
+      "kind": "db_rpc",
+      "path": "public.assert_store_admin",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:bridge_movement_to_batch",
+      "kind": "db_rpc",
+      "path": "public.bridge_movement_to_batch",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:buscar_producto_pos",
+      "kind": "db_rpc",
+      "path": "public.buscar_producto_pos",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:can_read_cash_movement",
+      "kind": "db_rpc",
+      "path": "public.can_read_cash_movement",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:cerrar_caja",
+      "kind": "db_rpc",
+      "path": "public.cerrar_caja",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:check_daily_pass_status",
+      "kind": "db_rpc",
+      "path": "public.check_daily_pass_status",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:check_my_pass_status",
+      "kind": "db_rpc",
+      "path": "public.check_my_pass_status",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:consume_stock_fifo",
+      "kind": "db_rpc",
+      "path": "public.consume_stock_fifo",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:crear_empleado",
+      "kind": "db_rpc",
+      "path": "public.crear_empleado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:create_default_supplier",
+      "kind": "db_rpc",
+      "path": "public.create_default_supplier",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_audit_cash_closed",
+      "kind": "db_rpc",
+      "path": "public.fn_audit_cash_closed",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_audit_cash_opened",
+      "kind": "db_rpc",
+      "path": "public.fn_audit_cash_opened",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_audit_price_change",
+      "kind": "db_rpc",
+      "path": "public.fn_audit_price_change",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_audit_sale_created",
+      "kind": "db_rpc",
+      "path": "public.fn_audit_sale_created",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_audit_sale_voided",
+      "kind": "db_rpc",
+      "path": "public.fn_audit_sale_voided",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:fn_block_append_only_table_mutation",
+      "kind": "db_rpc",
+      "path": "public.fn_block_append_only_table_mutation",
+      "security_definer": false
+    },
+    {
+      "id": "db_rpc:fn_enforce_legal_version_immutability",
+      "kind": "db_rpc",
+      "path": "public.fn_enforce_legal_version_immutability",
+      "security_definer": false
+    },
+    {
+      "id": "db_rpc:get_active_cash_session",
+      "kind": "db_rpc",
+      "path": "public.get_active_cash_session",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_client_ledger_summary",
+      "kind": "db_rpc",
+      "path": "public.get_client_ledger_summary",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_current_store_id",
+      "kind": "db_rpc",
+      "path": "public.get_current_store_id",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_daily_summary",
+      "kind": "db_rpc",
+      "path": "public.get_daily_summary",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_employee_id_from_session",
+      "kind": "db_rpc",
+      "path": "public.get_employee_id_from_session",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_history_caja",
+      "kind": "db_rpc",
+      "path": "public.get_history_caja",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_history_compras",
+      "kind": "db_rpc",
+      "path": "public.get_history_compras",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_history_creditos",
+      "kind": "db_rpc",
+      "path": "public.get_history_creditos",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_history_ventas",
+      "kind": "db_rpc",
+      "path": "public.get_history_ventas",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_inventory_health",
+      "kind": "db_rpc",
+      "path": "public.get_inventory_health",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_inventory_kardex",
+      "kind": "db_rpc",
+      "path": "public.get_inventory_kardex",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_sale_detail",
+      "kind": "db_rpc",
+      "path": "public.get_sale_detail",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_smart_supply_report",
+      "kind": "db_rpc",
+      "path": "public.get_smart_supply_report",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_stagnant_products",
+      "kind": "db_rpc",
+      "path": "public.get_stagnant_products",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:get_top_products_by_units",
+      "kind": "db_rpc",
+      "path": "public.get_top_products_by_units",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:handle_new_user_atomic",
+      "kind": "db_rpc",
+      "path": "public.handle_new_user_atomic",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:is_authorized_employee",
+      "kind": "db_rpc",
+      "path": "public.is_authorized_employee",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:is_store_admin",
+      "kind": "db_rpc",
+      "path": "public.is_store_admin",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:procesar_venta",
+      "kind": "db_rpc",
+      "path": "public.procesar_venta",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:request_employee_access",
+      "kind": "db_rpc",
+      "path": "public.request_employee_access",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:resolve_actor_snapshot",
+      "kind": "db_rpc",
+      "path": "public.resolve_actor_snapshot",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_aceptar_version_legal_tienda",
+      "kind": "db_rpc",
+      "path": "public.rpc_aceptar_version_legal_tienda",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_actualizar_cliente",
+      "kind": "db_rpc",
+      "path": "public.rpc_actualizar_cliente",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_actualizar_cupo_credito_global",
+      "kind": "db_rpc",
+      "path": "public.rpc_actualizar_cupo_credito_global",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_actualizar_permisos_empleado",
+      "kind": "db_rpc",
+      "path": "public.rpc_actualizar_permisos_empleado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_actualizar_precio_lote",
+      "kind": "db_rpc",
+      "path": "public.rpc_actualizar_precio_lote",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_actualizar_producto_catalogo",
+      "kind": "db_rpc",
+      "path": "public.rpc_actualizar_producto_catalogo",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_admin_get_clients",
+      "kind": "db_rpc",
+      "path": "public.rpc_admin_get_clients",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_anular_venta",
+      "kind": "db_rpc",
+      "path": "public.rpc_anular_venta",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_aplicar_inventariado_fisico",
+      "kind": "db_rpc",
+      "path": "public.rpc_aplicar_inventariado_fisico",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_asignar_proveedor_masivo",
+      "kind": "db_rpc",
+      "path": "public.rpc_asignar_proveedor_masivo",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_buscar_ventas_para_reembolso",
+      "kind": "db_rpc",
+      "path": "public.rpc_buscar_ventas_para_reembolso",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_check_and_force_close_shifts",
+      "kind": "db_rpc",
+      "path": "public.rpc_check_and_force_close_shifts",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_crear_cliente_fiado",
+      "kind": "db_rpc",
+      "path": "public.rpc_crear_cliente_fiado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_crear_factura_proveedor",
+      "kind": "db_rpc",
+      "path": "public.rpc_crear_factura_proveedor",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_eliminar_cliente",
+      "kind": "db_rpc",
+      "path": "public.rpc_eliminar_cliente",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_force_sale",
+      "kind": "db_rpc",
+      "path": "public.rpc_force_sale",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_gestionar_dispositivo",
+      "kind": "db_rpc",
+      "path": "public.rpc_gestionar_dispositivo",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_get_comprehensive_financial_report",
+      "kind": "db_rpc",
+      "path": "public.rpc_get_comprehensive_financial_report",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_get_comprehensive_shift_report",
+      "kind": "db_rpc",
+      "path": "public.rpc_get_comprehensive_shift_report",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_get_system_config",
+      "kind": "db_rpc",
+      "path": "public.rpc_get_system_config",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_log_security_event",
+      "kind": "db_rpc",
+      "path": "public.rpc_log_security_event",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_marcar_auditoria_revisada",
+      "kind": "db_rpc",
+      "path": "public.rpc_marcar_auditoria_revisada",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_auditoria_evidence_hub",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_auditoria_evidence_hub",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_cuentas_por_pagar",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_cuentas_por_pagar",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_documentos_legales_vigentes",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_documentos_legales_vigentes",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_empleados",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_empleados",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_estado_cuenta_cliente",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_estado_cuenta_cliente",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_gastos_turno",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_gastos_turno",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_historial_caja_multicanal",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_historial_caja_multicanal",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_lotes_activos_tienda",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_lotes_activos_tienda",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_mis_movimientos_turno",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_mis_movimientos_turno",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_proveedores_con_cxp",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_proveedores_con_cxp",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_obtener_turnos_forzados_pendientes",
+      "kind": "db_rpc",
+      "path": "public.rpc_obtener_turnos_forzados_pendientes",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_pay_supplier_invoice",
+      "kind": "db_rpc",
+      "path": "public.rpc_pay_supplier_invoice",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_procesar_reembolso_item",
+      "kind": "db_rpc",
+      "path": "public.rpc_procesar_reembolso_item",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_procesar_venta_v3",
+      "kind": "db_rpc",
+      "path": "public.rpc_procesar_venta_v3",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_publicar_version_legal",
+      "kind": "db_rpc",
+      "path": "public.rpc_publicar_version_legal",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_reconciliar_cierre_forzado",
+      "kind": "db_rpc",
+      "path": "public.rpc_reconciliar_cierre_forzado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_abono",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_abono",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_contra_movimiento",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_contra_movimiento",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_entrada",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_entrada",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_entrada_masiva",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_entrada_masiva",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_gasto_v2",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_gasto_v2",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_movimiento_inventario",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_movimiento_inventario",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_registrar_salida_logistica",
+      "kind": "db_rpc",
+      "path": "public.rpc_registrar_salida_logistica",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_soft_delete_product",
+      "kind": "db_rpc",
+      "path": "public.rpc_soft_delete_product",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_verificar_estado_legal_tienda",
+      "kind": "db_rpc",
+      "path": "public.rpc_verificar_estado_legal_tienda",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_verificar_estado_sesion",
+      "kind": "db_rpc",
+      "path": "public.rpc_verificar_estado_sesion",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:rpc_verify_store_pin",
+      "kind": "db_rpc",
+      "path": "public.rpc_verify_store_pin",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:slugify",
+      "kind": "db_rpc",
+      "path": "public.slugify",
+      "security_definer": false
+    },
+    {
+      "id": "db_rpc:solicitar_pase_diario",
+      "kind": "db_rpc",
+      "path": "public.solicitar_pase_diario",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:sync_product_stock_from_batches",
+      "kind": "db_rpc",
+      "path": "public.sync_product_stock_from_batches",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:toggle_empleado_activo",
+      "kind": "db_rpc",
+      "path": "public.toggle_empleado_activo",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:update_timestamp",
+      "kind": "db_rpc",
+      "path": "public.update_timestamp",
+      "security_definer": false
+    },
+    {
+      "id": "db_rpc:update_updated_at_column",
+      "kind": "db_rpc",
+      "path": "public.update_updated_at_column",
+      "security_definer": false
+    },
+    {
+      "id": "db_rpc:validar_pin_empleado",
+      "kind": "db_rpc",
+      "path": "public.validar_pin_empleado",
+      "security_definer": true
+    },
+    {
+      "id": "db_rpc:validate_payment_type",
+      "kind": "db_rpc",
+      "path": "public.validate_payment_type",
+      "security_definer": false
+    },
+    {
+      "id": "db_rls_policy:admin_profiles.admin_profiles_select_own",
+      "kind": "db_rls_policy",
+      "path": "public.admin_profiles",
+      "table": "admin_profiles"
+    },
+    {
+      "id": "db_rls_policy:admin_profiles.admin_profiles_update_self",
+      "kind": "db_rls_policy",
+      "path": "public.admin_profiles",
+      "table": "admin_profiles"
+    },
+    {
+      "id": "db_rls_policy:audit_caja.audit_caja_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.audit_caja",
+      "table": "audit_caja"
+    },
+    {
+      "id": "db_rls_policy:audit_logs.audit_logs_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.audit_logs",
+      "table": "audit_logs"
+    },
+    {
+      "id": "db_rls_policy:audit_precios.audit_precios_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.audit_precios",
+      "table": "audit_precios"
+    },
+    {
+      "id": "db_rls_policy:audit_seguridad.audit_seguridad_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.audit_seguridad",
+      "table": "audit_seguridad"
+    },
+    {
+      "id": "db_rls_policy:audit_ventas.audit_ventas_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.audit_ventas",
+      "table": "audit_ventas"
+    },
+    {
+      "id": "db_rls_policy:cash_movements.cash_movements_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.cash_movements",
+      "table": "cash_movements"
+    },
+    {
+      "id": "db_rls_policy:cash_movements.cash_movements_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.cash_movements",
+      "table": "cash_movements"
+    },
+    {
+      "id": "db_rls_policy:cash_sessions.cash_sessions_insert_admin",
+      "kind": "db_rls_policy",
+      "path": "public.cash_sessions",
+      "table": "cash_sessions"
+    },
+    {
+      "id": "db_rls_policy:cash_sessions.cash_sessions_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.cash_sessions",
+      "table": "cash_sessions"
+    },
+    {
+      "id": "db_rls_policy:cash_sessions.cash_sessions_update_admin",
+      "kind": "db_rls_policy",
+      "path": "public.cash_sessions",
+      "table": "cash_sessions"
+    },
+    {
+      "id": "db_rls_policy:client_ledger.ledger_read_store",
+      "kind": "db_rls_policy",
+      "path": "public.client_ledger",
+      "table": "client_ledger"
+    },
+    {
+      "id": "db_rls_policy:client_lifecycle_audit.client_lifecycle_audit_select_admin",
+      "kind": "db_rls_policy",
+      "path": "public.client_lifecycle_audit",
+      "table": "client_lifecycle_audit"
+    },
+    {
+      "id": "db_rls_policy:client_registration_confirmations.client_reg_confirmations_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.client_registration_confirmations",
+      "table": "client_registration_confirmations"
+    },
+    {
+      "id": "db_rls_policy:clients.clients_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.clients",
+      "table": "clients"
+    },
+    {
+      "id": "db_rls_policy:daily_passes.daily_passes_insert_own",
+      "kind": "db_rls_policy",
+      "path": "public.daily_passes",
+      "table": "daily_passes"
+    },
+    {
+      "id": "db_rls_policy:daily_passes.daily_passes_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.daily_passes",
+      "table": "daily_passes"
+    },
+    {
+      "id": "db_rls_policy:daily_passes.daily_passes_update_store",
+      "kind": "db_rls_policy",
+      "path": "public.daily_passes",
+      "table": "daily_passes"
+    },
+    {
+      "id": "db_rls_policy:employees.employees_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.employees",
+      "table": "employees"
+    },
+    {
+      "id": "db_rls_policy:employees.employees_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.employees",
+      "table": "employees"
+    },
+    {
+      "id": "db_rls_policy:employees.employees_update_store",
+      "kind": "db_rls_policy",
+      "path": "public.employees",
+      "table": "employees"
+    },
+    {
+      "id": "db_rls_policy:inventory_batches.batches_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.inventory_batches",
+      "table": "inventory_batches"
+    },
+    {
+      "id": "db_rls_policy:inventory_movement_batches.movement_batches_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.inventory_movement_batches",
+      "table": "inventory_movement_batches"
+    },
+    {
+      "id": "db_rls_policy:inventory_movements.movements_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.inventory_movements",
+      "table": "inventory_movements"
+    },
+    {
+      "id": "db_rls_policy:legal_document_versions.legal_versions_read_active_or_auth",
+      "kind": "db_rls_policy",
+      "path": "public.legal_document_versions",
+      "table": "legal_document_versions"
+    },
+    {
+      "id": "db_rls_policy:notifications.notifications_delete_store",
+      "kind": "db_rls_policy",
+      "path": "public.notifications",
+      "table": "notifications"
+    },
+    {
+      "id": "db_rls_policy:notifications.notifications_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.notifications",
+      "table": "notifications"
+    },
+    {
+      "id": "db_rls_policy:notifications.notifications_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.notifications",
+      "table": "notifications"
+    },
+    {
+      "id": "db_rls_policy:notifications.notifications_update_store",
+      "kind": "db_rls_policy",
+      "path": "public.notifications",
+      "table": "notifications"
+    },
+    {
+      "id": "db_rls_policy:payment_methods.admin_manage_methods",
+      "kind": "db_rls_policy",
+      "path": "public.payment_methods",
+      "table": "payment_methods"
+    },
+    {
+      "id": "db_rls_policy:payment_methods.read_active_methods",
+      "kind": "db_rls_policy",
+      "path": "public.payment_methods",
+      "table": "payment_methods"
+    },
+    {
+      "id": "db_rls_policy:product_price_history.Admin can insert price history",
+      "kind": "db_rls_policy",
+      "path": "public.product_price_history",
+      "table": "product_price_history"
+    },
+    {
+      "id": "db_rls_policy:product_price_history.Users can view price history of their store",
+      "kind": "db_rls_policy",
+      "path": "public.product_price_history",
+      "table": "product_price_history"
+    },
+    {
+      "id": "db_rls_policy:products.products_delete_admin_only",
+      "kind": "db_rls_policy",
+      "path": "public.products",
+      "table": "products"
+    },
+    {
+      "id": "db_rls_policy:products.products_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.products",
+      "table": "products"
+    },
+    {
+      "id": "db_rls_policy:products.products_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.products",
+      "table": "products"
+    },
+    {
+      "id": "db_rls_policy:products.products_update_store",
+      "kind": "db_rls_policy",
+      "path": "public.products",
+      "table": "products"
+    },
+    {
+      "id": "db_rls_policy:sale_item_batches.System can insert sale item batches",
+      "kind": "db_rls_policy",
+      "path": "public.sale_item_batches",
+      "table": "sale_item_batches"
+    },
+    {
+      "id": "db_rls_policy:sale_item_batches.Users can view sale item batches of their store",
+      "kind": "db_rls_policy",
+      "path": "public.sale_item_batches",
+      "table": "sale_item_batches"
+    },
+    {
+      "id": "db_rls_policy:sale_items.sale_items_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.sale_items",
+      "table": "sale_items"
+    },
+    {
+      "id": "db_rls_policy:sale_items.sale_items_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.sale_items",
+      "table": "sale_items"
+    },
+    {
+      "id": "db_rls_policy:sales.sales_insert_store",
+      "kind": "db_rls_policy",
+      "path": "public.sales",
+      "table": "sales"
+    },
+    {
+      "id": "db_rls_policy:sales.sales_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.sales",
+      "table": "sales"
+    },
+    {
+      "id": "db_rls_policy:store_legal_acceptances.store_legal_acceptances_select_store",
+      "kind": "db_rls_policy",
+      "path": "public.store_legal_acceptances",
+      "table": "store_legal_acceptances"
+    },
+    {
+      "id": "db_rls_policy:stores.stores_select_own",
+      "kind": "db_rls_policy",
+      "path": "public.stores",
+      "table": "stores"
+    },
+    {
+      "id": "db_rls_policy:stores.stores_update_own",
+      "kind": "db_rls_policy",
+      "path": "public.stores",
+      "table": "stores"
+    },
+    {
+      "id": "db_rls_policy:supplier_invoices.supplier_invoices_admin_only",
+      "kind": "db_rls_policy",
+      "path": "public.supplier_invoices",
+      "table": "supplier_invoices"
+    },
+    {
+      "id": "db_rls_policy:supplier_payments.supplier_payments_admin_only",
+      "kind": "db_rls_policy",
+      "path": "public.supplier_payments",
+      "table": "supplier_payments"
+    },
+    {
+      "id": "db_rls_policy:suppliers.Only admins can manage suppliers",
+      "kind": "db_rls_policy",
+      "path": "public.suppliers",
+      "table": "suppliers"
+    },
+    {
+      "id": "db_rls_policy:suppliers.Users can view suppliers of their store",
+      "kind": "db_rls_policy",
+      "path": "public.suppliers",
+      "table": "suppliers"
+    },
+    {
+      "id": "db_rls_policy:system_parameters.system_parameters_read_authenticated",
+      "kind": "db_rls_policy",
+      "path": "public.system_parameters",
+      "table": "system_parameters"
+    },
+    {
+      "id": "db_rls_policy:transaction_types.read_tx_types",
+      "kind": "db_rls_policy",
+      "path": "public.transaction_types",
+      "table": "transaction_types"
+    }
+  ],
+  "backend_totals": {
+    "db_table": 32,
+    "db_rpc": 101,
+    "db_rls_policy": 53,
+    "backend_nodes_total": 186,
+    "note": "backend_nodes vive separado de `nodes` (conteo de archivos frontend/src + supabase/migrations) según Fase 1 paso 4 del plan."
+  }
 }

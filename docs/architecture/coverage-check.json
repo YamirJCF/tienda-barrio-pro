@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-12T01:49:42.613Z",
+  "generated_at": "2026-12-12T11:02:45-05:00",
   "method": {
-    "script": "scripts/measure-coverage.mjs",
+    "script": "docs/architecture/scripts/measure-coverage.mjs",
     "seed": 20261211,
     "sampling": "aleatoria determinista (mulberry32) de 10 archivos sobre 204",
     "parser": "independiente: escaneo global de `from ...` e `import(...)`, con aislamiento de bloques <script> en .vue",

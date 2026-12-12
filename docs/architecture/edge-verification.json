@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-12T01:51:30.361Z",
+  "generated_at": "2026-12-12T11:02:45-05:00",
   "method": {
-    "script": "scripts/verify-edge-sample.mjs",
+    "script": "docs/architecture/scripts/verify-edge-sample.mjs",
     "sampling": "determinista: stride uniforme; 20 aristas internas + 10 externas",
     "checks": "evidence_line_exists · target_in_evidence_line · internal_target_in_nodes · imported_symbol_in_line (static/type-only) · dynamic_import_in_line (kind=dynamic)",
     "total_edges": 1311,

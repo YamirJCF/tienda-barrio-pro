@@ -3,8 +3,8 @@
  * build-write-path-matrix.mjs — Generación y verificación de write-path-matrix.json (v2)
  *
  * Modos:
- *   node scripts/build-write-path-matrix.mjs --generate  → escribe docs/architecture/write-path-matrix.json
- *   node scripts/build-write-path-matrix.mjs --verify    → valida el JSON en disco (solo lectura, exit 0/1)
+ *   node docs/architecture/scripts/build-write-path-matrix.mjs --generate  → escribe docs/architecture/write-path-matrix.json
+ *   node docs/architecture/scripts/build-write-path-matrix.mjs --verify    → valida el JSON en disco (solo lectura, exit 0/1)
  *
  * v2 (rama architecture-map, base ec2a781):
  *   - Cada referencia lleva `operation` ("read" | "write"), verificada leyendo la línea citada.
@@ -23,10 +23,20 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const OUT = path.resolve(ROOT, 'docs', 'architecture', 'write-path-matrix.json');
 
 // ---------------------------------------------------------------------------
@@ -702,7 +712,7 @@ const OFFLINE_SALES = {
 
 function buildMatrix() {
   return {
-    generated_at: new Date().toISOString(),
+    generated_at: GENERATED_AT,
     schema_version: 2,
     description: 'Matriz entidad × camino de escritura v2. Fuentes: persistence-matrix.json + lectura línea a línea de fuente (rama architecture-map, base ec2a781). v2 añade operation por referencia, columnas lectura_offline/cache_write_through/escritura_solo_local, corrección de 16 referencias reclasificadas de escritura a lectura, y asignación de request_employee_access.',
     conventions: {
@@ -874,6 +884,6 @@ if (args.includes('--generate')) {
 } else if (args.includes('--verify')) {
   verify();
 } else {
-  console.error('Uso: node scripts/build-write-path-matrix.mjs --generate | --verify');
+  console.error('Uso: node docs/architecture/scripts/build-write-path-matrix.mjs --generate | --verify');
   process.exit(2);
 }

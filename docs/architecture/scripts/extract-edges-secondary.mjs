@@ -11,11 +11,21 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Timestamp determinista (Muro M6): commit base, nunca Date.now().
+const GENERATED_AT = (() => {
+  try {
+    return execSync('git show -s --format=%cI HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('No se pudo obtener el timestamp del commit base (git show). Idempotencia comprometida.');
+  }
+})();
 const FRONTEND_SRC = path.resolve(ROOT, 'frontend', 'src');
 const OUT = path.resolve(ROOT, 'docs', 'architecture', 'edges-secondary-check.json');
 
@@ -141,6 +151,7 @@ const onlyInSecondary = [...secondaryInternal].filter((k) => !primaryInternal.ha
 const unresolvedInternal = extracted.filter((e) => e.is_internal && !e.resolved);
 
 const report = {
+  generated_at: GENERATED_AT,
   tool: '@vue/compiler-sfc + ts-morph',
   files_scanned: files.length,
   summary: {
