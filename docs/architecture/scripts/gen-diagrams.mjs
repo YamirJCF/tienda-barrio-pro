@@ -376,7 +376,7 @@ const l0Stats = {};
   const lsEdges = edges.edges.filter((e) => e.kind === 'local-storage');
   const rpcEdges = edges.edges.filter((e) => e.kind === 'supabase-rpc');
   const fromEdges = edges.edges.filter((e) => e.kind === 'supabase-from');
-  const idbNames = [...new Set(idbEdges.map((e) => e.db_name))].sort();
+  const idbNames = [...new Set(idbEdges.map((e) => e.db_name).filter(Boolean))].sort();
   let m = '---\ntitle: "L0 - Contexto del sistema (generado desde backend-inventory.json + edges.json)"\n---\nflowchart LR\n';
   m += '  subgraph Leyenda["Leyenda"]\n';
   m += '    LG1["Solido = interaccion directa | Punteado = runtime (suscripciones / almacen local)"]\n';

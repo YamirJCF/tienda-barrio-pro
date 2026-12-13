@@ -1,0 +1,17 @@
+{
+  "seed": 20261212,
+  "method": "mulberry32(seed) por capa; 1 por capa prioritaria (view/store/repository/composable/service) + round-robin alfabético",
+  "total": 10,
+  "files": [
+    "frontend/src/views/ClientDetailView.vue",
+    "frontend/src/stores/sales.ts",
+    "frontend/src/data/repositories/employeeRepository.ts",
+    "frontend/src/composables/useNetworkStatus.ts",
+    "frontend/src/services/syncInterceptor.ts",
+    "frontend/src/data/supabaseClient.ts",
+    "frontend/src/data/interfaces/DataSource.ts",
+    "frontend/src/data/sources/IndexedDBDataSource.ts",
+    "frontend/src/components/UserProfileSidebar.vue",
+    "frontend/src/main.ts"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T11:02:45-05:00",
+  "generated_at": "2026-12-12T15:54:12-05:00",
   "schema_version": 2,
   "description": "Matriz entidad × camino de escritura v2. Fuentes: persistence-matrix.json + lectura línea a línea de fuente (rama architecture-map, base ec2a781). v2 añade operation por referencia, columnas lectura_offline/cache_write_through/escritura_solo_local, corrección de 16 referencias reclasificadas de escritura a lectura, y asignación de request_employee_access.",
   "conventions": {

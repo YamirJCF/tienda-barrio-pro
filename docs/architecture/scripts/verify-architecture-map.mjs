@@ -357,7 +357,7 @@ if (!fs.existsSync(manifestPath)) {
   {
     const inv = backend.summary;
     const rlsOn = backend.tables.filter((t) => t.rls_enabled).length;
-    const idbNames = [...new Set(edges.edges.filter((e) => e.kind === 'indexeddb').map((e) => e.db_name))].sort();
+    const idbNames = [...new Set(edges.edges.filter((e) => e.kind === 'indexeddb').map((e) => e.db_name).filter(Boolean))].sort();
     const lsCount = edges.edges.filter((e) => e.kind === 'local-storage').length;
     const rpcCount = edges.edges.filter((e) => e.kind === 'supabase-rpc').length;
     const fromCount = edges.edges.filter((e) => e.kind === 'supabase-from').length;

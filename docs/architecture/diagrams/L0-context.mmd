@@ -13,7 +13,7 @@ flowchart LR
   rpc["Supabase RPC - 101 funciones publicas, 71 invocadas desde frontend"]
   rt["Supabase Realtime - postgres_changes (inventory/devices/presence)"]
   idb[("IndexedDB - 2 stores: tienda-cache-db + tienda-sync-db")]
-  ls[("localStorage - 61 aristas de acceso runtime")]
+  ls[("localStorage - 67 aristas de acceso runtime")]
   op --> spa
   spa --> auth
   spa -->|"76 aristas supabase-rpc"| rpc

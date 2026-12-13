@@ -69,6 +69,8 @@ const scriptPaths = [
   'docs/architecture/scripts/build-write-path-matrix.mjs',
   'docs/architecture/scripts/cycles-by-component.mjs',
   'docs/architecture/scripts/extract-findings.mjs',
+  'docs/architecture/scripts/select-blind-sample.mjs',
+  'docs/architecture/scripts/compare-blind-verifier.mjs',
   'docs/architecture/scripts/verify-architecture-map.mjs',
   'docs/architecture/scripts/build-manifest.mjs',
 ].filter((p) => fs.existsSync(path.resolve(ROOT, p)));
@@ -210,6 +212,8 @@ const manifest = {
     'node docs/architecture/scripts/cycles-by-component.mjs',
     'node docs/architecture/scripts/extract-findings.mjs',
     'node docs/architecture/scripts/gen-persistence-md.mjs',
+    'node docs/architecture/scripts/select-blind-sample.mjs',
+    'node docs/architecture/scripts/compare-blind-verifier.mjs',
     'node docs/architecture/scripts/build-manifest.mjs',
     'node docs/architecture/scripts/verify-architecture-map.mjs',
   ],

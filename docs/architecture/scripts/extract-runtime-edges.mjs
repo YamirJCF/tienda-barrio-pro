@@ -21,8 +21,17 @@
  *                      Variable no literal → arista `resolution:'non_literal'`
  *                      explícita (nunca un target inventado).
  *     - local-storage: localStorage.getItem/setItem/removeItem/clear/key (+window.*)
+ *                      y referencias desnudas al identificador/window.localStorage
+ *                      que no sean receptor de un método LS ya capturado
+ *                      (p.ej. `storage: localStorage` de pinia-plugin-persistedstate,
+ *                      `typeof localStorage`, `Object.keys(localStorage)`).
  *     - indexeddb:     openDB (import de 'idb') e indexedDB.*; nombre de DB por
- *                      dataflow de constantes del archivo.
+ *                      dataflow de constantes del archivo; + operaciones sobre
+ *                      handles idb rastreados por dataflow local (asignaciones
+ *                      desde openDB/funciones del archivo con openDB —p.ej. getDB—/
+ *                      .transaction/.objectStore/.createObjectStore, parámetros de
+ *                      opciones de openDB y parámetros tipados IDBPDatabase,
+ *                      IDBPTransaction, IDBObjectStore).
  *     - sync-queue:    llamadas a las exportaciones reales de data/syncQueue.ts
  *                      (imports con nombre o namespace, resueltos por specifier).
  *     - network-event: addEventListener('online'|'offline').
@@ -200,7 +209,7 @@ function chainOperation(call) {
 }
 
 function unwrap(init) {
-  while (init && (init.isKind(SyntaxKind.NonNullExpression) || init.isKind(SyntaxKind.ParenthesizedExpression) || init.isKind(SyntaxKind.AsExpression))) {
+  while (init && (init.isKind(SyntaxKind.NonNullExpression) || init.isKind(SyntaxKind.ParenthesizedExpression) || init.isKind(SyntaxKind.AsExpression) || init.isKind(SyntaxKind.AwaitExpression))) {
     init = init.getExpression();
   }
   return init;
@@ -239,7 +248,7 @@ const stats = {
   rpc_literal: 0, rpc_dynamic_resolved: 0,
   from_literal: 0, from_non_literal: 0, from_unknown_op: 0,
   from_skipped_array: 0, from_other_receiver: [],
-  store_use: 0, ls: 0, idb: 0, sq: 0, net: 0, route: 0,
+  store_use: 0, ls: 0, ls_ref: 0, idb: 0, idb_op: 0, sq: 0, net: 0, route: 0,
 };
 const isTest = (rel) => layerByPath.get(rel) === 'test';
 
@@ -378,7 +387,121 @@ function extractRoutes(rel, sf) {
   }
 }
 
-function analyzeCall(call, rel, offsetLine, sf) {
+// ─── Handles idb por bloque: dataflow local determinista (Fase 6, Muro M9) ───
+// Fuentes de handles: openDB(...); llamadas a funciones del archivo que contienen
+// openDB (p.ej. getDB); .transaction/.objectStore/.createObjectStore sobre handles;
+// parámetros de funciones de opción de openDB (upgrade/blocked/blocking/…);
+// parámetros tipados IDBPDatabase*/IDBPTransaction*/IDBObjectStore*.
+const IDB_OPTION_PROPS = new Set(['upgrade', 'blocked', 'blocking', 'versionchange', 'terminated', 'close']);
+const IDB_TYPE_RE = /\b(IDBPDatabase|IDBPTransaction|IDBObjectStore)\b/;
+const IDB_HANDLE_METHODS = new Set(['transaction', 'objectStore', 'createObjectStore']);
+
+function collectIdbHandles(sf, rel) {
+  const handles = new Set();
+  const fnNamesWithOpenDB = new Set();
+  const isIdbCallExpr = (expr) =>
+    expr.isKind(SyntaxKind.Identifier) && expr.getText() === 'openDB' && idbBindings.get(rel)?.has('openDB');
+
+  for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+    if (!isIdbCallExpr(call.getExpression())) continue;
+    // Función contenedora de openDB: su valor de retorno es un handle
+    let n = call.getParent();
+    while (n && !FN_KINDS.has(n.getKind())) n = n.getParent();
+    if (n) {
+      if (n.isKind(SyntaxKind.FunctionDeclaration) || n.isKind(SyntaxKind.MethodDeclaration)) {
+        const nm = n.getName();
+        if (nm) fnNamesWithOpenDB.add(nm);
+      } else {
+        const vd = n.getParent();
+        if (vd && vd.isKind(SyntaxKind.VariableDeclaration)) fnNamesWithOpenDB.add(vd.getName());
+      }
+    }
+    // Parámetros de las funciones de opción pasadas a openDB (upgrade(db)…)
+    for (const a of call.getArguments()) {
+      if (!a.isKind(SyntaxKind.ObjectLiteralExpression)) continue;
+      for (const prop of a.getProperties()) {
+        if (prop.isKind(SyntaxKind.MethodDeclaration)) {
+          // shorthand: upgrade(db) { … }
+          if (!IDB_OPTION_PROPS.has(prop.getName())) continue;
+          for (const p of prop.getParameters()) handles.add(p.getName());
+          continue;
+        }
+        if (!prop.isKind(SyntaxKind.PropertyAssignment)) continue;
+        if (!IDB_OPTION_PROPS.has(prop.getName())) continue;
+        const fn = prop.getInitializer();
+        if (!fn) continue;
+        if (fn.isKind(SyntaxKind.FunctionExpression) || fn.isKind(SyntaxKind.ArrowFunction)) {
+          for (const p of fn.getParameters()) handles.add(p.getName());
+        }
+      }
+    }
+  }
+
+  // Parámetros con tipo anotado IDBPDatabase/IDBPTransaction/IDBObjectStore
+  for (const p of sf.getDescendantsOfKind(SyntaxKind.Parameter)) {
+    const t = p.getTypeNode();
+    if (t && IDB_TYPE_RE.test(t.getText())) handles.add(p.getName());
+  }
+
+  // Dataflow iterativo de asignaciones (máx. 4 pasadas; convergencia determinista)
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    const consider = (name, init) => {
+      if (!name || handles.has(name) || !init) return;
+      const r = unwrap(init);
+      if (!r || !r.isKind(SyntaxKind.CallExpression)) return;
+      const expr = r.getExpression();
+      if (expr.isKind(SyntaxKind.Identifier)) {
+        if (isIdbCallExpr(expr) || fnNamesWithOpenDB.has(expr.getText())) {
+          handles.add(name);
+          changed = true;
+        }
+      } else if (expr.isKind(SyntaxKind.PropertyAccessExpression) && IDB_HANDLE_METHODS.has(expr.getName())) {
+        let root = expr.getExpression();
+        while (root.isKind(SyntaxKind.PropertyAccessExpression)) root = root.getExpression();
+        if (root.isKind(SyntaxKind.Identifier) && handles.has(root.getText())) {
+          handles.add(name);
+          changed = true;
+        }
+      }
+    };
+    for (const vd of sf.getDescendantsOfKind(SyntaxKind.VariableDeclaration)) consider(vd.getName(), vd.getInitializer());
+    for (const be of sf.getDescendantsOfKind(SyntaxKind.BinaryExpression)) {
+      if (be.getOperatorToken().getKind() === SyntaxKind.EqualsToken) consider(be.getLeft().getText(), be.getRight());
+    }
+    if (!changed) break;
+  }
+  return handles;
+}
+
+// ─── Referencias desnudas a localStorage (Fase 6, Muro M9) ───
+// Casos no cubiertos por receptores de métodos LS: `storage: localStorage`
+// (pinia-plugin-persistedstate), `typeof localStorage`, `Object.keys(localStorage)`,
+// `window.localStorage` como valor. Dedupe estructural contra la regla de métodos.
+function analyzeLocalStorageRefs(rel, offsetLine, sf) {
+  for (const id of sf.getDescendantsOfKind(SyntaxKind.Identifier)) {
+    if (id.getText() !== 'localStorage') continue;
+    const parent = id.getParent();
+    if (parent.isKind(SyntaxKind.PropertyAccessExpression)) {
+      // receptor de método LS (localStorage.getItem…) → ya capturado, o parte de
+      // una cadena mayor (window.localStorage) → la regla PropertyAccess decide
+      continue;
+    }
+    emitRuntime(rel, id.getStartLineNumber() + offsetLine, 'local-storage', 'local-storage', { method: 'reference' });
+    stats.ls_ref++;
+  }
+  for (const pa of sf.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression)) {
+    if (pa.getName() !== 'localStorage') continue;
+    const recv = pa.getExpression();
+    if (!recv.isKind(SyntaxKind.Identifier) || recv.getText() !== 'window') continue;
+    const parent = pa.getParent();
+    if (parent.isKind(SyntaxKind.PropertyAccessExpression) && parent.getExpression() === pa) continue;
+    emitRuntime(rel, pa.getStartLineNumber() + offsetLine, 'local-storage', 'local-storage', { method: 'reference' });
+    stats.ls_ref++;
+  }
+}
+
+function analyzeCall(call, rel, offsetLine, sf, idbHandles = new Set()) {
   const expr = call.getExpression();
   // Evidencia: en cadenas PropertyAccess (.from/.rpc/...) se cita la línea del nombre
   // del método, no el inicio de la expresión de llamada: en cadenas multilínea el
@@ -450,6 +573,18 @@ function analyzeCall(call, rel, offsetLine, sf) {
     return;
   }
 
+  if (idbHandles.size > 0) {
+    // Operaciones sobre handles idb rastreados: db.getAll(), tx.objectStore(),
+    // store.put(), db.objectStoreNames.contains(), cadenas tx.objectStore(x).put()…
+    let root = recv;
+    while (root.isKind(SyntaxKind.PropertyAccessExpression) || root.isKind(SyntaxKind.CallExpression)) root = root.getExpression();
+    if (root.isKind(SyntaxKind.Identifier) && idbHandles.has(root.getText())) {
+      emitRuntime(rel, line, 'indexeddb', 'indexeddb', { method: pname, receiver: recvText });
+      stats.idb_op++;
+      return;
+    }
+  }
+
   const ns = syncqNs.get(rel);
   if (ns && recvText === ns && syncqExports.has(pname)) {
     emitRuntime(rel, line, SYNCQ_REL, 'sync-queue', { fn: pname });
@@ -503,9 +638,11 @@ for (const abs of files) {
       }
     }
 
+    const idbHandles = idbBindings.has(rel) ? collectIdbHandles(sf, rel) : new Set();
     for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-      analyzeCall(call, rel, b.offsetLine, sf);
+      analyzeCall(call, rel, b.offsetLine, sf, idbHandles);
     }
+    analyzeLocalStorageRefs(rel, b.offsetLine, sf);
 
     if (rel === 'frontend/src/router/index.ts') extractRoutes(rel, sf);
   }
@@ -604,6 +741,7 @@ if (unresolved.length > 0) {
 // ─── Informe ───
 console.log(`extract-runtime-edges: +${runtimeUnique.length} runtime, +${backendEdges.length} backend → total ${allEdges.length}`);
 console.log('por kind: ' + JSON.stringify(byKind));
+console.log(`referencias localStorage desnudas: ${stats.ls_ref} | operaciones idb sobre handles: ${stats.idb_op}`);
 console.log(`Array.from descartados: ${stats.from_skipped_array} | otros receptores .from: ${stats.from_other_receiver.length} | operación 'unknown': ${stats.from_unknown_op}`);
 for (const x of stats.from_other_receiver) console.log('  other-receiver: ' + x);
 if (unresolved.length > 0) {

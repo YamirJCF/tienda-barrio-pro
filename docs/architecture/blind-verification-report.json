@@ -1,0 +1,75 @@
+{
+  "seed": 20261212,
+  "sample_source": "docs/architecture/blind-sample-input.json",
+  "blind_output_source": "docs/architecture/blind-verifier-output.json",
+  "edges_source": "docs/architecture/edges.json",
+  "tolerance_lines": 3,
+  "files_expected": 10,
+  "files_covered_by_blind": 10,
+  "files_missing_from_blind": [],
+  "files_extra_in_blind": [],
+  "blind_findings_total": 112,
+  "matched_exact": 112,
+  "matched_near": 0,
+  "missing_in_edges": 0,
+  "missing_details": [],
+  "near_details": [],
+  "recall_informativo": {
+    "aristas_ciegas_total": 112,
+    "no_reportadas_por_ciego": 0,
+    "recall_pct": 100,
+    "por_archivo": {
+      "frontend/src/views/ClientDetailView.vue": {
+        "edges_ciegas_en_edges_json": 19,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/stores/sales.ts": {
+        "edges_ciegas_en_edges_json": 22,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/data/repositories/employeeRepository.ts": {
+        "edges_ciegas_en_edges_json": 10,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/composables/useNetworkStatus.ts": {
+        "edges_ciegas_en_edges_json": 2,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/services/syncInterceptor.ts": {
+        "edges_ciegas_en_edges_json": 7,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/data/supabaseClient.ts": {
+        "edges_ciegas_en_edges_json": 3,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/data/interfaces/DataSource.ts": {
+        "edges_ciegas_en_edges_json": 0,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/data/sources/IndexedDBDataSource.ts": {
+        "edges_ciegas_en_edges_json": 19,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/components/UserProfileSidebar.vue": {
+        "edges_ciegas_en_edges_json": 12,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      },
+      "frontend/src/main.ts": {
+        "edges_ciegas_en_edges_json": 18,
+        "no_reportadas_por_ciego": 0,
+        "detalle": []
+      }
+    }
+  },
+  "gate": "OK — missing_in_edges === 0"
+}

@@ -1,0 +1,168 @@
+{
+  "generated_by": "blind-session",
+  "seed": 20261212,
+  "instruction": "Lee estos 10 archivos y lista todas sus dependencias con numero de linea.",
+  "files": [
+    {
+      "path": "frontend/src/views/ClientDetailView.vue",
+      "findings": [
+        { "line": 2, "category": "import_static", "reference": "vue" },
+        { "line": 3, "category": "import_static", "reference": "vue-router" },
+        { "line": 4, "category": "import_static", "reference": "../stores/clients" },
+        { "line": 5, "category": "import_static", "reference": "../stores/auth" },
+        { "line": 6, "category": "import_static", "reference": "../stores/cashRegister" },
+        { "line": 7, "category": "import_static", "reference": "../types (especificador type ClientTransaction)" },
+        { "line": 8, "category": "import_type_only", "reference": "../data/repositories/clientRepository" },
+        { "line": 9, "category": "import_static", "reference": "decimal.js" },
+        { "line": 10, "category": "import_static", "reference": "../components/ui/BaseModal.vue" },
+        { "line": 11, "category": "import_static", "reference": "../components/ui/BaseInput.vue" },
+        { "line": 12, "category": "import_static", "reference": "../components/ui/BaseButton.vue" },
+        { "line": 13, "category": "import_static", "reference": "../components/ui/BaseListSkeleton.vue" },
+        { "line": 14, "category": "import_static", "reference": "../components/ClientFormModal.vue" },
+        { "line": 15, "category": "import_static", "reference": "lucide-vue-next" },
+        { "line": 31, "category": "import_static", "reference": "../composables/useCurrencyFormat" },
+        { "line": 32, "category": "import_static", "reference": "../composables/useNotifications" },
+        { "line": 36, "category": "store_use", "reference": "useClientsStore()" },
+        { "line": 37, "category": "store_use", "reference": "useAuthStore()" },
+        { "line": 38, "category": "store_use", "reference": "useCashRegisterStore()" }
+      ]
+    },
+    {
+      "path": "frontend/src/stores/sales.ts",
+      "findings": [
+        { "line": 1, "category": "import_static", "reference": "pinia" },
+        { "line": 2, "category": "import_static", "reference": "vue" },
+        { "line": 3, "category": "import_static", "reference": "decimal.js" },
+        { "line": 4, "category": "import_static", "reference": "../data/serializers" },
+        { "line": 5, "category": "import_static", "reference": "../utils/storage" },
+        { "line": 6, "category": "import_static", "reference": "../utils/uuid" },
+        { "line": 7, "category": "import_type_only", "reference": "../types" },
+        { "line": 8, "category": "import_static", "reference": "./cashRegister" },
+        { "line": 9, "category": "import_static", "reference": "./auth" },
+        { "line": 10, "category": "import_static", "reference": "./inventory" },
+        { "line": 11, "category": "import_static", "reference": "./clients" },
+        { "line": 12, "category": "import_static", "reference": "./notificationsStore" },
+        { "line": 13, "category": "import_static", "reference": "../composables/useNotifications" },
+        { "line": 14, "category": "import_static", "reference": "../data/repositories/saleRepository" },
+        { "line": 15, "category": "import_static", "reference": "../data/syncQueue" },
+        { "line": 38, "category": "store_use", "reference": "useCashRegisterStore()" },
+        { "line": 39, "category": "store_use", "reference": "useAuthStore()" },
+        { "line": 197, "category": "sync_queue", "reference": "getPendingSales() (importada de ../data/syncQueue)" },
+        { "line": 340, "category": "store_use", "reference": "useInventoryStore()" },
+        { "line": 351, "category": "store_use", "reference": "useClientsStore()" },
+        { "line": 363, "category": "store_use", "reference": "useNotificationsStore()" },
+        { "line": 456, "category": "local_storage", "reference": "storage: localStorage (persist de pinia-plugin-persistedstate)" }
+      ]
+    },
+    {
+      "path": "frontend/src/data/repositories/employeeRepository.ts",
+      "findings": [
+        { "line": 9, "category": "import_static", "reference": "../../types" },
+        { "line": 10, "category": "import_static", "reference": "../../types/database.types" },
+        { "line": 11, "category": "import_static", "reference": "./supabaseAdapter" },
+        { "line": 12, "category": "import_static", "reference": "../supabaseClient" },
+        { "line": 13, "category": "import_static", "reference": "../../utils/logger" },
+        { "line": 107, "category": "supabase_rpc", "reference": "rpc_obtener_empleados" },
+        { "line": 143, "category": "supabase_rpc", "reference": "rpc_actualizar_permisos_empleado" },
+        { "line": 180, "category": "supabase_rpc", "reference": "crear_empleado" },
+        { "line": 227, "category": "supabase_rpc", "reference": "actualizar_pin_empleado" },
+        { "line": 257, "category": "supabase_rpc", "reference": "toggle_empleado_activo" }
+      ]
+    },
+    {
+      "path": "frontend/src/composables/useNetworkStatus.ts",
+      "findings": [
+        { "line": 6, "category": "import_static", "reference": "vue" },
+        { "line": 7, "category": "import_static", "reference": "./useNotifications" }
+      ]
+    },
+    {
+      "path": "frontend/src/services/syncInterceptor.ts",
+      "findings": [
+        { "line": 12, "category": "import_static", "reference": "../data/supabaseClient" },
+        { "line": 13, "category": "import_static", "reference": "../data/syncQueue" },
+        { "line": 14, "category": "import_static", "reference": "../utils/logger" },
+        { "line": 115, "category": "supabase_from", "reference": "admin_profiles" },
+        { "line": 125, "category": "supabase_from", "reference": "employees" },
+        { "line": 253, "category": "sync_queue", "reference": "addToSyncQueue(queueType, payload)" },
+        { "line": 321, "category": "sync_queue", "reference": "addToSyncQueue(queueType, payload)" }
+      ]
+    },
+    {
+      "path": "frontend/src/data/supabaseClient.ts",
+      "findings": [
+        { "line": 14, "category": "import_static", "reference": "@supabase/supabase-js" },
+        { "line": 15, "category": "import_static", "reference": "../utils/logger" },
+        { "line": 116, "category": "supabase_from", "reference": "stores" }
+      ]
+    },
+    {
+      "path": "frontend/src/data/interfaces/DataSource.ts",
+      "findings": []
+    },
+    {
+      "path": "frontend/src/data/sources/IndexedDBDataSource.ts",
+      "findings": [
+        { "line": 19, "category": "import_static", "reference": "idb" },
+        { "line": 20, "category": "import_static", "reference": "decimal.js" },
+        { "line": 21, "category": "import_type_only", "reference": "../interfaces/DataSource" },
+        { "line": 22, "category": "import_static", "reference": "../../utils/logger" },
+        { "line": 79, "category": "indexeddb", "reference": "openDB(DB_NAME='tienda-cache-db', DB_VERSION, {...})" },
+        { "line": 83, "category": "indexeddb", "reference": "db.objectStoreNames.contains(storeName)" },
+        { "line": 84, "category": "indexeddb", "reference": "db.createObjectStore(storeName, { keyPath: 'id' })" },
+        { "line": 86, "category": "indexeddb", "reference": "store.createIndex(index.name, index.keyPath, ...)" },
+        { "line": 166, "category": "indexeddb", "reference": "db.getAll(storeName)" },
+        { "line": 177, "category": "indexeddb", "reference": "db.get(storeName, id)" },
+        { "line": 188, "category": "indexeddb", "reference": "db.getAllFromIndex(storeName, indexName, value)" },
+        { "line": 200, "category": "indexeddb", "reference": "db.put(storeName, serialized)" },
+        { "line": 209, "category": "indexeddb", "reference": "db.transaction(storeName, 'readwrite')" },
+        { "line": 210, "category": "indexeddb", "reference": "tx.objectStore(storeName)" },
+        { "line": 213, "category": "indexeddb", "reference": "store.clear()" },
+        { "line": 218, "category": "indexeddb", "reference": "store.put(serialized)" },
+        { "line": 231, "category": "indexeddb", "reference": "db.delete(storeName, id)" },
+        { "line": 240, "category": "indexeddb", "reference": "db.clear(storeName)" },
+        { "line": 250, "category": "indexeddb", "reference": "db.count(storeName)" }
+      ]
+    },
+    {
+      "path": "frontend/src/components/UserProfileSidebar.vue",
+      "findings": [
+        { "line": 2, "category": "import_static", "reference": "vue" },
+        { "line": 3, "category": "import_static", "reference": "../composables/useDataSource" },
+        { "line": 4, "category": "import_static", "reference": "../data/syncQueue" },
+        { "line": 5, "category": "import_static", "reference": "vue-router" },
+        { "line": 7, "category": "import_static", "reference": "../stores/preferences" },
+        { "line": 8, "category": "import_static", "reference": "../stores/auth" },
+        { "line": 9, "category": "import_static", "reference": "../utils/logger" },
+        { "line": 10, "category": "import_static", "reference": "@/components/security/ChangePasswordModal.vue" },
+        { "line": 11, "category": "import_static", "reference": "lucide-vue-next" },
+        { "line": 51, "category": "store_use", "reference": "useAuthStore()" },
+        { "line": 53, "category": "store_use", "reference": "usePreferencesStore()" },
+        { "line": 61, "category": "sync_queue", "reference": "getQueueSize() (importada de ../data/syncQueue)" }
+      ]
+    },
+    {
+      "path": "frontend/src/main.ts",
+      "findings": [
+        { "line": 1, "category": "import_static", "reference": "virtual:pwa-register" },
+        { "line": 2, "category": "import_static", "reference": "./init" },
+        { "line": 6, "category": "import_static", "reference": "./index.css" },
+        { "line": 7, "category": "import_static", "reference": "vue-virtual-scroller/dist/vue-virtual-scroller.css" },
+        { "line": 8, "category": "import_static", "reference": "vue" },
+        { "line": 9, "category": "import_static", "reference": "pinia" },
+        { "line": 10, "category": "import_static", "reference": "pinia-plugin-persistedstate" },
+        { "line": 11, "category": "import_static", "reference": "vue-virtual-scroller" },
+        { "line": 12, "category": "import_static", "reference": "./App.vue" },
+        { "line": 13, "category": "import_static", "reference": "./router" },
+        { "line": 14, "category": "import_static", "reference": "vue-toastification" },
+        { "line": 15, "category": "import_static", "reference": "vue-toastification/dist/index.css" },
+        { "line": 16, "category": "import_static", "reference": "./utils/logger" },
+        { "line": 17, "category": "import_static", "reference": "./stores/auth" },
+        { "line": 18, "category": "import_static", "reference": "./stores/preferences" },
+        { "line": 31, "category": "import_dynamic", "reference": "./utils/authTokenInterceptor" },
+        { "line": 43, "category": "store_use", "reference": "usePreferencesStore(pinia)" },
+        { "line": 50, "category": "store_use", "reference": "useAuthStore(pinia)" }
+      ]
+    }
+  ]
+}

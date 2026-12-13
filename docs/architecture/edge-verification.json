@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-12T13:49:09-05:00",
+  "generated_at": "2026-12-12T15:54:12-05:00",
   "method": {
     "script": "docs/architecture/scripts/verify-edge-sample.mjs",
     "sampling": "determinista: stride uniforme; 20 aristas internas + 10 externas",
     "checks": "evidence_line_exists · target_in_evidence_line · internal_target_in_nodes · imported_symbol_in_line (static/type-only) · dynamic_import_in_line (kind=dynamic)",
-    "total_edges": 2359,
+    "total_edges": 2417,
     "sample_size": 30
   },
   "summary": {

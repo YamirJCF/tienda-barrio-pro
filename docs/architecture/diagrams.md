@@ -1,7 +1,7 @@
 # Índice de diagramas — Tienda Barrio Pro
 
 > GENERADO por `docs/architecture/scripts/gen-diagrams.mjs` — no editar a mano.
-> Generated: 2026-12-12T14:31:13-05:00 · Fuentes: `edges.json`, `nodes.json`, `backend-inventory.json`, `persistence-matrix.json`, `write-path-matrix.json`, `cycles-by-component.json`.
+> Generated: 2026-12-12T15:54:12-05:00 · Fuentes: `edges.json`, `nodes.json`, `backend-inventory.json`, `persistence-matrix.json`, `write-path-matrix.json`, `cycles-by-component.json`.
 > Regeneración: `node docs/architecture/scripts/gen-diagrams.mjs` y luego `mmdc -i docs/architecture/diagrams/<nombre>.mmd -o docs/architecture/diagrams/<nombre>.svg -b transparent` por cada `.mmd`.
 
 ## Leyenda obligatoria (todos los diagramas)
