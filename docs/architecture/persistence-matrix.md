@@ -1,7 +1,7 @@
 # Matriz de persistencia — Tienda Barrio Pro
 
 > GENERADO por `docs/architecture/scripts/gen-persistence-md.mjs` — no editar a mano.
-> Generated: 2026-12-12T15:54:12-05:00 · Fuentes: `write-path-matrix.json` (schema v2) + `persistence-matrix.json` + `nodes.json`.
+> Generated: 2026-12-13T09:35:32-05:00 · Fuentes: `write-path-matrix.json` (schema v2) + `persistence-matrix.json` + `nodes.json`.
 > Regeneración: `node docs/architecture/scripts/gen-persistence-md.mjs` (aserciones de reconciliación integradas: si un dato no cuadra, el script no escribe).
 
 ## 1. Tabla por entidad

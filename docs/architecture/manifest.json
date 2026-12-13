@@ -1,10 +1,14 @@
 {
-  "generated_at": "2026-12-12T15:54:12-05:00",
-  "base_commit": "3e4f668",
+  "generated_at": "2026-12-13T09:35:32-05:00",
+  "base_commit": "eb44a62",
   "origin_master_sha": "ec2a78159460e94186ae6d04e9dc043901f12ec8",
   "branch": "architecture-map",
   "tools": {
-    "node": "v24.12.0"
+    "node": "v24.12.0",
+    "ts_morph": "28.0.0",
+    "vue_compiler_sfc": "3.5.47",
+    "mmdc": "12.2.0",
+    "postgres": "17.6"
   },
   "source_counts": {
     "nodes_total": 306,
@@ -74,6 +78,11 @@
       "sha256": "d37e3cc4b9df493f4f0d35958d6a8a7543f2247a85c15d91a9b840bbfcba1df1",
       "bytes": 31
     },
+    "docs/architecture/INFORME_MAPA_ARQUITECTURA.md": {
+      "role": "artifact",
+      "sha256": "c80cc71f2fb6969b8d574ae7ecd4a3be391034d8a016ee58f6456245831e0fc7",
+      "bytes": 12371
+    },
     "docs/architecture/PLAN_CIERRE_9_BRECHAS.md": {
       "role": "artifact",
       "sha256": "405b8a49db518c0a26cecd552b63538ea87bc856bbfcd30fcbfde5b95712f834",
@@ -81,7 +90,7 @@
     },
     "docs/architecture/backend-inventory.json": {
       "role": "artifact",
-      "sha256": "265b33e5dee9110f932aff90a6a2d8fd6d98fcc18c274d35bb7ed2a79e23fec9",
+      "sha256": "eb03ac143aaf6d63f69d7acfa6acdb6248a6985ca66eca1159e5f8a35e2118e1",
       "bytes": 606036
     },
     "docs/architecture/blind-sample-input.json": {
@@ -101,17 +110,17 @@
     },
     "docs/architecture/coverage-check.json": {
       "role": "artifact",
-      "sha256": "4ecdf31b7e107c7dc1f2e1a0b3a6a27f107ca311a42949ece08a6c9e852a89d4",
+      "sha256": "ca57c68b1d6d44090e77d15f7c32b920fe7356af7ef41b13f736fd3ad5811279",
       "bytes": 2606
     },
     "docs/architecture/cycles-by-component.json": {
       "role": "artifact",
-      "sha256": "01a8aa05b257d024580aa14d369cbbe63d9d888e662831c577a09d41f73b84c6",
+      "sha256": "9eba8c2ba18bb56fdcaf050aeae3dbf0fc62843ee73396ee21ccef7a38ef9f65",
       "bytes": 11552
     },
     "docs/architecture/diagrams.md": {
       "role": "artifact",
-      "sha256": "95145c82a89c71e55617eb49c33220a225f9e1647e6e8d48d514f6130bf98587",
+      "sha256": "595ee3881b5340f98b014646dbcc4f33179da1bda0f0342d8ffc0226c0eca048",
       "bytes": 4945
     },
     "docs/architecture/diagrams/L0-context.mmd": {
@@ -356,22 +365,22 @@
     },
     "docs/architecture/edge-verification.json": {
       "role": "artifact",
-      "sha256": "5dbc57295a357e015ecaa803d9417b64762eb95383bc01ad242b4c5369e878e0",
+      "sha256": "ebba81446de8b7b8888571d703ed2c1e3f9e097938b5a635e2f7bfc16f4fe5c6",
       "bytes": 22880
     },
     "docs/architecture/edges-secondary-check.json": {
       "role": "artifact",
-      "sha256": "2c63441507420d7f3f60d1a7312ba9c9d4812f2ccc8e23ee3e6e2cc78e3a9bd6",
+      "sha256": "101b9efb476d29b808d5a5b9fc855da2e44bc2d8c07f4ee3358ca22b294ba9f2",
       "bytes": 1161
     },
     "docs/architecture/edges.json": {
       "role": "artifact",
-      "sha256": "9a686b8ec63bf6d8bd8caa745cb7891f77dbf54434ccc0fb95395c236ed507ee",
+      "sha256": "4b4e33ad637118403df23047cd077441e88a6d57df3d83e60b0380eb708804eb",
       "bytes": 1411641
     },
     "docs/architecture/findings.json": {
       "role": "artifact",
-      "sha256": "79f33c27fca94eef5c43159ca4a158aa896ce0f52b79970696473190633de51d",
+      "sha256": "6af8ec32e0c8acafe5f41c58fda3c7c8b9e98e382e1b4a83c2573e7b08b7ef73",
       "bytes": 65049
     },
     "docs/architecture/findings.md": {
@@ -379,24 +388,29 @@
       "sha256": "ab3741fe79e1b17a5f2aa99af210ce51c42ab3e909a9de7ace489160b841ab0e",
       "bytes": 40812
     },
+    "docs/architecture/idempotency-check.json": {
+      "role": "artifact",
+      "sha256": "2c24f8f71f1afc14d872055f09e6c8729ab7402c9dba687a2a0354e3dab30a3e",
+      "bytes": 300
+    },
     "docs/architecture/layer-classification.json": {
       "role": "artifact",
-      "sha256": "7c40e344e68c22281d98f4b4710793029a98b177aa8128e80e217a408dc4c797",
+      "sha256": "d1af0eb78dac61fa9cede954a3522a59e923288e06cf0e61f41042c61411cd3d",
       "bytes": 2209
     },
     "docs/architecture/nodes.json": {
       "role": "artifact",
-      "sha256": "fd5beffc657d0acbdaa6ac90d7b5acc1b5d8e856b902468ff69c250fc4f34d9f",
+      "sha256": "397d97a04e8a3c17e76b34f6f75b5c30b58e819941ed7b7b6307ededa791d000",
       "bytes": 199843
     },
     "docs/architecture/persistence-matrix.json": {
       "role": "artifact",
-      "sha256": "1d81bc4a867df09c40634f067c53b791913f7ad4611a0d0249a91653dfe74a7d",
+      "sha256": "114dd968bb5b5eb6c2ae12ae8242d63c45584d308a3c39fa01ed8c9633206fbe",
       "bytes": 68482
     },
     "docs/architecture/persistence-matrix.md": {
       "role": "artifact",
-      "sha256": "7f23c61efb08955c9176e633f554f66fc7085b3ce86ec15aa13ad1213ea5ddf9",
+      "sha256": "ab042b66c811268c3892cd0b47f0f8629d64bfcf1e286863e4c987eeb123db30",
       "bytes": 13466
     },
     "docs/architecture/unresolved.json": {
@@ -406,7 +420,7 @@
     },
     "docs/architecture/write-path-matrix.json": {
       "role": "artifact",
-      "sha256": "fb1d226c27f9fb3ed5d8e0872ca6e00674b82cae2970f6617e51bd6fb3d50565",
+      "sha256": "d27a1d88d50a42e7519475435d67bb3f0cf5fe2642af21dfa3b91786ebab28d4",
       "bytes": 51077
     },
     "docs/architecture/scripts/extract-nodes.mjs": {
@@ -484,6 +498,11 @@
       "sha256": "a4455623c9104e6545b2cf032540b29400b61f0b84ea9c1590a8ddf7c922aa24",
       "bytes": 6893
     },
+    "docs/architecture/scripts/run-idempotency-ab.mjs": {
+      "role": "artifact",
+      "sha256": "0dc7734297cc14cbf81d31a485ceebb25473e85d0ba3e9c8709c3a5612fe486f",
+      "bytes": 4853
+    },
     "docs/architecture/scripts/verify-architecture-map.mjs": {
       "role": "artifact",
       "sha256": "37ca9cef2d0bc34274005cdf8611023544f84f3d445a1db456248feb762e4701",
@@ -491,8 +510,8 @@
     },
     "docs/architecture/scripts/build-manifest.mjs": {
       "role": "artifact",
-      "sha256": "25b2c33569e7c7efa003a0761f2836d89bd1975e7f16f9b55f8659943e151ca5",
-      "bytes": 11299
+      "sha256": "341a074e025adb28da9104367a3dd81ed2ab9185b797d3a1be680e65abce44ac",
+      "bytes": 12507
     }
   },
   "referenced_files": {
@@ -504,6 +523,13 @@
       "sha256": "2fe8aa8765b46cfc317280767eaa654cf1850db3b74c15cf98826c5dc33d0c98",
       "bytes": 66847
     }
+  },
+  "idempotency_check": {
+    "method": "pipeline de generación completo ejecutado dos veces (Corrida A y B); SHA-256 de todos los artefactos de docs/architecture/ (excluye manifest.json e idempotency-check.json) comparados byte-a-byte",
+    "runs": 2,
+    "checked_files": 86,
+    "identical_byte_for_byte": true,
+    "diffs": []
   },
   "commands_executed": [
     "node docs/architecture/scripts/extract-nodes.mjs",
@@ -523,6 +549,7 @@
     "node docs/architecture/scripts/gen-persistence-md.mjs",
     "node docs/architecture/scripts/select-blind-sample.mjs",
     "node docs/architecture/scripts/compare-blind-verifier.mjs",
+    "node docs/architecture/scripts/run-idempotency-ab.mjs",
     "node docs/architecture/scripts/build-manifest.mjs",
     "node docs/architecture/scripts/verify-architecture-map.mjs"
   ],
@@ -532,7 +559,7 @@
       "exit_code": 0,
       "runs": 2,
       "identical": true,
-      "summary": "Total: 142 comprobaciones, 142 OK, 0 FAIL"
+      "summary": "Total: 145 comprobaciones, 145 OK, 0 FAIL"
     },
     "write_path_matrix_verify": {
       "command": "node docs/architecture/scripts/build-write-path-matrix.mjs --verify",

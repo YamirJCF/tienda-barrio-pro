@@ -71,6 +71,7 @@ const scriptPaths = [
   'docs/architecture/scripts/extract-findings.mjs',
   'docs/architecture/scripts/select-blind-sample.mjs',
   'docs/architecture/scripts/compare-blind-verifier.mjs',
+  'docs/architecture/scripts/run-idempotency-ab.mjs',
   'docs/architecture/scripts/verify-architecture-map.mjs',
   'docs/architecture/scripts/build-manifest.mjs',
 ].filter((p) => fs.existsSync(path.resolve(ROOT, p)));
@@ -122,6 +123,29 @@ const diagramStats = {
   },
 };
 
+// Versiones exactas de herramientas (Fase 7, Criterio #4/#7): deterministas.
+function pkgVersion(relPkgJson) {
+  try {
+    return JSON.parse(fs.readFileSync(path.resolve(ROOT, relPkgJson), 'utf8')).version;
+  } catch {
+    return null;
+  }
+}
+function execVersion(cmd) {
+  try {
+    return execSync(cmd, { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+}
+const toolVersions = {
+  node: process.version,
+  ts_morph: pkgVersion('frontend/node_modules/ts-morph/package.json'),
+  vue_compiler_sfc: pkgVersion('frontend/node_modules/@vue/compiler-sfc/package.json'),
+  mmdc: execVersion('mmdc --version'),
+  postgres: execVersion('docker exec supabase_db_prueba psql -U postgres -tAc "SHOW server_version;"'),
+};
+
 let baseCommit = 'desconocido';
 let branch = 'desconocido';
 let originMasterSha = 'desconocido';
@@ -135,14 +159,19 @@ try {
   originMasterSha = execSync('git rev-parse origin/master', { cwd: ROOT, encoding: 'utf8' }).trim();
 } catch {}
 
+// idempotency_check (Fase 7, Criterio #4): resultado de la prueba A/B byte-a-byte
+// escrita por run-idempotency-ab.mjs. Determinista (sin timestamp propio).
+const idbCheckPath = path.join(OUT, 'idempotency-check.json');
+const idempotencyCheck = fs.existsSync(idbCheckPath)
+  ? JSON.parse(fs.readFileSync(idbCheckPath, 'utf8'))
+  : null;
+
 const manifest = {
   generated_at: GENERATED_AT,
   base_commit: baseCommit,
   origin_master_sha: originMasterSha,
   branch,
-  tools: {
-    node: process.version,
-  },
+  tools: toolVersions,
   source_counts: {
     nodes_total: nodes.total_nodes,
     layers: Object.keys(nodes.layers).length,
@@ -196,6 +225,7 @@ const manifest = {
   },
   artifacts,
   referenced_files: referenced,
+  idempotency_check: idempotencyCheck,
   commands_executed: [
     'node docs/architecture/scripts/extract-nodes.mjs',
     'node docs/architecture/scripts/extract-backend.mjs --docker-container supabase_db_prueba',
@@ -214,6 +244,7 @@ const manifest = {
     'node docs/architecture/scripts/gen-persistence-md.mjs',
     'node docs/architecture/scripts/select-blind-sample.mjs',
     'node docs/architecture/scripts/compare-blind-verifier.mjs',
+    'node docs/architecture/scripts/run-idempotency-ab.mjs',
     'node docs/architecture/scripts/build-manifest.mjs',
     'node docs/architecture/scripts/verify-architecture-map.mjs',
   ],

@@ -1,0 +1,7 @@
+{
+  "method": "pipeline de generación completo ejecutado dos veces (Corrida A y B); SHA-256 de todos los artefactos de docs/architecture/ (excluye manifest.json e idempotency-check.json) comparados byte-a-byte",
+  "runs": 2,
+  "checked_files": 86,
+  "identical_byte_for_byte": true,
+  "diffs": []
+}
