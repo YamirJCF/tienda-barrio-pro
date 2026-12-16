@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * Verificador Determinista de la Aduana Inmutable (Partes 2 y 3 — Motor git diff + Reglas 1 a 6)
+ * Verificador Determinista de la Aduana Inmutable (Partes 2, 3 y 4 — Motor git diff + Reglas 0 a 6)
  *
  * Evalúa ÚNICAMENTE líneas/archivos tocados en el git diff (cero bloqueos por deuda histórica):
+ *   - Regla 0 (Inmutabilidad): Bloquea modificaciones en rutas protegidas (.github/workflows/**,
+ *              .github/CODEOWNERS, scripts/verify-*.mjs, .githooks/**, eslint/tsconfig/vite config)
+ *              y verifica monotonicidad estricta en contracts/baseline-walls.json.
  *   - Regla 1: Cero evasiones de tipos (: any, as any, <any>), directivas @ts-* / eslint-disable
  *              en líneas añadidas + ESLint (--no-inline-config --report-unused-disable-directives) en líneas añadidas.
  *   - Regla 2 (TS/Vue & SQL): Cero catch {} vacíos ni catch solo-log / retorno neutro silencioso en bloques tocados;
@@ -19,7 +22,7 @@
  *   node scripts/verify-aduana.mjs --local [--base HEAD] [--repo <dir>] [--db-url <url>] [--db-types-file <path>]
  *   node scripts/verify-aduana.mjs --pre-commit [--repo <dir>]
  *   node scripts/verify-aduana.mjs --ci [--base origin/master] [--repo <dir>] [--db-url <url>] [--db-types-file <path>]
- *   node scripts/verify-aduana.mjs --simulate <any-added|log-only-catch|store-supabase-write|testwashing|new-cycle|unsafe-migration|types-drift|all>
+ *   node scripts/verify-aduana.mjs --simulate <any-added|log-only-catch|store-supabase-write|testwashing|new-cycle|unsafe-migration|types-drift|tamper-verifier|all>
  */
 
 import fs from 'node:fs';
@@ -27,6 +30,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { checkBaselineMonotonicity } from './verify-code-walls.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -99,6 +103,22 @@ const SECURITY_DEFINER_IDENTITY_HELPERS = [
 ];
 
 const DATABASE_TYPES_REL_PATH = 'frontend/src/types/database.types.ts';
+const BASELINE_WALLS_REL_PATH = 'contracts/baseline-walls.json';
+
+const PROTECTED_GOVERNANCE_PATTERNS = [
+  /^\.github\/workflows\/.+/,
+  /^\.github\/CODEOWNERS$/,
+  /^scripts\/verify-[^/]+\.mjs$/,
+  /^\.githooks\/.+/,
+  /^frontend\/eslint\.config\.[^/]+$/,
+  /^frontend\/tsconfig(?:\.[^/]+)?\.json$/,
+  /^frontend\/vite\.config\.[^/]+$/,
+];
+
+export function isProtectedGovernancePath(relPath) {
+  const rel = normalizePath(relPath);
+  return PROTECTED_GOVERNANCE_PATTERNS.some((re) => re.test(rel));
+}
 
 function normalizePath(p) {
   return String(p || '').replace(/\\/g, '/').trim();
@@ -1453,15 +1473,17 @@ function collectDiffEntries(repoRoot, mode, baseRef) {
     diffText = runGit(repoRoot, ['diff', '--unified=0', '--no-color', '--no-renames', ref]);
     for (const [k, v] of parseUnifiedDiff(diffText)) entries.set(k, v);
 
-    // Incluir archivos nuevos untracked dentro de frontend/src/, landing/src/ y supabase/migrations/
-    const untrackedRaw = runGit(
-      repoRoot,
-      ['ls-files', '--others', '--exclude-standard', '--', 'frontend/src', 'landing/src', 'supabase/migrations'],
-      true
-    );
+    // Incluir archivos nuevos untracked dentro de rutas vigiladas (código, migraciones o gobernanza)
+    const untrackedRaw = runGit(repoRoot, ['ls-files', '--others', '--exclude-standard'], true);
     for (const rawLine of (untrackedRaw || '').split(/\r?\n/)) {
       const rel = normalizePath(rawLine);
-      if (!rel || (!isTrackedCodeFile(rel) && !isMigrationSqlFile(rel)) || entries.has(rel)) continue;
+      if (
+        !rel ||
+        (!isTrackedCodeFile(rel) && !isMigrationSqlFile(rel) && !isProtectedGovernancePath(rel)) ||
+        entries.has(rel)
+      ) {
+        continue;
+      }
       const abs = path.join(repoRoot, rel);
       if (!fs.existsSync(abs)) continue;
       const lineCount = fs.readFileSync(abs, 'utf8').split(/\r?\n/).length;
@@ -1473,6 +1495,7 @@ function collectDiffEntries(repoRoot, mode, baseRef) {
 
   const all = Array.from(entries.values());
   return {
+    allEntries: all,
     codeEntries: all.filter((e) => isTrackedCodeFile(e.file)),
     migrationEntries: all.filter((e) => isMigrationSqlFile(e.file)),
   };
@@ -1501,25 +1524,75 @@ export function assertLocalDbUrl(dbUrl) {
   }
 }
 
+export function checkProtectedPaths(
+  allEntries,
+  { allowGovernanceEdits = false, baselineBaseRaw = null, baselineCandRaw = null } = {}
+) {
+  const violations = [];
+
+  for (const entry of allEntries) {
+    if (!allowGovernanceEdits && isProtectedGovernancePath(entry.file)) {
+      violations.push(
+        `[REGLA 0 - INMUTABILIDAD] ${entry.file}:1 — Prohibido modificar o manipular archivos protegidos de la aduana/gobernanza.`
+      );
+    }
+    if (entry.file === BASELINE_WALLS_REL_PATH) {
+      if (entry.status === 'D') {
+        violations.push(
+          `[REGLA 0 - INMUTABILIDAD] ${BASELINE_WALLS_REL_PATH}:1 — Prohibido eliminar ${BASELINE_WALLS_REL_PATH}.`
+        );
+      } else if (baselineCandRaw !== null) {
+        for (const err of checkBaselineMonotonicity(baselineBaseRaw, baselineCandRaw)) {
+          violations.push(`[REGLA 0 - INMUTABILIDAD] ${err}`);
+        }
+      }
+    }
+  }
+
+  return violations;
+}
+
 export function evaluateAduana({
   repoRoot = DEFAULT_ROOT_DIR,
   mode = 'local',
   baseRef = null,
   dbUrl = null,
   dbTypesFile = null,
+  allowGovernanceEdits = false,
 } = {}) {
   const effectiveBase = baseRef || (mode === 'ci' ? 'origin/master' : 'HEAD');
-  const { codeEntries, migrationEntries } = collectDiffEntries(repoRoot, mode, effectiveBase);
+  const { allEntries, codeEntries, migrationEntries } = collectDiffEntries(repoRoot, mode, effectiveBase);
+
+  // En CI sobre pull_request jamás se permite saltar la guardia de rutas protegidas
+  const effectiveAllowGovernance =
+    mode === 'ci' && process.env.GITHUB_EVENT_NAME === 'pull_request' ? false : allowGovernanceEdits;
+
+  const hasBaselineEdit = allEntries.some((e) => e.file === BASELINE_WALLS_REL_PATH);
+  const baselineBaseRaw = hasBaselineEdit
+    ? readBaseContent(repoRoot, BASELINE_WALLS_REL_PATH, effectiveBase)
+    : null;
+  const baselineCandRaw = hasBaselineEdit
+    ? readCandidateContent(repoRoot, BASELINE_WALLS_REL_PATH, mode)
+    : null;
+
+  const protectedViolations = checkProtectedPaths(allEntries, {
+    allowGovernanceEdits: effectiveAllowGovernance,
+    baselineBaseRaw,
+    baselineCandRaw,
+  });
 
   const effectiveDbUrl = dbUrl || process.env.EPHEMERAL_DB_URL || null;
   const totalFiles = codeEntries.length + migrationEntries.length;
+  const protectedChecked = allEntries.filter(
+    (e) => isProtectedGovernancePath(e.file) || e.file === BASELINE_WALLS_REL_PATH
+  ).length;
 
-  if (totalFiles === 0 && !dbTypesFile && !effectiveDbUrl) {
-    return { ok: true, filesChecked: 0, violations: [] };
+  if (totalFiles === 0 && protectedViolations.length === 0 && !dbTypesFile && !effectiveDbUrl) {
+    return { ok: true, filesChecked: protectedChecked, violations: [] };
   }
 
   const hasProductChanges = codeEntries.some((e) => !isTestFile(e.file));
-  const violations = [];
+  const violations = [...protectedViolations];
 
   for (const entry of codeEntries) {
     if (entry.status === 'D') continue;
@@ -1594,7 +1667,7 @@ export function evaluateAduana({
 
   return {
     ok: violations.length === 0,
-    filesChecked: totalFiles,
+    filesChecked: totalFiles + protectedChecked,
     violations,
   };
 }
@@ -1749,6 +1822,28 @@ function runSimulationCase(simCase) {
       return compareDatabaseTypes(expected, actual);
     }
 
+    case 'tamper-verifier': {
+      const fakeEntries = [
+        { file: '.github/workflows/architecture-guard.yml', status: 'M' },
+        { file: 'scripts/verify-aduana.mjs', status: 'M' },
+        { file: 'frontend/eslint.config.js', status: 'M' },
+        { file: 'contracts/baseline-walls.json', status: 'M' },
+      ];
+      const baseBaseline = JSON.stringify({
+        walls: { emptyCatchByFile: {}, directSupabaseViewsComponentsFiles: [], directSupabaseStoresComposablesFiles: [], dynamicRpcSites: [] },
+        pistaB: { totalRegisteredFindings: 0, maxAnonExecutableFunctions: 6, maxCrossTenantFindings: 2 },
+      });
+      const mutatedBaseline = JSON.stringify({
+        walls: { emptyCatchByFile: { 'frontend/src/views/FakeView.vue': 1 }, directSupabaseViewsComponentsFiles: [], directSupabaseStoresComposablesFiles: [], dynamicRpcSites: [] },
+        pistaB: { totalRegisteredFindings: 0, maxAnonExecutableFunctions: 6, maxCrossTenantFindings: 2 },
+      });
+      return checkProtectedPaths(fakeEntries, {
+        allowGovernanceEdits: false,
+        baselineBaseRaw: baseBaseline,
+        baselineCandRaw: mutatedBaseline,
+      });
+    }
+
     default:
       return null;
   }
@@ -1764,6 +1859,7 @@ function handleSimulate(simCase) {
       'new-cycle',
       'unsafe-migration',
       'types-drift',
+      'tamper-verifier',
     ];
     let allCaught = true;
     for (const c of cases) {
@@ -1782,7 +1878,7 @@ function handleSimulate(simCase) {
   const violations = runSimulationCase(simCase);
   if (violations === null) {
     console.error(
-      `Caso --simulate desconocido: '${simCase}'. Casos válidos: any-added | log-only-catch | store-supabase-write | testwashing | new-cycle | unsafe-migration | types-drift | all`
+      `Caso --simulate desconocido: '${simCase}'. Casos válidos: any-added | log-only-catch | store-supabase-write | testwashing | new-cycle | unsafe-migration | types-drift | tamper-verifier | all`
     );
     process.exit(2);
   }
@@ -1824,8 +1920,12 @@ function main() {
       ? 'ci'
       : 'local';
 
+  const allowGovernanceEdits =
+    argv.includes('--allow-governance-edits') ||
+    (mode !== 'ci' && process.env.ADUANA_ALLOW_GOVERNANCE_EDITS === '1');
+
   const t0 = Date.now();
-  const res = evaluateAduana({ repoRoot, mode, baseRef, dbUrl, dbTypesFile });
+  const res = evaluateAduana({ repoRoot, mode, baseRef, dbUrl, dbTypesFile, allowGovernanceEdits });
   const elapsedMs = Date.now() - t0;
 
   if (!res.ok) {

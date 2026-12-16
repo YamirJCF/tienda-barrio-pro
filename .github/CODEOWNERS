@@ -11,5 +11,15 @@
 /scripts/verify-ux-governance.mjs @YamirJCF
 /scripts/verify-impact-hook.mjs @YamirJCF
 /.github/workflows/architecture-guard.yml @YamirJCF
+/.github/workflows/ @YamirJCF
 /.github/CODEOWNERS @YamirJCF
 /.agent/ @YamirJCF
+
+# Aduana Inmutable (Parte 4 — Verificadores, configuración TS/ESLint y baseline)
+/scripts/verify-*.mjs @YamirJCF
+/frontend/eslint.config.js @YamirJCF
+/frontend/tsconfig.json @YamirJCF
+/frontend/tsconfig.app.json @YamirJCF
+/frontend/tsconfig.node.json @YamirJCF
+/frontend/vite.config.ts @YamirJCF
+/contracts/baseline-walls.json @YamirJCF

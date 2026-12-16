@@ -1,10 +1,16 @@
 name: architecture-guard
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
       - master
   pull_request:
+    branches:
+      - master
+  merge_group:
     branches:
       - master
   workflow_dispatch:
@@ -15,10 +21,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository with full history
+      - name: Checkout candidate repository with full history
         uses: actions/checkout@v4
         with:
+          path: candidate
           fetch-depth: 0
+
+      - name: Checkout trusted base commit (Pattern A)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          path: trusted
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Configure trusted/candidate paths
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "TRUSTED_DIR=${{ github.workspace }}/trusted" >> "$GITHUB_ENV"
+            echo "BASE_REF=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_ENV"
+            echo "ADUANA_ALLOW_FLAG=" >> "$GITHUB_ENV"
+          else
+            echo "TRUSTED_DIR=${{ github.workspace }}/candidate" >> "$GITHUB_ENV"
+            echo "BASE_REF=origin/master" >> "$GITHUB_ENV"
+            echo "ADUANA_ALLOW_FLAG=--allow-governance-edits" >> "$GITHUB_ENV"
+          fi
 
       - name: Guard — Cero credenciales ni comandos contra producción en CI
         shell: bash
@@ -38,26 +66,39 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: candidate/frontend/package-lock.json
 
-      - name: Install frontend dependencies
-        working-directory: frontend
+      - name: Install trusted verifier dependencies (Pattern A)
+        if: github.event_name == 'pull_request'
+        working-directory: trusted/frontend
         run: npm ci
 
+      - name: Install candidate frontend dependencies
+        working-directory: candidate/frontend
+        run: npm ci
+
+      - name: Aduana Inmutable Gate (Patrón A — Trusted Verifier vs Candidate Diff)
+        shell: bash
+        run: node "$TRUSTED_DIR/scripts/verify-aduana.mjs" --ci --repo candidate --base "$BASE_REF" $ADUANA_ALLOW_FLAG
+
       - name: UX Architecture, Code Walls & Contract Harness Fitness Functions
-        working-directory: frontend
+        working-directory: candidate/frontend
         run: npx vitest run src/__tests__/architecture/ux-fitness.spec.ts src/__tests__/architecture/code-walls-fitness.spec.ts src/__tests__/architecture/contract-harness-fitness.spec.ts
 
       - name: UX Governance Gate (CI)
-        run: node scripts/verify-ux-governance.mjs --ci --base origin/master
+        working-directory: candidate
+        run: node scripts/verify-ux-governance.mjs --ci --base "$BASE_REF"
 
       - name: Deterministic Code Walls Gate (Muros 1–3 + Baseline Monotonicity)
-        run: node scripts/verify-code-walls.mjs --ci --base origin/master
+        working-directory: candidate
+        run: node scripts/verify-code-walls.mjs --ci --base "$BASE_REF"
 
       - name: Contract Governance & 3-Commit Lock Gate (CI)
-        run: node scripts/verify-contract-governance.mjs --ci --base origin/master
+        working-directory: candidate
+        run: node scripts/verify-contract-governance.mjs --ci --base "$BASE_REF"
 
       - name: Contract Structural Coverage Gate (0% IA)
+        working-directory: candidate
         run: node scripts/verify-contract-coverage.mjs --check-all
 
       - name: Setup Supabase CLI (version pinned)
@@ -66,6 +107,7 @@ jobs:
           version: '3.5.0'
 
       - name: Start Ephemeral Supabase Database & Enforce Zero pg_default_acl in public
+        working-directory: candidate
         shell: bash
         run: |
           supabase db start
@@ -116,25 +158,34 @@ jobs:
           SQL
           echo "✅ Base efímera iniciada y pg_default_acl en public verificado = 0."
 
+      - name: Aduana Regla 5.4 — Database Types 0-Diff Parity (Ephemeral)
+        env:
+          EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        shell: bash
+        run: node "$TRUSTED_DIR/scripts/verify-aduana.mjs" --ci --repo candidate --base "$BASE_REF" --db-url "$EPHEMERAL_DB_URL" $ADUANA_ALLOW_FLAG
+
       - name: Muro 4 — DB Parity & Privilege Audit (Ephemeral)
+        working-directory: candidate
         env:
           EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: node scripts/verify-db-parity.mjs --ci
 
       - name: Muro 4 — Automated Cross-Tenant & Anon RPC Audit (Ephemeral)
+        working-directory: candidate
         env:
           EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: node scripts/verify-cross-tenant-rpcs.mjs --ci
 
       - name: Capa 2 — Contract SQL Black-Box Tests (Ephemeral, SET LOCAL ROLE)
+        working-directory: candidate
         env:
           EPHEMERAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: node scripts/run-contract-sql-tests.mjs --ci
 
       - name: Full Frontend Test Suite
-        working-directory: frontend
+        working-directory: candidate/frontend
         run: npm run test
 
       - name: Frontend Production Build
-        working-directory: frontend
+        working-directory: candidate/frontend
         run: npm run build
