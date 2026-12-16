@@ -1,21 +1,25 @@
 #!/usr/bin/env node
 /**
- * Verificador Determinista de la Aduana Inmutable (Parte 2 — Motor git diff + Reglas 1, 2-TS, 3 y 6)
+ * Verificador Determinista de la Aduana Inmutable (Partes 2 y 3 — Motor git diff + Reglas 1 a 6)
  *
  * Evalúa ÚNICAMENTE líneas/archivos tocados en el git diff (cero bloqueos por deuda histórica):
  *   - Regla 1: Cero evasiones de tipos (: any, as any, <any>), directivas @ts-* / eslint-disable
  *              en líneas añadidas + ESLint (--no-inline-config --report-unused-disable-directives) en líneas añadidas.
- *   - Regla 2 (TS/Vue): Cero catch {} vacíos ni catch solo-log / retorno neutro silencioso en bloques tocados.
+ *   - Regla 2 (TS/Vue & SQL): Cero catch {} vacíos ni catch solo-log / retorno neutro silencioso en bloques tocados;
+ *              en SQL prohíbe EXCEPTION WHEN OTHERS sin RAISE e IF EXISTS (... information_schema.tables ...).
  *   - Regla 3: Frontera de datos por sitio — cero imports/llamadas nuevas a supabase.(from|rpc|auth|channel)
  *              fuera de data/repositories/ (incluso en archivos heredados) y cero .from().write / .rpc(dinámico) nuevos.
+ *   - Regla 4: Techo estricto de ciclos de importación en frontend/src (SCC <= 2, núcleo <= 18, ciclos <= 29, 0 nodos nuevos en ciclos).
+ *   - Regla 5: Aduana de migraciones SQL (CREATE TABLE con RLS + GRANT, policies sin true y con helper,
+ *              SECURITY DEFINER con SET search_path + helper) y paridad 0-diff de database.types.ts.
  *   - Regla 6: Anti-testwashing en *.spec.ts / *.test.ts — prohíbe .skip/.only/.todo/xit/xdescribe,
  *              aserciones tautológicas y reducción neta de expect() cuando se modifica código productivo.
  *
  * Modos:
- *   node scripts/verify-aduana.mjs --local [--base HEAD] [--repo <dir>]
+ *   node scripts/verify-aduana.mjs --local [--base HEAD] [--repo <dir>] [--db-url <url>] [--db-types-file <path>]
  *   node scripts/verify-aduana.mjs --pre-commit [--repo <dir>]
- *   node scripts/verify-aduana.mjs --ci [--base origin/master] [--repo <dir>]
- *   node scripts/verify-aduana.mjs --simulate <any-added|log-only-catch|store-supabase-write|testwashing|all>
+ *   node scripts/verify-aduana.mjs --ci [--base origin/master] [--repo <dir>] [--db-url <url>] [--db-types-file <path>]
+ *   node scripts/verify-aduana.mjs --simulate <any-added|log-only-catch|store-supabase-write|testwashing|new-cycle|unsafe-migration|types-drift|all>
  */
 
 import fs from 'node:fs';
@@ -49,6 +53,52 @@ const TEST_ROOT_IDENTIFIERS = new Set(['it', 'test', 'describe', 'suite']);
 const EQUALITY_MATCHERS = new Set(['toBe', 'toEqual', 'toStrictEqual']);
 const WRITE_OPS = new Set(['insert', 'update', 'upsert', 'delete']);
 const SUPABASE_APIS = new Set(['from', 'rpc', 'auth', 'channel']);
+
+const MAX_CYCLIC_SCCS = 2;
+const MAX_CORE_SCC_SIZE = 18;
+const MAX_ELEMENTARY_CYCLES = 29;
+const FROZEN_CYCLE_MEMBERS = new Set([
+  'frontend/src/stores/cart.ts',
+  'frontend/src/stores/payables.ts',
+  'frontend/src/stores/financial.ts',
+  'frontend/src/data/repositories/employeeRepository.ts',
+  'frontend/src/stores/employees.ts',
+  'frontend/src/stores/suppliers.ts',
+  'frontend/src/data/repositories/saleRepository.ts',
+  'frontend/src/data/repositories/clientRepository.ts',
+  'frontend/src/stores/clients.ts',
+  'frontend/src/stores/cashRegister.ts',
+  'frontend/src/stores/sales.ts',
+  'frontend/src/data/syncQueue.ts',
+  'frontend/src/services/syncInterceptor.ts',
+  'frontend/src/data/repositories/supabaseAdapter.ts',
+  'frontend/src/data/repositories/productRepository.ts',
+  'frontend/src/stores/inventory.ts',
+  'frontend/src/data/repositories/authRepository.ts',
+  'frontend/src/stores/auth.ts',
+  'frontend/src/utils/historyShortcutParser.ts',
+  'frontend/src/composables/useHistory.ts',
+]);
+
+const CENTRALIZED_RLS_HELPERS = [
+  'assert_store_access',
+  'assert_store_admin',
+  'assert_employee_permission',
+  'is_store_admin',
+  'get_current_store_id',
+  'can_read_cash_movement',
+  'get_employee_id_from_session',
+  'is_authorized_employee',
+  'assert_platform_owner',
+];
+
+const SECURITY_DEFINER_IDENTITY_HELPERS = [
+  ...CENTRALIZED_RLS_HELPERS,
+  'auth.uid',
+  '_resolve_store_actor_name',
+];
+
+const DATABASE_TYPES_REL_PATH = 'frontend/src/types/database.types.ts';
 
 function normalizePath(p) {
   return String(p || '').replace(/\\/g, '/').trim();
@@ -715,6 +765,674 @@ function runEslintOnAddedLines(repoRoot, fileEntries) {
   return violations;
 }
 
+export function isMigrationSqlFile(relPath) {
+  return /^supabase\/migrations\/.*\.sql$/i.test(normalizePath(relPath));
+}
+
+function walkFiles(dir, exts) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) results.push(...walkFiles(full, exts));
+    else if (exts.some((ext) => entry.name.toLowerCase().endsWith(ext))) results.push(full);
+  }
+  return results;
+}
+
+function resolveFrontendImport(fromFile, spec, fileSet) {
+  let base;
+  if (spec.startsWith('@/')) {
+    base = `frontend/src/${spec.slice(2)}`;
+  } else if (spec.startsWith('./') || spec.startsWith('../')) {
+    base = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), spec));
+  } else {
+    return null;
+  }
+  const clean = base.split('?')[0];
+  const candidates = [
+    clean,
+    `${clean}.ts`,
+    `${clean}.tsx`,
+    `${clean}.js`,
+    `${clean}.jsx`,
+    `${clean}.mjs`,
+    `${clean}.vue`,
+    `${clean}/index.ts`,
+    `${clean}/index.js`,
+    `${clean}/index.vue`,
+  ];
+  for (const c of candidates) {
+    if (fileSet.has(c)) return c;
+  }
+  return null;
+}
+
+/**
+ * Regla 4: Techo estricto de ciclos de importación en frontend/src (Tarjan SCC + Johnson).
+ * - Máximo 2 SCCs cíclicos, núcleo <= 18 nodos, <= 29 ciclos elementales estáticos.
+ * - Ningún archivo nuevo fuera de FROZEN_CYCLE_MEMBERS puede entrar en un ciclo.
+ */
+export function checkRule4Cycles(repoRoot, virtualOverrides = null) {
+  const srcDir = path.join(repoRoot, 'frontend', 'src');
+  if (!fs.existsSync(srcDir)) return [];
+
+  const allFiles = walkFiles(srcDir, ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.vue']).map((abs) =>
+    normalizePath(path.relative(repoRoot, abs))
+  );
+  const fileSet = new Set(allFiles);
+  if (virtualOverrides) {
+    for (const k of virtualOverrides.keys()) fileSet.add(normalizePath(k));
+  }
+
+  const adj = new Map();
+  for (const f of fileSet) adj.set(f, new Set());
+
+  for (const f of fileSet) {
+    const raw =
+      virtualOverrides && virtualOverrides.has(f)
+        ? virtualOverrides.get(f)
+        : fs.readFileSync(path.join(repoRoot, f), 'utf8');
+
+    for (const { code } of extractScriptBlocksWithOffset(f, raw)) {
+      const sf = ts.createSourceFile(f, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      ts.forEachChild(sf, (node) => {
+        if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+          const target = resolveFrontendImport(f, node.moduleSpecifier.text, fileSet);
+          if (target && target !== f) adj.get(f).add(target);
+        }
+      });
+    }
+  }
+
+  // Tarjan SCC
+  let index = 0;
+  const indices = new Map();
+  const lowlink = new Map();
+  const onStack = new Set();
+  const stack = [];
+  const cyclicSccs = [];
+
+  function strongconnect(v) {
+    indices.set(v, index);
+    lowlink.set(v, index);
+    index += 1;
+    stack.push(v);
+    onStack.add(v);
+
+    for (const w of adj.get(v) || []) {
+      if (!indices.has(w)) {
+        strongconnect(w);
+        lowlink.set(v, Math.min(lowlink.get(v), lowlink.get(w)));
+      } else if (onStack.has(w)) {
+        lowlink.set(v, Math.min(lowlink.get(v), indices.get(w)));
+      }
+    }
+
+    if (lowlink.get(v) === indices.get(v)) {
+      const scc = [];
+      let w;
+      do {
+        w = stack.pop();
+        onStack.delete(w);
+        scc.push(w);
+      } while (w !== v);
+      if (scc.length > 1) cyclicSccs.push(scc.sort());
+    }
+  }
+
+  for (const v of adj.keys()) {
+    if (!indices.has(v)) strongconnect(v);
+  }
+
+  // Enumeración de ciclos elementales (Johnson acotado a MAX_ELEMENTARY_CYCLES + 1)
+  function countCyclesInScc(scc, cap) {
+    const nodes = [...scc].sort();
+    const nodeSet = new Set(nodes);
+    let total = 0;
+
+    for (let i = 0; i < nodes.length; i += 1) {
+      if (total > cap) break;
+      const start = nodes[i];
+      const allowed = new Set(nodes.slice(i));
+      const blocked = new Set();
+      const B = new Map();
+
+      function unblock(u) {
+        blocked.delete(u);
+        const bu = B.get(u);
+        if (bu) {
+          for (const w of bu) {
+            if (blocked.has(w)) unblock(w);
+          }
+          bu.clear();
+        }
+      }
+
+      function circuit(v) {
+        if (total > cap) return false;
+        let found = false;
+        blocked.add(v);
+        for (const w of adj.get(v) || []) {
+          if (!allowed.has(w) || !nodeSet.has(w)) continue;
+          if (w === start) {
+            total += 1;
+            found = true;
+            if (total > cap) return true;
+          } else if (!blocked.has(w)) {
+            if (circuit(w)) found = true;
+          }
+        }
+        if (found) {
+          unblock(v);
+        } else {
+          for (const w of adj.get(v) || []) {
+            if (!allowed.has(w) || !nodeSet.has(w)) continue;
+            if (!B.has(w)) B.set(w, new Set());
+            B.get(w).add(v);
+          }
+        }
+        return found;
+      }
+
+      circuit(start);
+    }
+    return total;
+  }
+
+  const violations = [];
+  const intruders = [];
+  let maxSccSize = 0;
+  let totalCycles = 0;
+
+  for (const scc of cyclicSccs) {
+    if (scc.length > maxSccSize) maxSccSize = scc.length;
+    for (const member of scc) {
+      if (!FROZEN_CYCLE_MEMBERS.has(member)) intruders.push(member);
+    }
+    totalCycles += countCyclesInScc(scc, MAX_ELEMENTARY_CYCLES + 1);
+  }
+
+  if (intruders.length > 0) {
+    violations.push(
+      `[REGLA 4] ${intruders[0]}:1 — Nuevo archivo introducido en ciclo de importación (prohibido expandir deuda circular): ${intruders.join(', ')}.`
+    );
+  }
+  if (cyclicSccs.length > MAX_CYCLIC_SCCS) {
+    violations.push(
+      `[REGLA 4] frontend/src:1 — Número de componentes cíclicos (SCC) subió de ${MAX_CYCLIC_SCCS} a ${cyclicSccs.length}.`
+    );
+  }
+  if (maxSccSize > MAX_CORE_SCC_SIZE) {
+    violations.push(
+      `[REGLA 4] frontend/src:1 — El núcleo cíclico creció de ${MAX_CORE_SCC_SIZE} a ${maxSccSize} archivos.`
+    );
+  }
+  if (totalCycles > MAX_ELEMENTARY_CYCLES) {
+    violations.push(
+      `[REGLA 4] frontend/src:1 — Ciclos elementales estáticos subieron por encima del techo (${MAX_ELEMENTARY_CYCLES}).`
+    );
+  }
+
+  return violations;
+}
+
+/**
+ * Divide SQL en sentencias respetando comentarios (--, /* *\/), strings ('...') y dollar-quoting ($tag$...$tag$).
+ */
+export function splitSqlStatements(rawSql) {
+  const src = String(rawSql || '');
+  const statements = [];
+  let buf = '';
+  let line = 1;
+  let stmtStartLine = 1;
+  let hasCode = false;
+
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    const next = src[i + 1];
+
+    // Comentario de línea --
+    if (ch === '-' && next === '-') {
+      while (i < src.length && src[i] !== '\n') i += 1;
+      buf += ' ';
+      continue;
+    }
+
+    // Comentario de bloque /* */
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') line += 1;
+        i += 1;
+      }
+      i += 2;
+      buf += ' ';
+      continue;
+    }
+
+    // String literal '...'
+    if (ch === "'") {
+      if (!hasCode) {
+        stmtStartLine = line;
+        hasCode = true;
+      }
+      buf += ch;
+      i += 1;
+      while (i < src.length) {
+        const c = src[i];
+        buf += c;
+        if (c === '\n') line += 1;
+        if (c === "'" && src[i + 1] === "'") {
+          buf += src[i + 1];
+          i += 2;
+          continue;
+        }
+        i += 1;
+        if (c === "'") break;
+      }
+      continue;
+    }
+
+    // Dollar-quoting $tag$ ... $tag$
+    if (ch === '$') {
+      const m = /^\$([a-zA-Z0-9_]*)\$/.exec(src.slice(i));
+      if (m) {
+        if (!hasCode) {
+          stmtStartLine = line;
+          hasCode = true;
+        }
+        const tag = m[0];
+        buf += tag;
+        i += tag.length;
+        const closeIdx = src.indexOf(tag, i);
+        if (closeIdx === -1) {
+          const rest = src.slice(i);
+          for (const c of rest) if (c === '\n') line += 1;
+          buf += rest;
+          i = src.length;
+        } else {
+          const inner = src.slice(i, closeIdx);
+          for (const c of inner) if (c === '\n') line += 1;
+          buf += inner + tag;
+          i = closeIdx + tag.length;
+        }
+        continue;
+      }
+    }
+
+    if (ch === '\n') line += 1;
+
+    if (ch === ';') {
+      const trimmed = buf.trim();
+      if (trimmed) {
+        statements.push({ sql: trimmed, line: stmtStartLine });
+      }
+      buf = '';
+      hasCode = false;
+      i += 1;
+      continue;
+    }
+
+    if (!hasCode && !/\s/.test(ch)) {
+      stmtStartLine = line;
+      hasCode = true;
+    }
+    buf += ch;
+    i += 1;
+  }
+
+  const tail = buf.trim();
+  if (tail) statements.push({ sql: tail, line: stmtStartLine });
+  return statements;
+}
+
+/**
+ * Elimina comentarios SQL (-- y /* *\/) incluso dentro de cuerpos $$...$$,
+ * preservando literales de cadena ('...') para no mutilar valores de texto.
+ */
+export function stripSqlCommentsPreservingStrings(sql) {
+  const src = String(sql || '');
+  let out = '';
+  let i = 0;
+
+  while (i < src.length) {
+    const ch = src[i];
+    const next = src[i + 1];
+
+    if (ch === "'") {
+      out += ch;
+      i += 1;
+      while (i < src.length) {
+        const c = src[i];
+        out += c;
+        if (c === "'" && src[i + 1] === "'") {
+          out += src[i + 1];
+          i += 2;
+          continue;
+        }
+        i += 1;
+        if (c === "'") break;
+      }
+      continue;
+    }
+
+    if (ch === '-' && next === '-') {
+      while (i < src.length && src[i] !== '\n') i += 1;
+      out += ' ';
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') out += '\n';
+        i += 1;
+      }
+      i += 2;
+      out += ' ';
+      continue;
+    }
+
+    out += ch;
+    i += 1;
+  }
+
+  return out;
+}
+
+/**
+ * Regla 2 (SQL) + Regla 5 (Higiene de Migraciones SQL):
+ *   - Regla 2-SQL: EXCEPTION WHEN OTHERS sin RAISE; guardia evasiva con information_schema.tables.
+ *   - Regla 5.1: CREATE TABLE sin ENABLE ROW LEVEL SECURITY o sin GRANT explícito.
+ *   - Regla 5.2: CREATE POLICY de escritura con (true) y políticas sin helper centralizado.
+ *   - Regla 5.3: CREATE FUNCTION ... SECURITY DEFINER (no trigger) sin SET search_path o sin chequeo identidad/tienda.
+ */
+export function checkRule5MigrationSql(relPath, rawSql) {
+  const statements = splitSqlStatements(rawSql);
+  const violations = [];
+
+  const createdTables = [];
+  const rlsEnabledTables = new Set();
+  const grantedTables = new Set();
+
+  for (const { sql: rawStmt, line } of statements) {
+    const sql = stripSqlCommentsPreservingStrings(rawStmt);
+
+    // Regla 2-SQL: EXCEPTION WHEN OTHERS sin RAISE
+    const exceptionRegex = /EXCEPTION\s+WHEN\s+OTHERS\s+THEN([\s\S]*?)(?:\bEND\b\s*;|\bWHEN\b\s+|\bEND\b\s*$)/gi;
+    let exMatch;
+    while ((exMatch = exceptionRegex.exec(sql))) {
+      const body = exMatch[1] || '';
+      if (!/\bRAISE\b/i.test(body)) {
+        violations.push(
+          `[REGLA 2 - SQL] ${relPath}:${line} — Bloque EXCEPTION WHEN OTHERS sin RAISE explícito (prohibido silenciar errores).`
+        );
+      }
+    }
+
+    // Regla 2-SQL: IF EXISTS (... information_schema.tables ...)
+    if (/IF\s+(?:NOT\s+)?EXISTS\s*\([\s\S]{0,240}information_schema\.tables/i.test(sql)) {
+      violations.push(
+        `[REGLA 2 - SQL] ${relPath}:${line} — Guardia evasiva con information_schema.tables prohibida.`
+      );
+    }
+
+    // Recolectar CREATE TABLE
+    const createTableMatch = /^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)/i.exec(
+      sql
+    );
+    if (createTableMatch) {
+      createdTables.push({ name: createTableMatch[1].toLowerCase(), line });
+    }
+
+    // Recolectar ALTER TABLE ... ENABLE ROW LEVEL SECURITY
+    const rlsMatch = /^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.exec(
+      sql
+    );
+    if (rlsMatch) {
+      rlsEnabledTables.add(rlsMatch[1].toLowerCase());
+    }
+
+    // Recolectar GRANT ... ON [TABLE] <tabla>
+    const grantMatch = /^\s*GRANT\s+[\s\S]{1,120}\bON\s+(?:TABLE\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\b/i.exec(
+      sql
+    );
+    if (grantMatch) {
+      grantedTables.add(grantMatch[1].toLowerCase());
+    }
+
+    // Regla 5.2: CREATE POLICY
+    if (/^\s*CREATE\s+POLICY\b/i.test(sql)) {
+      const isServiceRoleOnly = /\bTO\s+service_role\b/i.test(sql);
+      if (!isServiceRoleOnly) {
+        const isSelectOnly = /\bFOR\s+SELECT\b/i.test(sql);
+        const hasTrivialTrue = /\b(?:USING|WITH\s+CHECK)\s*\(\s*true\s*\)/i.test(sql);
+        if (!isSelectOnly && hasTrivialTrue) {
+          violations.push(
+            `[REGLA 5 - SQL] ${relPath}:${line} — Política RLS de escritura trivialmente verdadera (true) prohibida.`
+          );
+        }
+        const usesHelper = CENTRALIZED_RLS_HELPERS.some((h) => new RegExp(`\\b${h}\\s*\\(`, 'i').test(sql));
+        if (!usesHelper) {
+          violations.push(
+            `[REGLA 5 - SQL] ${relPath}:${line} — CREATE POLICY sin helper centralizado de acceso (${CENTRALIZED_RLS_HELPERS.slice(0, 4).join(', ')}...).`
+          );
+        }
+      }
+    }
+
+    // Regla 5.3: CREATE FUNCTION ... SECURITY DEFINER
+    const fnMatch = /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)/i.exec(sql);
+    if (fnMatch && /\bSECURITY\s+DEFINER\b/i.test(sql)) {
+      const fnName = fnMatch[1];
+      const isTrigger = /\bRETURNS\s+trigger\b/i.test(sql);
+      if (!isTrigger) {
+        if (!/\bSET\s+search_path\s*(?:=|\bTO\b)/i.test(sql)) {
+          violations.push(
+            `[REGLA 5 - SQL] ${relPath}:${line} — Función SECURITY DEFINER '${fnName}' sin SET search_path explícito.`
+          );
+        }
+        const hasIdentityCheck = SECURITY_DEFINER_IDENTITY_HELPERS.some((h) =>
+          new RegExp(`\\b${h.replace('.', '\\.')}\\s*\\(`, 'i').test(sql)
+        );
+        if (!hasIdentityCheck) {
+          violations.push(
+            `[REGLA 5 - SQL] ${relPath}:${line} — Función SECURITY DEFINER '${fnName}' sin chequeo de identidad/tienda.`
+          );
+        }
+      }
+    }
+  }
+
+  for (const tbl of createdTables) {
+    if (!rlsEnabledTables.has(tbl.name)) {
+      violations.push(
+        `[REGLA 5 - SQL] ${relPath}:${tbl.line} — CREATE TABLE ${tbl.name} sin ENABLE ROW LEVEL SECURITY en la misma migración.`
+      );
+    }
+    if (!grantedTables.has(tbl.name)) {
+      violations.push(
+        `[REGLA 5 - SQL] ${relPath}:${tbl.line} — CREATE TABLE ${tbl.name} sin GRANT explícito en la misma migración.`
+      );
+    }
+  }
+
+  return violations;
+}
+
+function getPropertyKeyName(prop, sf) {
+  if (!prop.name) return null;
+  if (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) return prop.name.text;
+  return prop.name.getText(sf).replace(/^["']|["']$/g, '');
+}
+
+function normalizeTypeText(sf, node) {
+  return node.getText(sf).replace(/\s+/g, ' ').trim();
+}
+
+function extractObjectProperties(typeLiteralNode, sf) {
+  const map = new Map();
+  if (!typeLiteralNode || !ts.isTypeLiteralNode(typeLiteralNode)) return map;
+  for (const member of typeLiteralNode.members) {
+    if (ts.isPropertySignature(member) && member.type) {
+      const key = getPropertyKeyName(member, sf);
+      if (key) map.set(key, member);
+    }
+  }
+  return map;
+}
+
+export function parseDatabaseTypesStructure(tsContent) {
+  const sf = ts.createSourceFile('database.types.ts', tsContent, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  let dbTypeNode = null;
+
+  ts.forEachChild(sf, (node) => {
+    if (ts.isTypeAliasDeclaration(node) && node.name.text === 'Database' && ts.isTypeLiteralNode(node.type)) {
+      dbTypeNode = node.type;
+    }
+  });
+
+  if (!dbTypeNode) return null;
+
+  const schemas = extractObjectProperties(dbTypeNode, sf);
+  const publicProp = schemas.get('public');
+  if (!publicProp || !ts.isTypeLiteralNode(publicProp.type)) return null;
+
+  const publicSections = extractObjectProperties(publicProp.type, sf);
+  const tables = new Map();
+  const views = new Map();
+  const functions = new Map();
+  const enums = new Map();
+
+  const tablesNode = publicSections.get('Tables')?.type;
+  for (const [tblName, tblProp] of extractObjectProperties(tablesNode, sf)) {
+    const tblFields = extractObjectProperties(tblProp.type, sf);
+    const sections = {};
+    for (const sec of ['Row', 'Insert', 'Update']) {
+      const cols = new Map();
+      const secNode = tblFields.get(sec)?.type;
+      for (const [colName, colProp] of extractObjectProperties(secNode, sf)) {
+        const opt = colProp.questionToken ? '?' : '';
+        cols.set(colName, `${opt}:${normalizeTypeText(sf, colProp.type)}`);
+      }
+      sections[sec] = cols;
+    }
+    tables.set(tblName, sections);
+  }
+
+  const viewsNode = publicSections.get('Views')?.type;
+  for (const [viewName, viewProp] of extractObjectProperties(viewsNode, sf)) {
+    const viewFields = extractObjectProperties(viewProp.type, sf);
+    const cols = new Map();
+    const rowNode = viewFields.get('Row')?.type;
+    for (const [colName, colProp] of extractObjectProperties(rowNode, sf)) {
+      cols.set(colName, normalizeTypeText(sf, colProp.type));
+    }
+    views.set(viewName, cols);
+  }
+
+  const fnsNode = publicSections.get('Functions')?.type;
+  for (const [fnName, fnProp] of extractObjectProperties(fnsNode, sf)) {
+    const fnFields = extractObjectProperties(fnProp.type, sf);
+    functions.set(fnName, {
+      Args: fnFields.get('Args') ? normalizeTypeText(sf, fnFields.get('Args').type) : '',
+      Returns: fnFields.get('Returns') ? normalizeTypeText(sf, fnFields.get('Returns').type) : '',
+    });
+  }
+
+  const enumsNode = publicSections.get('Enums')?.type;
+  for (const [enumName, enumProp] of extractObjectProperties(enumsNode, sf)) {
+    enums.set(enumName, normalizeTypeText(sf, enumProp.type));
+  }
+
+  return { tables, views, functions, enums };
+}
+
+/**
+ * Regla 5.4: Comparación estructural 0-diff entre tipos generados por BD y database.types.ts.
+ */
+export function compareDatabaseTypes(expectedContent, actualContent) {
+  const expected = parseDatabaseTypesStructure(expectedContent);
+  const actual = parseDatabaseTypesStructure(actualContent);
+  const violations = [];
+
+  if (!expected) {
+    return [`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — No se pudo parsear 'Database.public' en los tipos generados por BD.`];
+  }
+  if (!actual) {
+    return [`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — No se pudo parsear 'Database.public' en ${DATABASE_TYPES_REL_PATH}.`];
+  }
+
+  // Tablas
+  for (const [tbl, expSecs] of expected.tables) {
+    if (!actual.tables.has(tbl)) {
+      violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Tabla '${tbl}' existe en BD pero falta en database.types.ts.`);
+      continue;
+    }
+    const actSecs = actual.tables.get(tbl);
+    for (const sec of ['Row', 'Insert', 'Update']) {
+      for (const [col, expType] of expSecs[sec]) {
+        if (!actSecs[sec].has(col)) {
+          violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Columna '${tbl}.${col}' (${sec}) falta en database.types.ts.`);
+        } else if (actSecs[sec].get(col) !== expType) {
+          violations.push(
+            `[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Tipo distinto en '${tbl}.${col}' (${sec}): esperado '${expType}', actual '${actSecs[sec].get(col)}'.`
+          );
+        }
+      }
+      for (const col of actSecs[sec].keys()) {
+        if (!expSecs[sec].has(col)) {
+          violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Columna fantasma '${tbl}.${col}' (${sec}) ya no existe en BD.`);
+        }
+      }
+    }
+  }
+  for (const tbl of actual.tables.keys()) {
+    if (!expected.tables.has(tbl)) {
+      violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Tabla fantasma '${tbl}' en database.types.ts no existe en BD.`);
+    }
+  }
+
+  // Funciones / RPCs
+  for (const [fn, expSig] of expected.functions) {
+    if (!actual.functions.has(fn)) {
+      violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — RPC '${fn}' existe en BD pero falta en database.types.ts.`);
+      continue;
+    }
+    const actSig = actual.functions.get(fn);
+    if (actSig.Args !== expSig.Args || actSig.Returns !== expSig.Returns) {
+      violations.push(
+        `[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Firma desfasada en RPC '${fn}' respecto a BD.`
+      );
+    }
+  }
+  for (const fn of actual.functions.keys()) {
+    if (!expected.functions.has(fn)) {
+      violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — RPC fantasma '${fn}' en database.types.ts ya no existe en BD.`);
+    }
+  }
+
+  // Vistas y Enums
+  for (const v of expected.views.keys()) {
+    if (!actual.views.has(v)) violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Vista '${v}' falta en database.types.ts.`);
+  }
+  for (const v of actual.views.keys()) {
+    if (!expected.views.has(v)) violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Vista fantasma '${v}' no existe en BD.`);
+  }
+  for (const [e, expDef] of expected.enums) {
+    if (!actual.enums.has(e)) violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Enum '${e}' falta en database.types.ts.`);
+    else if (actual.enums.get(e) !== expDef) violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Enum '${e}' desfasado en database.types.ts.`);
+  }
+  for (const e of actual.enums.keys()) {
+    if (!expected.enums.has(e)) violations.push(`[REGLA 5 - Tipos] ${DATABASE_TYPES_REL_PATH}:1 — Enum fantasma '${e}' no existe en BD.`);
+  }
+
+  return violations;
+}
+
 function collectDiffEntries(repoRoot, mode, baseRef) {
   let diffText = '';
   const entries = new Map();
@@ -735,15 +1453,15 @@ function collectDiffEntries(repoRoot, mode, baseRef) {
     diffText = runGit(repoRoot, ['diff', '--unified=0', '--no-color', '--no-renames', ref]);
     for (const [k, v] of parseUnifiedDiff(diffText)) entries.set(k, v);
 
-    // Incluir archivos nuevos untracked dentro de frontend/src/ y landing/src/
+    // Incluir archivos nuevos untracked dentro de frontend/src/, landing/src/ y supabase/migrations/
     const untrackedRaw = runGit(
       repoRoot,
-      ['ls-files', '--others', '--exclude-standard', '--', 'frontend/src', 'landing/src'],
+      ['ls-files', '--others', '--exclude-standard', '--', 'frontend/src', 'landing/src', 'supabase/migrations'],
       true
     );
     for (const rawLine of (untrackedRaw || '').split(/\r?\n/)) {
       const rel = normalizePath(rawLine);
-      if (!rel || !isTrackedCodeFile(rel) || entries.has(rel)) continue;
+      if (!rel || (!isTrackedCodeFile(rel) && !isMigrationSqlFile(rel)) || entries.has(rel)) continue;
       const abs = path.join(repoRoot, rel);
       if (!fs.existsSync(abs)) continue;
       const lineCount = fs.readFileSync(abs, 'utf8').split(/\r?\n/).length;
@@ -753,7 +1471,11 @@ function collectDiffEntries(repoRoot, mode, baseRef) {
     }
   }
 
-  return Array.from(entries.values()).filter((e) => isTrackedCodeFile(e.file));
+  const all = Array.from(entries.values());
+  return {
+    codeEntries: all.filter((e) => isTrackedCodeFile(e.file)),
+    migrationEntries: all.filter((e) => isMigrationSqlFile(e.file)),
+  };
 }
 
 function readCandidateContent(repoRoot, relPath, mode) {
@@ -769,18 +1491,37 @@ function readBaseContent(repoRoot, relPath, baseRef) {
   return runGit(repoRoot, ['show', `${baseRef}:${relPath}`], true);
 }
 
-export function evaluateAduana({ repoRoot = DEFAULT_ROOT_DIR, mode = 'local', baseRef = null } = {}) {
-  const effectiveBase = baseRef || (mode === 'ci' ? 'origin/master' : 'HEAD');
-  const entries = collectDiffEntries(repoRoot, mode, effectiveBase);
+export function assertLocalDbUrl(dbUrl) {
+  if (!dbUrl) return;
+  const lower = String(dbUrl).toLowerCase();
+  if (!lower.includes('127.0.0.1') && !lower.includes('localhost')) {
+    throw new Error(
+      'BLOQUEO DE SEGURIDAD: --db-url / EPHEMERAL_DB_URL debe apuntar exclusivamente a localhost/127.0.0.1.'
+    );
+  }
+}
 
-  if (entries.length === 0) {
+export function evaluateAduana({
+  repoRoot = DEFAULT_ROOT_DIR,
+  mode = 'local',
+  baseRef = null,
+  dbUrl = null,
+  dbTypesFile = null,
+} = {}) {
+  const effectiveBase = baseRef || (mode === 'ci' ? 'origin/master' : 'HEAD');
+  const { codeEntries, migrationEntries } = collectDiffEntries(repoRoot, mode, effectiveBase);
+
+  const effectiveDbUrl = dbUrl || process.env.EPHEMERAL_DB_URL || null;
+  const totalFiles = codeEntries.length + migrationEntries.length;
+
+  if (totalFiles === 0 && !dbTypesFile && !effectiveDbUrl) {
     return { ok: true, filesChecked: 0, violations: [] };
   }
 
-  const hasProductChanges = entries.some((e) => !isTestFile(e.file));
+  const hasProductChanges = codeEntries.some((e) => !isTestFile(e.file));
   const violations = [];
 
-  for (const entry of entries) {
+  for (const entry of codeEntries) {
     if (entry.status === 'D') continue;
     const content = readCandidateContent(repoRoot, entry.file, mode);
     if (content === null) continue;
@@ -810,13 +1551,50 @@ export function evaluateAduana({ repoRoot = DEFAULT_ROOT_DIR, mode = 'local', ba
   }
 
   // Regla 1 (ESLint --no-inline-config en líneas añadidas)
-  if (mode !== 'pre-commit') {
-    violations.push(...runEslintOnAddedLines(repoRoot, entries));
+  if (mode !== 'pre-commit' && codeEntries.length > 0) {
+    violations.push(...runEslintOnAddedLines(repoRoot, codeEntries));
+  }
+
+  // Regla 4 (Ciclos Tarjan en frontend/src cuando el diff toca código frontend)
+  if (mode !== 'pre-commit' && codeEntries.some((e) => e.file.startsWith('frontend/src/'))) {
+    violations.push(...checkRule4Cycles(repoRoot));
+  }
+
+  // Regla 2-SQL y Regla 5 (Migraciones SQL nuevas/modificadas)
+  for (const mig of migrationEntries) {
+    if (mig.status === 'D') continue;
+    const sql = readCandidateContent(repoRoot, mig.file, mode);
+    if (sql !== null) {
+      violations.push(...checkRule5MigrationSql(mig.file, sql));
+    }
+  }
+
+  // Regla 5.4 (Paridad 0-diff de database.types.ts cuando se entrega --db-types-file o --db-url / EPHEMERAL_DB_URL)
+  if (dbTypesFile || effectiveDbUrl) {
+    const actualTypesContent = readCandidateContent(repoRoot, DATABASE_TYPES_REL_PATH, mode);
+    if (!actualTypesContent) {
+      violations.push(`[REGLA 5 - Tipos] No se encontró ${DATABASE_TYPES_REL_PATH}.`);
+    } else {
+      let expectedTypesContent = null;
+      if (dbTypesFile) {
+        expectedTypesContent = fs.readFileSync(path.resolve(repoRoot, dbTypesFile), 'utf8');
+      } else if (effectiveDbUrl) {
+        assertLocalDbUrl(effectiveDbUrl);
+        expectedTypesContent = execFileSync(
+          'supabase',
+          ['gen', 'types', 'typescript', '--db-url', effectiveDbUrl],
+          { cwd: repoRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }
+        );
+      }
+      if (expectedTypesContent !== null) {
+        violations.push(...compareDatabaseTypes(expectedTypesContent, actualTypesContent));
+      }
+    }
   }
 
   return {
     ok: violations.length === 0,
-    filesChecked: entries.length,
+    filesChecked: totalFiles,
     violations,
   };
 }
@@ -902,6 +1680,75 @@ function runSimulationCase(simCase) {
       );
     }
 
+    case 'new-cycle': {
+      const virtualOverrides = new Map([
+        ['frontend/src/utils/simCycleA.ts', "import { b } from './simCycleB';\nexport const a = b + 1;\n"],
+        ['frontend/src/utils/simCycleB.ts', "import { a } from './simCycleA';\nexport const b = a + 1;\n"],
+      ]);
+      return checkRule4Cycles(DEFAULT_ROOT_DIR, virtualOverrides);
+    }
+
+    case 'unsafe-migration': {
+      const sql = [
+        'CREATE TABLE public.sim_ledger (id uuid PRIMARY KEY, store_id uuid NOT NULL);',
+        'CREATE POLICY "bad_write" ON public.sim_ledger FOR INSERT WITH CHECK (true);',
+        'CREATE OR REPLACE FUNCTION public.sim_secdef(p_id uuid) RETURNS jsonb',
+        'LANGUAGE plpgsql SECURITY DEFINER AS $$',
+        'BEGIN',
+        "  RETURN jsonb_build_object('ok', true);",
+        'EXCEPTION WHEN OTHERS THEN',
+        "  RETURN jsonb_build_object('ok', false);",
+        'END;',
+        '$$;',
+      ].join('\n');
+      return checkRule5MigrationSql('supabase/migrations/20990101000000_sim_unsafe.sql', sql);
+    }
+
+    case 'types-drift': {
+      const expected = `
+        export type Database = {
+          "public": {
+            Tables: {
+              "sales": {
+                Row: { "id": string, "total": number }
+                Insert: { "id"?: string, "total": number }
+                Update: { "id"?: string, "total"?: number }
+              }
+              "new_audit_table": {
+                Row: { "id": string }
+                Insert: { "id"?: string }
+                Update: { "id"?: string }
+              }
+            }
+            Views: {}
+            Functions: {
+              "rpc_nueva": { Args: { p_id: string }; Returns: boolean }
+            }
+            Enums: {}
+          }
+        }
+      `;
+      const actual = `
+        export type Database = {
+          "public": {
+            Tables: {
+              "sales": {
+                Row: { "id": string, "total": string }
+                Insert: { "id"?: string, "total": number }
+                Update: { "id"?: string, "total"?: number }
+              }
+            }
+            Views: {}
+            Functions: {
+              "rpc_fantasma": { Args: Record<string, never>; Returns: void }
+            }
+            Enums: {}
+          }
+        }
+      `;
+      return compareDatabaseTypes(expected, actual);
+    }
+
     default:
       return null;
   }
@@ -909,7 +1756,15 @@ function runSimulationCase(simCase) {
 
 function handleSimulate(simCase) {
   if (simCase === 'all') {
-    const cases = ['any-added', 'log-only-catch', 'store-supabase-write', 'testwashing'];
+    const cases = [
+      'any-added',
+      'log-only-catch',
+      'store-supabase-write',
+      'testwashing',
+      'new-cycle',
+      'unsafe-migration',
+      'types-drift',
+    ];
     let allCaught = true;
     for (const c of cases) {
       const v = runSimulationCase(c) || [];
@@ -927,7 +1782,7 @@ function handleSimulate(simCase) {
   const violations = runSimulationCase(simCase);
   if (violations === null) {
     console.error(
-      `Caso --simulate desconocido: '${simCase}'. Casos válidos: any-added | log-only-catch | store-supabase-write | testwashing | all`
+      `Caso --simulate desconocido: '${simCase}'. Casos válidos: any-added | log-only-catch | store-supabase-write | testwashing | new-cycle | unsafe-migration | types-drift | all`
     );
     process.exit(2);
   }
@@ -957,6 +1812,12 @@ function main() {
   const baseIdx = argv.indexOf('--base');
   const baseRef = baseIdx !== -1 && argv[baseIdx + 1] ? argv[baseIdx + 1] : null;
 
+  const dbUrlIdx = argv.indexOf('--db-url');
+  const dbUrl = dbUrlIdx !== -1 && argv[dbUrlIdx + 1] ? argv[dbUrlIdx + 1] : null;
+
+  const dbTypesIdx = argv.indexOf('--db-types-file');
+  const dbTypesFile = dbTypesIdx !== -1 && argv[dbTypesIdx + 1] ? argv[dbTypesIdx + 1] : null;
+
   const mode = argv.includes('--pre-commit')
     ? 'pre-commit'
     : argv.includes('--ci')
@@ -964,7 +1825,7 @@ function main() {
       : 'local';
 
   const t0 = Date.now();
-  const res = evaluateAduana({ repoRoot, mode, baseRef });
+  const res = evaluateAduana({ repoRoot, mode, baseRef, dbUrl, dbTypesFile });
   const elapsedMs = Date.now() - t0;
 
   if (!res.ok) {
