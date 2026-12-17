@@ -472,6 +472,7 @@ import type { Product } from '../types';
 import { useCurrencyFormat } from '../composables/useCurrencyFormat';
 import { useNotifications } from '../composables/useNotifications';
 import { useAsyncAction } from '../composables/useAsyncAction';
+import { logger } from '../utils/logger';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseInput from '../components/ui/BaseInput.vue';
 import BaseDropdown, { type DropdownOption } from '../components/ui/BaseDropdown.vue';
@@ -492,8 +493,9 @@ const inventoryStore = useInventoryStore();
 const authStore = useAuthStore();
 const cashRegisterStore = useCashRegisterStore();
 const { formatWithSign } = useCurrencyFormat();
-const { showSuccess } = useNotifications();
+const { showSuccess, showWarning } = useNotifications();
 const { execute: executeSubmit, isLoading: isSubmitting } = useAsyncAction();
+let draftStorageWarningShown = false;
 
 const isCheckingPreconditions = ref(true);
 const preconditionError = ref<string | null>(null);
@@ -540,8 +542,13 @@ const saveDraftToStorage = () => {
   if (!draftStorageKey.value) return;
   try {
     localStorage.setItem(draftStorageKey.value, JSON.stringify(draft.value));
-  } catch {
-    // Ignore quota error silently only for optional local draft persistence
+    draftStorageWarningShown = false;
+  } catch (storageErr) {
+    logger.warn('[InventoryCountView] No se pudo guardar el borrador local de conteo:', storageErr);
+    if (!draftStorageWarningShown) {
+      draftStorageWarningShown = true;
+      showWarning('No se pudo guardar el borrador local en este dispositivo.');
+    }
   }
 };
 

@@ -246,14 +246,20 @@ const handleAuditConfirm = async (sessionId: string, actualBalance: number, forc
     await cashRegisterStore.reconcileForcedClose(sessionId, employeeId, actualBalance, forcedNotes);
 
     pendingForcedSessions.value = pendingForcedSessions.value.filter(s => s.id !== sessionId);
+    let syncRefreshFailed = false;
     if (pendingForcedSessions.value.length === 0 && authStore.currentStore?.id) {
       try {
         await cashRegisterStore.syncFromBackend(authStore.currentStore.id);
-      } catch {
-        // La reconciliación ya quedó confirmada en BD
+      } catch (syncErr) {
+        syncRefreshFailed = true;
+        logger.warn('[CashControl] Turno conciliado en BD pero falló el refresco de caja:', syncErr);
       }
     }
-    showSuccess('Turno vencido cerrado y conciliado correctamente.');
+    if (syncRefreshFailed) {
+      showWarning('Turno conciliado, pero no se pudo actualizar el estado de caja. Recarga la vista.');
+    } else {
+      showSuccess('Turno vencido cerrado y conciliado correctamente.');
+    }
   } catch (e: any) {
     console.error('🚫 [CashControl] Reconciliation failed:', e);
     const translated = translateReconciliationError(e?.message);

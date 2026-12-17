@@ -177,7 +177,10 @@ export const useSalesStore = defineStore(
             nextTicketNumber.value = lastTicket + 1;
           }
         } catch (e) {
-          console.warn('[SalesStore] Failed to load last ticket number:', e);
+          logger.warn('[SalesStore] Failed to load last ticket number:', e);
+          if (!error.value) {
+            error.value = 'No se pudo obtener el último número de ticket.';
+          }
         }
       }
 
@@ -241,7 +244,10 @@ export const useSalesStore = defineStore(
           sales.value.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
         }
       } catch (e) {
-        console.warn('Failed to load pending sales', e);
+        logger.warn('[SalesStore] Failed to load pending sales:', e);
+        if (!error.value) {
+          error.value = 'No se pudieron cargar las ventas pendientes de sincronización.';
+        }
       }
     };
 
@@ -379,7 +385,10 @@ export const useSalesStore = defineStore(
               isRead: false,
               metadata: { saleId: newSale.id, clientId: newSale.clientId },
             });
-          } catch (e) { /* Non-critical */ }
+          } catch (notifErr) {
+            logger.warn('[SalesStore] Error al agregar notificación de venta a crédito:', notifErr);
+            error.value = 'Venta a crédito registrada, pero falló la notificación interna.';
+          }
         } catch (debtError: any) {
           console.warn('[SalesStore] Error registering client debt transaction:', debtError);
           // FRD-011: Show comprehensible message to user

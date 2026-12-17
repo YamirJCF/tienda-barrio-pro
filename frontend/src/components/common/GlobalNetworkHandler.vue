@@ -9,6 +9,7 @@ import { onMounted, onUnmounted } from 'vue';
 import { logger } from '../../utils/logger';
 import { getSupabaseClient } from '../../data/supabaseClient';
 import { processSyncQueue } from '../../data/syncQueue';
+import { useNotifications } from '../../composables/useNotifications';
 
 /**
  * Global Network Event Handler
@@ -17,6 +18,7 @@ import { processSyncQueue } from '../../data/syncQueue';
  */
 
 let isRegistered = false;
+const { showWarning } = useNotifications();
 
 const handleOnline = async () => {
     logger.log('🟢 [GlobalNetworkHandler] Network ONLINE event fired!');
@@ -24,9 +26,10 @@ const handleOnline = async () => {
     // SDD-012 §3.7: No abortar si getSession() es null; processSyncQueue ejecuta Anti-401 (refreshSession + PausadaPorAuth)
     try {
         logger.log('✅ [GlobalNetworkHandler] Calling processSyncQueue()...');
-        processSyncQueue(); // Fire and forget
+        await processSyncQueue();
     } catch (error) {
-        console.error('❌ [GlobalNetworkHandler] Failed to process sync queue:', error);
+        logger.error('❌ [GlobalNetworkHandler] Failed to process sync queue:', error);
+        showWarning('No se pudo procesar la cola de sincronización pendiente.');
     }
 };
 
@@ -75,9 +78,10 @@ onMounted(() => {
                 }
 
                 logger.log('✅ [GlobalNetworkHandler] Calling processSyncQueue() from mount...');
-                processSyncQueue(); // Fire and forget
+                await processSyncQueue();
             } catch (error) {
-                console.error('❌ [GlobalNetworkHandler] Failed to process sync queue on mount:', error);
+                logger.error('❌ [GlobalNetworkHandler] Failed to process sync queue on mount:', error);
+                showWarning('No se pudo procesar la cola de sincronización pendiente.');
             }
         }, 1500); // Delay to ensure stores and auth are initialized
     }

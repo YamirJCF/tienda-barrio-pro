@@ -3,6 +3,8 @@ import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
 import { useHistory, type HistoryType, type DatePreset } from '../../composables/useHistory';
 import { useAuthStore } from '../../stores/auth';
 import { useEmployeesStore } from '../../stores/employees';
+import { useNotifications } from '../../composables/useNotifications';
+import { logger } from '../../utils/logger';
 import HistoryItemCard from '../history/HistoryItemCard.vue';
 import SaleDetailModal from '../history/SaleDetailModal.vue';
 import ShiftForensicDetailModal from '../history/ShiftForensicDetailModal.vue';
@@ -36,6 +38,7 @@ const VALID_DOMAINS: HistoryType[] = [
 
 const authStore = useAuthStore();
 const employeesStore = useEmployeesStore();
+const { showWarning } = useNotifications();
 const {
   items,
   filteredItems,
@@ -79,7 +82,8 @@ const loadEmployees = async () => {
       name: e.name,
     }));
   } catch (e) {
-    console.error('[AuditHistoryTab] Failed to load employees', e);
+    logger.error('[AuditHistoryTab] Failed to load employees', e);
+    showWarning('No se pudo cargar la lista de empleados para el filtro.');
   }
 };
 
