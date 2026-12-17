@@ -337,8 +337,7 @@ export const cashRepository: CashRepository = {
         if (isOnline) {
             const supabase = getSupabaseClient()!;
             try {
-                let rpcName = '';
-                let rpcArgs: Record<string, any> = {};
+                let rpcResult: { data: unknown; error: { message?: string } | null };
 
                 if (event.type === 'open') {
                     if (event.authorized_by_id && !uuidRegex.test(event.authorized_by_id)) {
@@ -348,29 +347,27 @@ export const cashRepository: CashRepository = {
                         };
                     }
 
-                    rpcName = 'abrir_caja';
-                    rpcArgs = {
+                    rpcResult = await supabase.rpc('abrir_caja', {
                         p_store_id: event.store_id,
                         p_employee_id: event.authorized_by_id,
                         p_opening_balance: event.amount_declared
-                    };
+                    });
                 } else if (event.type === 'close') {
-                    rpcName = 'cerrar_caja';
                     if (!event.id) {
                         return { success: false, error: "Session ID required for closing" };
                     }
-                    rpcArgs = {
+                    rpcResult = await supabase.rpc('cerrar_caja', {
                         p_session_id: event.id,
                         p_employee_id: event.authorized_by_id ?? null,
                         p_actual_balance: event.amount_declared,
                         p_declared_nequi: event.declared_nequi ?? 0,
                         p_declared_llave_bre: event.declared_llave_bre ?? 0
-                    };
+                    });
                 } else {
                     return { success: false, error: "Invalid event type" };
                 }
 
-                const { data, error } = await supabase.rpc(rpcName as any, rpcArgs);
+                const { data, error } = rpcResult;
 
                 if (error) {
                     logger.error('[CashRepo] RPC error', error);
@@ -378,18 +375,16 @@ export const cashRepository: CashRepository = {
 
                     // Transacción dedicada para persistir rechazo por propiedad estricta tras rollback de RPC
                     if (msg.includes('SHIFT_OWNERSHIP_VIOLATION')) {
-                        try {
-                            await supabase.rpc('rpc_log_security_event', {
+                        await Promise.allSettled([
+                            supabase.rpc('rpc_log_security_event', {
                                 p_event_type: 'UNAUTHORIZED_SHIFT_CLOSE',
                                 p_store_id: event.store_id,
                                 p_metadata: {
                                     session_id: event.id,
                                     reason: msg
                                 }
-                            });
-                        } catch {
-                            // No ocultar la excepción principal
-                        }
+                            })
+                        ]);
                         return { success: false, code: 'SHIFT_OWNERSHIP_VIOLATION', error: msg };
                     }
 
