@@ -22,11 +22,11 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.employees (id, store_id, name, username, pin_hash, is_active, permissions)
+INSERT INTO public.employees (id, store_id, name, username, is_active, permissions)
 VALUES (
   '11111111-1111-4111-8111-111111111194'::uuid,
   '11111111-1111-4111-8111-111111111111'::uuid,
-  'Cajero Fixture Otro', 'cajero_caja_otro', 'fixture_pin_hash_3', true,
+  'Cajero Fixture Otro', 'cajero_caja_otro', true,
   '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": true, "canManageInventory": false}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;

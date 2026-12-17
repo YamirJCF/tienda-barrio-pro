@@ -7,10 +7,17 @@ BEGIN;
 RESET ROLE;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES
-    ('11111401-1111-4111-8111-111111111401'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Acceso Activo', 'acceso_activo_p2l4', extensions.crypt('4321', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true),
-    ('11111402-1111-4111-8111-111111111402'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Acceso Inactivo', 'acceso_inactivo_p2l4', extensions.crypt('4321', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, false);
+    ('11111401-1111-4111-8111-111111111401'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Acceso Activo', 'acceso_activo_p2l4', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true),
+    ('11111402-1111-4111-8111-111111111402'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Acceso Inactivo', 'acceso_inactivo_p2l4', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, false);
+
+-- Hashes de PIN aislados en schema "private" (aislamiento de credenciales)
+INSERT INTO "private"."employee_credentials" (employee_id, pin_hash)
+VALUES
+    ('11111401-1111-4111-8111-111111111401'::uuid, extensions.crypt('4321', extensions.gen_salt('bf'))),
+    ('11111402-1111-4111-8111-111111111402'::uuid, extensions.crypt('4321', extensions.gen_salt('bf')))
+ON CONFLICT (employee_id) DO NOTHING;
 
 -- 1. PERMISSIONS
 SET LOCAL ROLE authenticated;

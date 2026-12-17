@@ -7,9 +7,9 @@ BEGIN;
 RESET ROLE;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES
-    ('11111404-1111-4111-8111-111111111404'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Solicita Pase Emp', 'solicita_pase_p2l4', extensions.crypt('1111', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
+    ('11111404-1111-4111-8111-111111111404'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Solicita Pase Emp', 'solicita_pase_p2l4', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
 
 -- 1. PERMISSIONS
 SET LOCAL ROLE authenticated;

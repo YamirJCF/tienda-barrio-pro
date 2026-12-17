@@ -13,9 +13,9 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES
-    ('11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Verify Ses Emp', 'verify_ses_p2l4', extensions.crypt('1111', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
+    ('11111407-1111-4111-8111-111111111407'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Verify Ses Emp', 'verify_ses_p2l4', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
 
 INSERT INTO public.daily_passes (
     id, employee_id, store_id, pass_date, status, device_fingerprint, auth_user_id

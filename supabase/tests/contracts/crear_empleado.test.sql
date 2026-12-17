@@ -112,15 +112,16 @@ RESET ROLE;
 SELECT pg_temp.assert_invariant_zero(
     'INV_PIN_HASHED_BCRYPT',
     (SELECT CASE
-        WHEN e.pin_hash <> '4829'
-         AND (e.pin_hash LIKE '$2a$%' OR e.pin_hash LIKE '$2b$%')
-         AND extensions.crypt('4829', e.pin_hash) = e.pin_hash
+        WHEN ec.pin_hash <> '4829'
+         AND (ec.pin_hash LIKE '$2a$%' OR ec.pin_hash LIKE '$2b$%')
+         AND extensions.crypt('4829', ec.pin_hash) = ec.pin_hash
          AND (e.permissions->>'canFiar')::boolean = true
          AND (e.permissions->>'canOpenCloseCash')::boolean = true
          AND (e.permissions->>'canManageInventory')::boolean = false
          AND (e.permissions->>'canManageRefunds')::boolean = false
         THEN 0 ELSE 1 END
      FROM public.employees e
+     JOIN "private"."employee_credentials" ec ON ec.employee_id = e.id
      WHERE e.username = 'cajero_nuevo_p2l3'),
     'El PIN debe almacenarse como hash bcrypt verificable y nunca en texto plano'
 );

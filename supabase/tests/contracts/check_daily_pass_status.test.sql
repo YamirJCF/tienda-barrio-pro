@@ -7,9 +7,9 @@ BEGIN;
 RESET ROLE;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES
-    ('11111405-1111-4111-8111-111111111405'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Check Daily Emp', 'check_daily_p2l4', extensions.crypt('1111', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
+    ('11111405-1111-4111-8111-111111111405'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Check Daily Emp', 'check_daily_p2l4', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true);
 
 INSERT INTO public.daily_passes (
     id, employee_id, store_id, pass_date, status, device_fingerprint, auth_user_id, retry_count
