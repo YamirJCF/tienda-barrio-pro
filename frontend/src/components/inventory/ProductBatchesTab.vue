@@ -379,6 +379,7 @@ import type { Product } from '../../types';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
 import { useNotifications } from '../../composables/useNotifications';
 import { useAsyncAction } from '../../composables/useAsyncAction';
+import { extractRpcErrorCode } from '../../utils/rpcError';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseDropdown, { type DropdownOption } from '../ui/BaseDropdown.vue';
@@ -595,13 +596,14 @@ const canConfirmExit = computed(() => {
 });
 
 const translateExitError = (rawMessage: string): string => {
-  if (rawMessage.includes('OFFLINE_NOT_ALLOWED')) {
+  const code = extractRpcErrorCode(rawMessage);
+  if (code === 'OFFLINE_NOT_ALLOWED') {
     return 'Sin conexión a internet. Las salidas de inventario requieren conexión activa.';
   }
-  if (rawMessage.includes('BATCH_STOCK_INSUFFICIENT')) {
+  if (code === 'BATCH_STOCK_INSUFFICIENT') {
     return 'El saldo actual del lote en servidor es menor al solicitado. Recarga los lotes e intenta de nuevo.';
   }
-  if (rawMessage.includes('PERMISSION_DENIED')) {
+  if (code === 'PERMISSION_DENIED' || code === '42501') {
     return 'No cuentas con permiso vigente de inventario para registrar esta salida.';
   }
   return rawMessage || 'No se pudo registrar la salida del lote.';

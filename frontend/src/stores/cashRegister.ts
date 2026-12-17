@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
+import { isRpcErrorCode } from '../utils/rpcError';
 import { cashRepository, type AdminExpectedCashSummary } from '../data/repositories/cashRepository';
 import { isSupabaseConfigured, requireSupabase } from '../data/supabaseClient';
 import { useNotificationsStore } from './notificationsStore';
@@ -171,8 +172,13 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
                     const supabase = requireSupabase();
                     await supabase.rpc('rpc_check_and_force_close_shifts');
                     logger.log('🔄 [CashRegisterStore] Stale session detected. Force close RPC executed.');
-                } catch (rpcError) {
-                    console.error('🚫 [CashRegisterStore] Failed to execute forced close RPC:', rpcError);
+                } catch (rpcError: unknown) {
+                    const rpcMsg = rpcError instanceof Error ? rpcError.message : 'Error al verificar cierre forzado de turno';
+                    logger.error('🚫 [CashRegisterStore] Failed to execute forced close RPC:', rpcError);
+                    lastSyncError.value = rpcMsg;
+                    if (throwOnError) {
+                        throw rpcError;
+                    }
                 }
             }
 
@@ -330,7 +336,7 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
             });
 
             if (!result.success) {
-                if (result.error && (result.error.includes('Ya existe una caja abierta') || result.error.includes('CASH_ALREADY_OPEN'))) {
+                if (result.error && isRpcErrorCode(result.error, 'CASH_ALREADY_OPEN')) {
                     console.warn('⚠️ [CashRegisterStore] Backend reported register already open. Syncing...');
                     await syncFromBackend(storeId);
                     if (isOpen.value) return;
@@ -357,14 +363,15 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
                 newSession.openingTime = result.data.opened_at;
             }
 
-        } catch (e: any) {
-            if (e.message && (e.message.includes('Ya existe una caja abierta') || e.message.includes('CASH_ALREADY_OPEN'))) {
+        } catch (e: unknown) {
+            if (isRpcErrorCode(e, 'CASH_ALREADY_OPEN')) {
                 console.warn('⚠️ [CashRegisterStore] Backend reported register already open (caught). Syncing...');
                 await syncFromBackend(storeId);
                 if (isOpen.value) return;
             }
 
-            console.error('🚫 [CashRegisterStore] Repository call failed:', e.message);
+            const errMsg = e instanceof Error ? e.message : String(e);
+            console.error('🚫 [CashRegisterStore] Repository call failed:', errMsg);
             throw e;
         }
 

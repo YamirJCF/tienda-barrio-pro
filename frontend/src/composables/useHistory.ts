@@ -4,6 +4,7 @@ import { auditRepository, AUDIT_EVENT_CATALOG, type AuditSeverity, type Evidence
 import { expenseRepository } from '../data/repositories/expenseRepository';
 import { getSupabaseClient } from '../data/supabaseClient';
 import { logger } from '../utils/logger';
+import { isRpcErrorCode } from '../utils/rpcError';
 import { formatCurrency } from '../utils/currency';
 import { parseHistoryShortcuts, type EmployeeRef } from '../utils/historyShortcutParser';
 import type { HistoryType, DatePreset } from '../types';
@@ -432,7 +433,7 @@ export function useHistory() {
 
         if (rpcError) {
             logger.error('[useHistory] get_history_caja RPC error', rpcError);
-            error.value = rpcError.message?.includes('ADMIN_ONLY_ACTION') || rpcError.code === '42501'
+            error.value = isRpcErrorCode(rpcError, 'ADMIN_ONLY_ACTION', '42501')
                 ? 'Acceso exclusivo del Administrador.'
                 : 'Error al obtener historial de caja';
             return;

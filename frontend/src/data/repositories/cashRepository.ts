@@ -14,6 +14,7 @@ import type { CashTransaction } from '../../types';
 
 import { getSupabaseClient, isSupabaseConfigured, requireSupabase } from '../supabaseClient';
 import { logger } from '../../utils/logger';
+import { extractRpcErrorCode, isRpcErrorCode } from '../../utils/rpcError';
 
 // Interface adapted to what the UI Store expects, but mapped to DB
 export interface CashControlEvent {
@@ -457,7 +458,7 @@ export const cashRepository: CashRepository = {
 
         if (error) {
             logger.error('[CashRepo] rpc_obtener_gastos_turno failed:', error);
-            if (error.message?.includes('ADMIN_ONLY_ACTION') || error.code === '42501') {
+            if (isRpcErrorCode(error, 'ADMIN_ONLY_ACTION', '42501')) {
                 throw new Error('ADMIN_ONLY_ACTION: Solo el Administrador puede consultar gastos OPEX.');
             }
             throw new Error(error.message || 'Error consultando gastos OPEX del turno');
@@ -483,10 +484,8 @@ export const cashRepository: CashRepository = {
      */
     async addMovement(transaction: CashTransaction, sessionId: string): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
         const extractRpcCode = (message?: string, sqlCode?: string): string | undefined => {
-            if (sqlCode === '42501' || message?.includes('ADMIN_ONLY_ACTION')) return 'ADMIN_ONLY_ACTION';
-            const prefix = (message || '').split(':')[0].trim();
-            if (/^[A-Z0-9_]{3,}$/.test(prefix)) return prefix;
-            return sqlCode || undefined;
+            if (sqlCode === '42501') return 'ADMIN_ONLY_ACTION';
+            return extractRpcErrorCode({ message, code: sqlCode });
         };
 
         const supabase = getSupabaseClient()!;
@@ -638,7 +637,7 @@ export const cashRepository: CashRepository = {
 
         if (error) {
             logger.error('[CashRepo] rpc_obtener_historial_caja_multicanal failed:', error);
-            if (error.message?.includes('ADMIN_ONLY_ACTION') || error.code === '42501') {
+            if (isRpcErrorCode(error, 'ADMIN_ONLY_ACTION', '42501')) {
                 throw new Error('ADMIN_ONLY_ACTION: Acceso exclusivo del Administrador.');
             }
             throw new Error(error.message || 'Error consultando movimientos multicanal');
@@ -659,7 +658,7 @@ export const cashRepository: CashRepository = {
 
         if (error) {
             logger.error('[CashRepo] rpc_get_comprehensive_shift_report failed:', error);
-            if (error.message?.includes('ADMIN_ONLY_ACTION') || error.code === '42501') {
+            if (isRpcErrorCode(error, 'ADMIN_ONLY_ACTION', '42501')) {
                 throw new Error('ADMIN_ONLY_ACTION: Acceso exclusivo del Administrador.');
             }
             throw new Error(error.message || 'Error cargando expediente forense del turno');

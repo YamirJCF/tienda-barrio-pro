@@ -8,7 +8,7 @@
  * - Manejador unificado de errores 400 / P0001 (STORE_ACCESS_DENIED)
  */
 
-import { onMounted, onUnmounted, getCurrentInstance } from 'vue';
+import { ref, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import { useNotificationsStore } from '../stores/notificationsStore';
@@ -20,6 +20,7 @@ import { useNotifications } from './useNotifications';
 let activeVerificationPromise: Promise<SessionVerificationResult> | null = null;
 let lastAlertTimestamp = 0;
 const ALERT_COOLDOWN_MS = 5000; // Deduplicación de avisos dentro de 5 segundos
+export const lastSessionGuardWarning = ref<string | null>(null);
 
 /**
  * Consulta deduplicada al servidor. Si ya hay una verificación en vuelo,
@@ -64,8 +65,9 @@ function showNotificationOnce(message: string, title: string, type: 'warning' | 
     } else {
       showWarning(message);
     }
-  } catch {
-    // Si el motor N2 no está disponible en este ciclo de vida, no bloquear
+  } catch (err) {
+    lastSessionGuardWarning.value = 'Motor N2 de notificaciones no disponible';
+    logger.warn('[SessionGuard] Motor N2 de notificaciones no disponible:', err);
   }
 
   try {
@@ -78,8 +80,9 @@ function showNotificationOnce(message: string, title: string, type: 'warning' | 
       isRead: false,
       icon: 'ShieldAlert'
     });
-  } catch {
-    // Fallback silencioso
+  } catch (err) {
+    lastSessionGuardWarning.value = 'No se pudo persistir alerta en centro de notificaciones';
+    logger.warn('[SessionGuard] No se pudo persistir alerta en centro de notificaciones:', err);
   }
 }
 
@@ -143,8 +146,9 @@ export async function handleAccessDeniedError(error: any, router?: any): Promise
           authStore.currentUser?.employeeId || authStore.currentUser?.id
         );
       }
-    } catch {
-      // No silenciar la UI ante fallo de auditoría auxiliar
+    } catch (auditErr) {
+      lastSessionGuardWarning.value = 'Fallo al registrar auditoría auxiliar de rechazo RBAC';
+      logger.warn('[SessionGuard] Fallo al registrar auditoría auxiliar de rechazo RBAC:', auditErr);
     }
     showNotificationOnce(
       isOwnershipViolation

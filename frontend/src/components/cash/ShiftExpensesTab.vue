@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
 import { useNotifications } from '../../composables/useNotifications';
 import { useAsyncAction } from '../../composables/useAsyncAction';
+import { extractRpcErrorCode, extractRpcErrorMessage, stripRpcErrorPrefix } from '../../utils/rpcError';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseModal from '../ui/BaseModal.vue';
@@ -74,23 +75,23 @@ const paymentMethods: Array<{ id: 'efectivo' | 'nequi' | 'llave_bre'; name: stri
 const channelLabel = (method?: string) =>
   paymentMethods.find((pm) => pm.id === method)?.name || 'Efectivo';
 
-const translateExpenseError = (err: any): string => {
-  const rawMessage = String(err?.message || err || '');
-  const code = String(err?.code || rawMessage.split(':')[0] || '').trim();
+const translateExpenseError = (err: unknown): string => {
+  const rawMessage = extractRpcErrorMessage(err);
+  const code = extractRpcErrorCode(err);
 
-  if (code === 'ADMIN_ONLY_ACTION' || rawMessage.includes('ADMIN_ONLY_ACTION')) {
+  if (code === 'ADMIN_ONLY_ACTION' || code === '42501') {
     return 'Solo el Administrador puede registrar o consultar gastos de caja.';
   }
-  if (code === 'INSUFFICIENT_CHANNEL_FUNDS' || code === 'INSUFFICIENT_FUNDS' || rawMessage.includes('INSUFFICIENT')) {
-    return rawMessage.replace(/^INSUFFICIENT_(?:CHANNEL_)?FUNDS:\s*/i, '') || 'Fondos insuficientes en el canal seleccionado.';
+  if (code === 'INSUFFICIENT_CHANNEL_FUNDS' || code === 'INSUFFICIENT_FUNDS') {
+    return stripRpcErrorPrefix(rawMessage) || 'Fondos insuficientes en el canal seleccionado.';
   }
-  if (code === 'SHIFT_EXPIRED_24H' || code === 'SESSION_EXPIRED' || rawMessage.includes('EXPIRED')) {
+  if (code === 'SHIFT_EXPIRED_24H' || code === 'SESSION_EXPIRED') {
     return 'El turno superó las 24 horas y debe cerrarse antes de registrar gastos.';
   }
-  if (code === 'NO_OPEN_SESSION' || rawMessage.includes('NO_OPEN_SESSION')) {
+  if (code === 'NO_OPEN_SESSION') {
     return 'No existe un turno de caja abierto para registrar gastos.';
   }
-  if (code === 'INVALID_OPEX_CATEGORY' || rawMessage.includes('INVALID_OPEX_CATEGORY')) {
+  if (code === 'INVALID_OPEX_CATEGORY') {
     return 'Categoría del gasto no autorizada.';
   }
   return rawMessage || 'No se pudo registrar el gasto de caja.';

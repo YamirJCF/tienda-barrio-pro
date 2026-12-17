@@ -140,21 +140,20 @@ const loadFromStorage = (storeId?: string | null): SystemNotification[] => {
           n.metadata?.requestId &&
           n.metadata?.status === 'pending'
         ) {
-          try {
-            const createdTime = new Date(n.createdAt).getTime();
-            if (now - createdTime > PASS_TTL_MS) {
-              const { requestId: _removed, ...cleanMeta } = n.metadata as any;
-              return {
-                ...n,
-                title: 'Pase Vencido',
-                message: `${n.metadata.employeeName || 'Empleado'}: Solicitud expirada (5m)`,
-                actionable: false,
-                actions: [],
-                metadata: { ...cleanMeta, status: 'expired' },
-              } as SystemNotification;
-            }
-          } catch {
-            // If date is corrupt, leave notification unchanged
+          const createdTime = new Date(n.createdAt).getTime();
+          if (!Number.isFinite(createdTime)) {
+            logger.warn('[Notifications] Fecha createdAt inválida en solicitud pendiente:', n.id);
+          } else if (now - createdTime > PASS_TTL_MS) {
+            const cleanMeta = { ...n.metadata };
+            delete cleanMeta.requestId;
+            return {
+              ...n,
+              title: 'Pase Vencido',
+              message: `${n.metadata.employeeName || 'Empleado'}: Solicitud expirada (5m)`,
+              actionable: false,
+              actions: [],
+              metadata: { ...cleanMeta, status: 'expired' },
+            } as SystemNotification;
           }
         }
         return n;
