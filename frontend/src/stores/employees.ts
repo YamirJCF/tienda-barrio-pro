@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Employee, EmployeePermissions } from '../types';
 import { employeeRepository } from '../data/repositories/employeeRepository';
 import { logger } from '../utils/logger';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 export const useEmployeesStore = defineStore(
   'employees',
@@ -214,6 +215,11 @@ export const useEmployeesStore = defineStore(
     const getEmployeeByUsername = (username: string) => {
       return employees.value.find((e) => e.username.toLowerCase() === username.toLowerCase());
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+      employees.value = [];
+    });
 
     return {
       employees,

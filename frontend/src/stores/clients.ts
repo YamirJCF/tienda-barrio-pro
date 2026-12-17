@@ -13,6 +13,7 @@ import { logger } from '../utils/logger';
 import { clientsSerializer } from '../data/serializers/clientsSerializer';
 import { systemCacheManager, CacheLevel } from '../services/systemCacheManager';
 import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 export const useClientsStore = defineStore(
   'clients',
@@ -329,6 +330,12 @@ export const useClientsStore = defineStore(
     const updateGlobalCreditLimit = async (storeId: string, limit: number): Promise<number> => {
       return clientRepository.updateGlobalCreditLimit(storeId, limit);
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+      clients.value = [];
+      transactions.value = [];
+    });
 
     return {
       clients,

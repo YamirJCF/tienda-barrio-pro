@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { logger } from '../../utils/logger';
-import type { CurrentUser } from '../../stores/auth';
+import type { CurrentUser } from '../../types';
 
 export interface LoginResponse {
     success: boolean;

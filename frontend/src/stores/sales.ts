@@ -13,6 +13,7 @@ import { useNotificationsStore } from './notificationsStore';
 import { useNotifications } from '../composables/useNotifications';
 import { saleRepository } from '../data/repositories/saleRepository';
 import { getPendingSales } from '../data/syncQueue';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 export interface DailyStats {
   date: string;
@@ -421,6 +422,12 @@ export const useSalesStore = defineStore(
       return await saleRepository.forceSale(repoPayload, storeId, justification);
     };
 
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+      sales.value = [];
+      nextTicketNumber.value = 1;
+      loadedStoreId.value = null;
+    });
 
     return {
       sales,

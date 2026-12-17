@@ -281,6 +281,7 @@ import BaseModal from '../ui/BaseModal.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useCashRegisterStore } from '../../stores/cashRegister';
+import { useInventoryStore } from '../../stores/inventory';
 import {
   saleRepository,
   type RefundCandidateSale,
@@ -300,6 +301,8 @@ const isOpen = computed({
 
 const authStore = useAuthStore();
 const cashRegisterStore = useCashRegisterStore();
+// PLAN_DECISION_3 (H3): refresco de inventario post-reembolso desde la capa stores (antes vivía en saleRepository)
+const inventoryStore = useInventoryStore();
 const { formatWithSign } = useCurrencyFormat();
 const { showSuccess } = useNotifications();
 
@@ -467,6 +470,10 @@ const submitRefund = async () => {
     const storeId = authStore.currentUser?.storeId || authStore.currentStore?.id;
     if (storeId && typeof cashRegisterStore.syncFromBackend === 'function') {
       await cashRegisterStore.syncFromBackend(storeId);
+    }
+    // PLAN_DECISION_3 (H3): re-sincronizar stock en memoria desde la verdad del servidor post-reembolso
+    if (!res.isMerma && typeof inventoryStore.fetchProducts === 'function') {
+      await Promise.allSettled([inventoryStore.fetchProducts(storeId)]);
     }
     showSuccess(
       `Reembolso aprobado por ${formatWithSign(res.amountRefunded)} (${res.isMerma ? 'Asentado como merma' : 'Devuelto a stock vendible'})`

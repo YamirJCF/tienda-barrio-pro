@@ -6,9 +6,10 @@ import { getSupabaseClient } from '../data/supabaseClient';
 import { logger } from '../utils/logger';
 import { formatCurrency } from '../utils/currency';
 import { parseHistoryShortcuts, type EmployeeRef } from '../utils/historyShortcutParser';
+import type { HistoryType, DatePreset } from '../types';
 
-export type HistoryType = 'sales' | 'cash' | 'audit' | 'inventory' | 'expenses' | 'prices' | 'credits';
-export type DatePreset = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
+// PLAN_DECISION_3: tipos consolidados en la capa base; re-export para importadores existentes
+export type { HistoryType, DatePreset };
 
 export interface HistoryItem {
     id: string;

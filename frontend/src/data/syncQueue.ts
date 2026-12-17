@@ -16,10 +16,37 @@ import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { logger } from '../utils/logger';
 import { getSupabaseClient } from './supabaseClient';
 import { detectSchemaDrift, sanitizeCamelToSnake, getTableFromTransactionType } from '../services/schemaValidator';
-import { useAuthStore } from '../stores/auth';
+import { getActivePinia, type Pinia } from 'pinia';
 import { decryptData } from '../utils/crypto';
 import { systemCacheManager } from '../services/systemCacheManager';
 import { useNotifications } from '../composables/useNotifications';
+
+// =============================================
+// PLAN_DECISION_3 (H2): lector de sesión invertido (stores → data)
+// El store de autenticación registra el reader; data/ nunca importa stores/.
+// =============================================
+export interface SyncSessionReader {
+    getActiveStoreId: () => string | null;
+    getCryptoKey: () => CryptoKey | null;
+}
+
+const sessionReadersByPinia = new WeakMap<Pinia, SyncSessionReader>();
+let fallbackSessionReader: SyncSessionReader | null = null;
+
+/** Registra el reader de sesión para el Pinia activo (o fallback global si no hay Pinia). */
+export function registerSyncSessionReader(reader: SyncSessionReader): void {
+    const pinia = getActivePinia();
+    if (pinia) {
+        sessionReadersByPinia.set(pinia, reader);
+    } else {
+        fallbackSessionReader = reader;
+    }
+}
+
+function resolveSessionReader(): SyncSessionReader | null {
+    const pinia = getActivePinia();
+    return (pinia ? sessionReadersByPinia.get(pinia) : fallbackSessionReader) ?? null;
+}
 
 const DB_NAME = 'tienda-sync-db';
 const DB_VERSION = 2; // Incremented for corrupted_items store
@@ -61,12 +88,7 @@ export function sanitizeUuidValue(value: unknown): string | null {
 
 function getActiveStoreId(explicitStoreId?: string): string | null {
     if (explicitStoreId) return explicitStoreId;
-    try {
-        const authStore = useAuthStore();
-        return authStore.currentStore?.id || authStore.currentUser?.storeId || null;
-    } catch {
-        return null;
-    }
+    return resolveSessionReader()?.getActiveStoreId() ?? null;
 }
 
 function getItemStoreId(item: QueueItem): string | null {
@@ -100,11 +122,11 @@ async function resolveReadablePayload(db: IDBPDatabase<SyncDB>, item: QueueItem)
     }
 
     try {
-        const authStore = useAuthStore();
-        if (authStore.isCryptoKeyReady && authStore.sessionCryptoKey) {
+        const cryptoKey = resolveSessionReader()?.getCryptoKey() ?? null;
+        if (cryptoKey) {
             const cipherBuffer = new Uint8Array(rawPayload.cipherText).buffer;
             const ivArray = new Uint8Array(rawPayload.iv);
-            return await decryptData(cipherBuffer, ivArray, authStore.sessionCryptoKey);
+            return await decryptData(cipherBuffer, ivArray, cryptoKey);
         }
     } catch (decErr) {
         logger.warn('[SyncQueue] No se pudo descifrar ítem legado; enviando a cuarentena:', decErr);

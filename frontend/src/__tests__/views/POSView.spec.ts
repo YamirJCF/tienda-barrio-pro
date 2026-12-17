@@ -35,6 +35,8 @@ vi.mock('../../composables/useHeartbeat', () => ({
 
 vi.mock('../../data/syncQueue', () => ({
   addToSyncQueue: vi.fn().mockResolvedValue(true),
+  // PLAN_DECISION_3: export requerido por stores/auth (registro del reader de sesión)
+  registerSyncSessionReader: vi.fn(),
 }));
 
 vi.mock('../../data/supabaseClient', async (importOriginal) => {

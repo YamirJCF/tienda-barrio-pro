@@ -14,6 +14,8 @@ vi.mock('../../data/repositories/productRepository', () => ({
     toDomain: vi.fn((x) => x),
     toPersistence: vi.fn((x) => x),
   },
+  // PLAN_DECISION_3: export requerido por stores/inventory (registro de lookup local)
+  registerLocalProductLookup: vi.fn(),
 }));
 
 describe('useInventoryFilter (Gobernanza SWR Nivel 2 y Filtros 100% en Memoria)', () => {

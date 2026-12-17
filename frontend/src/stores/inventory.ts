@@ -8,9 +8,11 @@ import type { Product } from '../types';
 import {
   productRepository,
   productMapper,
+  registerLocalProductLookup,
   type POSProductPageParams,
   type PaginatedPOSProductsResult,
 } from '../data/repositories/productRepository';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 import { logger } from '../utils/logger';
 import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
 import { RealtimeChannel } from '@supabase/supabase-js';
@@ -704,6 +706,15 @@ export const useInventoryStore = defineStore(
       }
       return res;
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM y lookup local registrados vía sessionLifecycle
+    // (antes ejecutados por destroyAllLocalData() en stores/auth)
+    registerLocalProductLookup((id: string) => getProductById(id));
+    registerSessionTeardown(() => {
+      products.value = [];
+      initialized.value = false;
+      loadedStoreId.value = null;
+    });
 
     return {
       products,

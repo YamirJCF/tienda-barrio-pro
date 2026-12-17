@@ -10,6 +10,7 @@
  */
 
 import { Product } from '../../types';
+import type { InventoryBatch } from '../../types';
 import { Database } from '../../types/database.types';
 import { Decimal } from 'decimal.js';
 import { createSupabaseRepository, EntityRepository, RepositoryMappers } from './supabaseAdapter';
@@ -19,10 +20,34 @@ import { createIndexedDBDataSource } from '../sources/IndexedDBDataSource';
 import type { LocalDataSource } from '../interfaces/DataSource';
 import { systemCacheManager, CacheLevel } from '../../services/systemCacheManager';
 import { getPendingMovements } from '../syncQueue';
-import type { InventoryBatch } from '../../stores/batches';
+import { getActivePinia, type Pinia } from 'pinia';
 
 // IDB Cache Layer — replaces localStorage for product data
 const productCache: LocalDataSource<Product> = createIndexedDBDataSource<Product>('products');
+
+// =============================================
+// PLAN_DECISION_3 (H3/H4): lookup local invertido (stores → data)
+// stores/inventory.ts registra su getProductById en memoria; saleRepository
+// lo consume sin importar stores/. Fallback: caché IndexedDB de esta capa.
+// =============================================
+const productLookupsByPinia = new WeakMap<Pinia, (productId: string) => Product | undefined>();
+
+/** Registra el lookup en memoria de productos para el Pinia activo. */
+export function registerLocalProductLookup(lookup: (productId: string) => Product | undefined): void {
+    const pinia = getActivePinia();
+    if (pinia) {
+        productLookupsByPinia.set(pinia, lookup);
+    }
+}
+
+/** Resuelve un producto offline: lookup en memoria del store activo o caché local IDB. */
+export async function resolveOfflineProductForSale(productId: string): Promise<Product | null> {
+    const pinia = getActivePinia();
+    const lookup = pinia ? productLookupsByPinia.get(pinia) : undefined;
+    const inMemory = lookup ? lookup(productId) : undefined;
+    if (inMemory) return inMemory;
+    return (await productCache.getById(productId)) ?? null;
+}
 
 // Constants
 const TABLE_NAME = 'products';

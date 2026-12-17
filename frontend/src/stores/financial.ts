@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { getSupabaseClient } from '../data/supabaseClient';
 import { useAuthStore } from './auth';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 // --- Interfaces matching RPC payloads ---
 
@@ -311,6 +312,15 @@ export const useFinancialStore = defineStore('financial', () => {
             }
         }
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+        summary.value = null;
+        inventoryHealth.value = null;
+        clientLedger.value = null;
+        stagnantProducts.value = [];
+        topProductsByUnits.value = [];
+    });
 
     return {
         // State Arrays/Objects

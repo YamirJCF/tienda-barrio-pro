@@ -8,50 +8,18 @@ import {
   type ActiveLegalDocument,
   type LegalComplianceStatus,
 } from '../data/repositories/legalRepository';
-import { useNotificationsStore } from './notificationsStore';
-import { useInventoryStore } from './inventory';
-import { useSalesStore } from './sales';
-import { useClientsStore } from './clients';
-import { useCashRegisterStore } from './cashRegister';
-import { useSuppliersStore } from './suppliers';
-import { useEmployeesStore } from './employees';
-import { useFinancialStore } from './financial';
-import { usePayablesStore } from './payables';
-import { useCartStore } from './cart';
 import { getDB } from '../data/sources/IndexedDBDataSource';
 import { systemCacheManager } from '../services/systemCacheManager';
 import { deriveKeyFromPin } from '../utils/crypto';
-import { getQueueSize } from '../data/syncQueue';
+import { getQueueSize, registerSyncSessionReader } from '../data/syncQueue';
+import { runSessionTeardown, runSessionCartDiscard } from '../services/sessionLifecycle';
 import { requireSupabase } from '../data/supabaseClient';
 import { useDeviceFingerprint } from '../composables/useDeviceFingerprint';
+import type { UserType, StoreAccount, CurrentUser } from '../types';
 
-export type UserType = 'admin' | 'employee';
-
-export interface StoreAccount {
-  id: string;
-  storeName: string;
-  ownerName: string;
-  email: string;
-  password: string;
-  // SPEC-006: PIN movido a Supabase (owner_pin_hash en tabla stores)
-  createdAt: string;
-}
-
-export interface CurrentUser {
-  id: string;
-  name: string;
-  email: string;
-  type: UserType;
-  storeId: string;
-  // For employees
-  employeeId?: string; // UUID (migrated from number)
-  permissions?: {
-    canManageInventory: boolean;
-    canFiar: boolean;
-    canOpenCloseCash: boolean;
-    canManageRefunds: boolean;
-  };
-}
+// PLAN_DECISION_3 (H1): auth.ts es raíz de sesión — cero imports hacia otros stores.
+// Los tipos viven en la capa base y se re-exportan aquí por compatibilidad con importadores existentes.
+export type { UserType, StoreAccount, CurrentUser };
 
 // =============================================
 // CUENTA DEMO POR DEFECTO
@@ -67,56 +35,9 @@ export async function destroyAllLocalData() {
   logger.log('[Auth Store] 💥 Ejecutando Autodestrucción Total (RAM + Disco)...');
 
   // 1. Vaciar estado en memoria RAM viva de los Stores activos de Pinia
-  try {
-    const invStore = useInventoryStore();
-    invStore.products = [];
-    invStore.initialized = false;
-    invStore.loadedStoreId = null;
-  } catch (e) {}
-
-  try {
-    const salesStore = useSalesStore();
-    salesStore.sales = [];
-    salesStore.nextTicketNumber = 1;
-    salesStore.loadedStoreId = null;
-  } catch (e) {}
-
-  try {
-    const clientsStore = useClientsStore();
-    clientsStore.clients = [];
-    clientsStore.transactions = [];
-  } catch (e) {}
-
-  try {
-    const cashStore = useCashRegisterStore();
-    cashStore.currentSession = null;
-    cashStore.sessionHistory = [];
-  } catch (e) {}
-
-  try {
-    useSuppliersStore().suppliers = [];
-  } catch (e) {}
-
-  try {
-    useEmployeesStore().employees = [];
-  } catch (e) {}
-
-  try {
-    const finStore = useFinancialStore();
-    finStore.summary = null;
-    finStore.inventoryHealth = null;
-    finStore.clientLedger = null;
-    finStore.stagnantProducts = [];
-    finStore.topProductsByUnits = [];
-  } catch (e) {}
-
-  try {
-    usePayablesStore().invoices = [];
-  } catch (e) {}
-
-  try {
-    useCartStore().clearCart();
-  } catch (e) {}
+  // PLAN_DECISION_3 (H1): cada store registra su propio handler vía sessionLifecycle;
+  // auth.ts ya no importa stores operativos.
+  runSessionTeardown();
 
   // 2. Limpiar colecciones locales en IndexedDB
   if (typeof indexedDB !== 'undefined') {
@@ -598,20 +519,12 @@ export const useAuthStore = defineStore(
         if (result.status === 'requires_daily_pass') {
           // El pase expiró (ej. cambio de día o medianoche superada)
           dailyAccessState.value.status = 'expired';
-          // Descartar carrito en curso (RN-013-12)
-          try {
-            useCartStore().clearCart();
-          } catch (e) {
-            // Cart store might not be ready yet
-          }
+          // Descartar carrito en curso (RN-013-12) — PLAN_DECISION_3: vía sessionLifecycle
+          runSessionCartDiscard();
         } else if (result.status === 'requires_login' || result.status === 'revoked_or_disabled') {
           // Token expirado o revocado en servidor: invocar autodestrucción total
           await logout();
-          try {
-            useCartStore().clearCart();
-          } catch (e) {
-            // Cart store might not be ready yet
-          }
+          runSessionCartDiscard();
         }
 
         // Notificar a otras pestañas mediante BroadcastChannel (RN-013-13)
@@ -789,6 +702,13 @@ export const useAuthStore = defineStore(
     // Accessors
     const dailyAccessStatus = computed(() => deviceApproved.value);
     const pendingRequestTime = computed(() => dailyAccessState.value.requestedAt);
+
+    // PLAN_DECISION_3 (H2): auth expone su contexto de sesión a data/syncQueue
+    // mediante un reader registrado (invertido: stores → data).
+    registerSyncSessionReader({
+      getActiveStoreId: () => currentStore.value?.id || currentUser.value?.storeId || null,
+      getCryptoKey: () => (isCryptoKeyReady.value ? sessionCryptoKey.value : null)
+    });
 
     return {
       // State

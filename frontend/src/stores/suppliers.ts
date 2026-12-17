@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from './auth';
+import { registerSessionTeardown } from '@/services/sessionLifecycle';
 import type { Database } from '@/types/database.types';
 
 export type Supplier = Database['public']['Tables']['suppliers']['Row'] & {
@@ -229,6 +230,11 @@ export const useSuppliersStore = defineStore(
         const getSupplierById = (id: string) => {
             return suppliers.value.find(s => s.id === id);
         };
+
+        // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+        registerSessionTeardown(() => {
+            suppliers.value = [];
+        });
 
         return {
             suppliers,

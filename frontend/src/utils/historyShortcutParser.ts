@@ -1,4 +1,4 @@
-import type { HistoryType, DatePreset } from '../composables/useHistory';
+import type { HistoryType, DatePreset } from '../types';
 
 export type PaymentMethodShortcut = 'ALL' | 'CASH' | 'DIGITAL' | 'NEQUI' | 'LLAVE_BRE' | 'CREDIT';
 

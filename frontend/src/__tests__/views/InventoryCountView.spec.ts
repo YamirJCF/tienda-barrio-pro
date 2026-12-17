@@ -35,6 +35,8 @@ vi.mock('../../data/syncQueue', () => ({
   getQueueSize: mockGetQueueSize,
   processSyncQueue: mockProcessSyncQueue,
   getPendingMovements: vi.fn().mockResolvedValue([]),
+  // PLAN_DECISION_3: export requerido por stores/auth (registro del reader de sesión)
+  registerSyncSessionReader: vi.fn(),
 }));
 
 vi.mock('../../data/supabaseClient', () => ({
