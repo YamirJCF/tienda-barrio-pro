@@ -1,51 +1,25 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { getSupabaseClient } from '../data/supabaseClient';
+import {
+    reportsRepository,
+    type TrafficLight,
+    type MoneyBreakdown,
+    type Alert,
+    type Reminder,
+    type DailySummary,
+    type SmartSupplyItem,
+} from '../data/repositories/reportsRepository';
 import { useAuthStore } from './auth';
 import { logger } from '../utils/logger';
 
-export interface TrafficLight {
-    status: 'green' | 'red' | 'gray';
-    message: string;
-}
-
-export interface MoneyBreakdown {
-    cash: number;
-    transfer: number;
-    credit: number;
-    nequi?: number;
-    llave_bre?: number;
-}
-
-export interface Alert {
-    type: string;
-    message: string;
-    target_id?: string;
-    stock?: number;
-}
-
-export interface Reminder {
-    message: string;
-}
-
-export interface DailySummary {
-    traffic_light: TrafficLight;
-    hero_number: number;
-    money_breakdown: MoneyBreakdown;
-    alerts: Alert[];
-    reminder: Reminder;
-}
-
-export interface SmartSupplyItem {
-    product_id: string;
-    product_name: string;
-    current_stock: number;
-    velocity: number;
-    doi: number;
-    revenue_at_risk: number;
-    status: 'CRITICAL' | 'WARNING' | 'OK' | 'LEARNING' | 'UNKNOWN';
-    suggestion: string;
-}
+export type {
+    TrafficLight,
+    MoneyBreakdown,
+    Alert,
+    Reminder,
+    DailySummary,
+    SmartSupplyItem,
+};
 
 function mapReportError(err: any, fallback: string): string {
     const raw = String(err?.message || err || '');
@@ -100,21 +74,9 @@ export const useReportsStore = defineStore('reports', () => {
         error.value = null;
 
         try {
-            const supabase = getSupabaseClient();
-            if (!supabase) throw new Error('Sin conexión con el servidor');
-
-            const params: { p_store_id: string; p_date?: string } = { p_store_id: storeId };
-            if (date) {
-                params.p_date = date;
-            }
-
-            const { data, error: rpcError } = await supabase.rpc('get_daily_summary', params);
-
-            if (rpcError) throw rpcError;
-
-            summary.value = data as unknown as DailySummary;
+            summary.value = await reportsRepository.getDailySummary(storeId, date);
             lastFetched.value = Date.now();
-        } catch (err: any) {
+        } catch (err: unknown) {
             logger.error('[ReportsStore] Error fetching daily summary:', err);
             summary.value = null;
             error.value = mapReportError(err, 'Error al cargar resumen diario');
@@ -140,18 +102,9 @@ export const useReportsStore = defineStore('reports', () => {
         error.value = null;
 
         try {
-            const supabase = getSupabaseClient();
-            if (!supabase) throw new Error('Sin conexión con el servidor');
-
-            const { data, error: rpcError } = await supabase.rpc('get_smart_supply_report', {
-                p_store_id: storeId,
-            });
-
-            if (rpcError) throw rpcError;
-
-            smartSupply.value = ((data || []) as unknown) as SmartSupplyItem[];
+            smartSupply.value = await reportsRepository.getSmartSupplyReport(storeId);
             return smartSupply.value;
-        } catch (err: any) {
+        } catch (err: unknown) {
             logger.error('[ReportsStore] Error fetching smart supply report:', err);
             smartSupply.value = [];
             error.value = mapReportError(err, 'Error al cargar reporte de abastecimiento');

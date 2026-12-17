@@ -670,6 +670,18 @@ export const cashRepository: CashRepository = {
         }
 
         return payload.data;
+    },
+
+    isAvailable(): boolean {
+        return isSupabaseConfigured();
+    },
+
+    async checkAndForceCloseShifts(): Promise<void> {
+        const supabase = requireSupabase();
+        const { error } = await supabase.rpc('rpc_check_and_force_close_shifts');
+        if (error) {
+            throw error;
+        }
     }
 };
 

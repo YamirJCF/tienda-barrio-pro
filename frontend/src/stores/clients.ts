@@ -11,7 +11,6 @@ import {
 import { generateUUID } from '../utils/uuid';
 import { logger } from '../utils/logger';
 import { systemCacheManager, CacheLevel } from '../services/systemCacheManager';
-import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
 import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 export const useClientsStore = defineStore(
@@ -257,35 +256,12 @@ export const useClientsStore = defineStore(
     };
 
     const registerPayment = async (clientId: string, amount: Decimal, description = 'Abono', paymentMethod: string = 'efectivo') => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        throw new Error('Sin conexión a internet. Registrar abonos requiere conexión en línea.');
-      }
-      if (!isSupabaseConfigured()) {
-        throw new Error('No hay conexión activa con el servidor.');
-      }
-
-      const supabase = getSupabaseClient();
-      if (!supabase) {
-        throw new Error('No hay conexión activa con el servidor.');
-      }
-
-      const { data, error } = await supabase.rpc('rpc_registrar_abono', {
-        p_client_id: clientId,
-        p_amount: amount.toNumber(),
-        p_payment_method: paymentMethod,
-        p_notes: description
+      const paymentResult = await clientRepository.registerPayment({
+        clientId,
+        amount: amount.toNumber(),
+        paymentMethod,
+        notes: description,
       });
-
-      if (error || !data?.success) {
-        const rawMsg = String(data?.error || error?.message || 'Error al registrar el abono');
-        if (rawMsg.includes('PERMISSION_DENIED')) {
-          throw new Error('No tienes permiso autorizado (canFiar) o tu pase diario expiró para cobrar abonos.');
-        }
-        if (rawMsg.includes('CLIENT_NOT_FOUND')) {
-          throw new Error('El cliente no existe o fue archivado de la cartera.');
-        }
-        throw new Error(rawMsg);
-      }
 
       const txStub: ClientTransaction = {
         id: generateUUID(),
@@ -297,8 +273,8 @@ export const useClientsStore = defineStore(
       };
       const client = getClientById(clientId);
       if (client) {
-        if (data.data?.new_balance !== undefined) {
-          client.totalDebt = new Decimal(data.data.new_balance);
+        if (paymentResult.newBalance !== undefined) {
+          client.totalDebt = new Decimal(paymentResult.newBalance);
         } else {
           client.totalDebt = client.totalDebt.minus(amount);
         }

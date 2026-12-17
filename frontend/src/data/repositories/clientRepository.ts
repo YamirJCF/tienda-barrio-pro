@@ -697,6 +697,49 @@ export const clientRepository: ClientRepository = {
         });
         return true;
     },
+
+    async registerPayment(params: {
+        clientId: string;
+        amount: number;
+        paymentMethod: string;
+        notes: string;
+    }): Promise<{ newBalance?: number }> {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            throw new Error('Sin conexión a internet. Registrar abonos requiere conexión en línea.');
+        }
+        if (!isSupabaseConfigured()) {
+            throw new Error('No hay conexión activa con el servidor.');
+        }
+
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            throw new Error('No hay conexión activa con el servidor.');
+        }
+
+        const { data, error } = await supabase.rpc('rpc_registrar_abono', {
+            p_client_id: params.clientId,
+            p_amount: params.amount,
+            p_payment_method: params.paymentMethod,
+            p_notes: params.notes,
+        });
+
+        const payload = data as { success?: boolean; error?: string; data?: { new_balance?: number } } | null;
+
+        if (error || !payload?.success) {
+            const rawMsg = String(payload?.error || error?.message || 'Error al registrar el abono');
+            if (rawMsg.includes('PERMISSION_DENIED')) {
+                throw new Error('No tienes permiso autorizado (canFiar) o tu pase diario expiró para cobrar abonos.');
+            }
+            if (rawMsg.includes('CLIENT_NOT_FOUND')) {
+                throw new Error('El cliente no existe o fue archivado de la cartera.');
+            }
+            throw new Error(rawMsg);
+        }
+
+        return {
+            newBalance: payload.data?.new_balance,
+        };
+    },
 };
 
 export default clientRepository;

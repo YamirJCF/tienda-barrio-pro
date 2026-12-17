@@ -1,110 +1,29 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { getSupabaseClient } from '../data/supabaseClient';
+import {
+    reportsRepository,
+    type OpexBreakdown,
+    type PersonalConsumptionProfileItem,
+    type PersonalConsumptionsSummary,
+    type FinancialReportPayload,
+    type InventoryHealth,
+    type ClientLedgerSummary,
+    type TopProductUnit,
+    type StagnantProduct,
+} from '../data/repositories/reportsRepository';
 import { useAuthStore } from './auth';
 import { registerSessionTeardown } from '../services/sessionLifecycle';
 
-// --- Interfaces matching RPC payloads ---
-
-export interface OpexBreakdown {
-    cash_expenses: number;
-    servicios: number;
-    nomina: number;
-    transporte: number;
-    mantenimiento: number;
-    insumos: number;
-    otros: number;
-    merma_cost: number;
-    consumo_negocio_cost: number;
-    consumo_personal_cost: number;
-    total: number;
-}
-
-export interface PersonalConsumptionProfileItem {
-    profile_id: string | null;
-    profile_key: string;
-    profile_name: string;
-    profile_role: string;
-    total_cost: number;
-    total_reference_sale_price: number;
-    movements_count: number;
-    items_count: number;
-}
-
-export interface PersonalConsumptionsSummary {
-    total_cost: number;
-    total_reference_sale_price: number;
-    movements_count: number;
-    by_profile: PersonalConsumptionProfileItem[];
-}
-
-export interface FinancialReportPayload {
-    period: { start: string; end: string };
-    gross_sales?: number;
-    refunds_total?: number;
-    revenue: number;
-    cogs: number;
-    gross_profit: number;
-    gross_margin: number;
-    operational_expenses: number;
-    net_profit: number;
-    opex_breakdown?: OpexBreakdown;
-    personal_consumptions_summary?: PersonalConsumptionsSummary;
-    inventory_value: number;
-    payment_breakdown: {
-        cash: number;
-        transfer: number;
-        credit: number;
-        efectivo?: number;
-        fiado?: number;
-        nequi?: number;
-        llave_bre?: number;
-    };
-    fiado_pendiente: number;
-    traffic_light: { status: 'green' | 'red' | 'gray'; message: string };
-}
-
-// NUEVAS INTERFACES (Reportes v2.0)
-export interface InventoryHealth {
-    valor_total: number;
-    dias_inventario: number;
-    estado: 'optimo' | 'riesgo' | 'saludable' | 'sobre_inventario' | 'desconocido';
-    distribucion_rotacion: {
-        rapida: { count: number; valor: number; porcentaje: number };
-        normal: { count: number; valor: number; porcentaje: number };
-        lenta: { count: number; valor: number; porcentaje: number };
-    };
-}
-
-export interface ClientLedgerSummary {
-    cartera_total: number;
-    cartera_vencida: number;
-    clientes_con_deuda: number;
-    clientes_morosos: number;
-    top_deudores: Array<{
-        client_id: string;
-        client_name: string;
-        balance: number;
-        dias_sin_pagar: number;
-        ultima_compra: string;
-    }>;
-}
-
-export interface TopProductUnit {
-    product_id: string;
-    product_name: string;
-    units_sold: number;
-    dias_rotacion: number;
-    stock_actual: number;
-}
-
-export interface StagnantProduct {
-    product_id: string;
-    product_name: string;
-    last_sale_date: string | null;
-    days_stagnant: number;
-    stock_value: number;
-}
+export type {
+    OpexBreakdown,
+    PersonalConsumptionProfileItem,
+    PersonalConsumptionsSummary,
+    FinancialReportPayload,
+    InventoryHealth,
+    ClientLedgerSummary,
+    TopProductUnit,
+    StagnantProduct,
+};
 
 export type PeriodType = 'today' | 'week' | 'month';
 
@@ -159,34 +78,27 @@ export const useFinancialStore = defineStore('financial', () => {
     // --- Actions: SNAPSHOTS (Load Once) ---
     
     const fetchInventoryHealth = async () => {
-        const supabase = getSupabaseClient();
-        if (!supabase || !authStore.currentUser?.storeId) return;
-        const { data, error: rpcError } = await supabase.rpc('get_inventory_health', {
-            p_store_id: authStore.currentUser.storeId
-        });
-        if (rpcError) throw rpcError;
-        inventoryHealth.value = data as InventoryHealth;
+        if (!authStore.currentUser?.storeId) return;
+        const data = await reportsRepository.getInventoryHealth(authStore.currentUser.storeId);
+        if (data !== undefined) {
+            inventoryHealth.value = data;
+        }
     };
 
     const fetchClientLedgerSummary = async () => {
-        const supabase = getSupabaseClient();
-        if (!supabase || !authStore.currentUser?.storeId) return;
-        const { data, error: rpcError } = await supabase.rpc('get_client_ledger_summary', {
-            p_store_id: authStore.currentUser.storeId
-        });
-        if (rpcError) throw rpcError;
-        clientLedger.value = data as ClientLedgerSummary;
+        if (!authStore.currentUser?.storeId) return;
+        const data = await reportsRepository.getClientLedgerSummary(authStore.currentUser.storeId);
+        if (data !== undefined) {
+            clientLedger.value = data;
+        }
     };
 
     const fetchStagnantProducts = async (threshold = 30) => {
-        const supabase = getSupabaseClient();
-        if (!supabase || !authStore.currentUser?.storeId) return;
-        const { data, error: rpcError } = await supabase.rpc('get_stagnant_products', {
-            p_store_id: authStore.currentUser.storeId,
-            p_days_threshold: threshold,
-        });
-        if (rpcError) throw rpcError;
-        stagnantProducts.value = (data ?? []) as StagnantProduct[];
+        if (!authStore.currentUser?.storeId) return;
+        const data = await reportsRepository.getStagnantProducts(authStore.currentUser.storeId, threshold);
+        if (data !== undefined) {
+            stagnantProducts.value = data;
+        }
     };
     
     const loadSnapshots = async () => {
@@ -225,28 +137,13 @@ export const useFinancialStore = defineStore('financial', () => {
     // --- Actions: TIME-SERIES (Load on Period Change) ---
 
     const fetchFinancialReport = async (startDate: string, endDate: string): Promise<FinancialReportPayload | undefined> => {
-        const supabase = getSupabaseClient();
-        if (!supabase || !authStore.currentUser?.storeId) return undefined;
-        const { data, error: rpcError } = await supabase.rpc('rpc_get_comprehensive_financial_report', {
-            p_store_id: authStore.currentUser.storeId,
-            p_start_date: startDate,
-            p_end_date: endDate,
-        });
-        if (rpcError) throw rpcError;
-        return data as FinancialReportPayload;
+        if (!authStore.currentUser?.storeId) return undefined;
+        return reportsRepository.getComprehensiveFinancialReport(authStore.currentUser.storeId, startDate, endDate);
     };
 
     const fetchTopProductsByUnits = async (startDate: string, endDate: string, limit = 10): Promise<TopProductUnit[] | undefined> => {
-        const supabase = getSupabaseClient();
-        if (!supabase || !authStore.currentUser?.storeId) return undefined;
-        const { data, error: rpcError } = await supabase.rpc('get_top_products_by_units', {
-            p_store_id: authStore.currentUser.storeId,
-            p_start_date: startDate,
-            p_end_date: endDate,
-            p_limit: limit,
-        });
-        if (rpcError) throw rpcError;
-        return (data ?? []) as TopProductUnit[];
+        if (!authStore.currentUser?.storeId) return undefined;
+        return reportsRepository.getTopProductsByUnits(authStore.currentUser.storeId, startDate, endDate, limit);
     };
 
     /** Carga estricta de la serie de tiempo según el periodo seleccionado */

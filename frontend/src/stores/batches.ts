@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { getSupabaseClient } from '../data/supabaseClient';
+import { batchRepository } from '../data/repositories/batchRepository';
 import { logger } from '../utils/logger';
 import type { InventoryBatch } from '../types';
 
@@ -30,32 +30,18 @@ export const useBatchStore = defineStore('batches', () => {
         batches.value = [];
 
         try {
-            const supabase = getSupabaseClient();
-
-            // PLAN_DECISION_4 (H6): el modo auditoría offline ya NO lee ni
-            // escribe localStorage['audit-batches']. Sin cliente Supabase se
-            // asigna un error de conexión explícito y visible (Regla 3).
-            if (!supabase) {
-                const offlineMsg = 'Sin conexión a internet. La consulta de lotes FIFO requiere conexión en línea.';
-                logger.warn(`[BatchStore] ${offlineMsg}`);
-                error.value = offlineMsg;
+            const result = await batchRepository.getByProduct(productId);
+            if (result.offlineError) {
+                logger.warn(`[BatchStore] ${result.offlineError}`);
+                error.value = result.offlineError;
                 return [];
             }
 
-            // Online Mode
-            const { data, error: err } = await supabase
-                .from('inventory_batches')
-                .select('*')
-                .eq('product_id', productId)
-                .order('created_at', { ascending: true });
-
-            if (err) throw err;
-
-            batches.value = data || [];
+            batches.value = result.batches;
             return batches.value;
-        } catch (err: any) {
+        } catch (err: unknown) {
             logger.error('Error fetching batches:', err);
-            error.value = err.message || 'Error al cargar lotes';
+            error.value = err instanceof Error ? err.message : 'Error al cargar lotes';
             return [];
         } finally {
             isLoading.value = false;
@@ -70,37 +56,22 @@ export const useBatchStore = defineStore('batches', () => {
         error.value = null;
 
         try {
-            const supabase = getSupabaseClient();
-
-            // PLAN_DECISION_4 (H6): sin cliente Supabase la actualización de
-            // precios se rechaza de forma explícita (fail-closed, sin mutación
-            // local de localStorage['audit-batches']).
-            if (!supabase) {
-                const offlineMsg = 'OFFLINE_NOT_ALLOWED: Actualizar precios de lotes requiere conexión en línea.';
-                logger.warn(`[BatchStore] ${offlineMsg}`);
-                error.value = offlineMsg;
-                return { success: false, error: offlineMsg };
+            const result = await batchRepository.updatePrice(batchId, costUnit, salePrice);
+            if (result.offlineError) {
+                logger.warn(`[BatchStore] ${result.offlineError}`);
+                error.value = result.offlineError;
+                return { success: false, error: result.offlineError };
             }
 
-            // Online Mode
-            const { data, error: err } = await supabase.rpc('rpc_actualizar_precio_lote', {
-                p_batch_id: batchId,
-                p_cost_unit: costUnit,
-                p_sale_price: salePrice
-            });
-
-            if (err) throw err;
-            if (data && !data.success) throw new Error(data.error || 'Error al actualizar lote');
-
             // Update local state
-            batches.value = batches.value.map(b => 
+            batches.value = batches.value.map(b =>
                 b.id === batchId ? { ...b, cost_unit: costUnit, sale_price: salePrice } : b
             );
 
             return { success: true };
-        } catch (err: any) {
+        } catch (err: unknown) {
             logger.error('Error updating batch:', err);
-            error.value = err.message || 'Error al actualizar lote';
+            error.value = err instanceof Error ? err.message : 'Error al actualizar lote';
             return { success: false, error: error.value };
         } finally {
             isLoading.value = false;

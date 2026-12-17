@@ -4,7 +4,6 @@ import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { isRpcErrorCode } from '../utils/rpcError';
 import { cashRepository, type AdminExpectedCashSummary } from '../data/repositories/cashRepository';
-import { isSupabaseConfigured, requireSupabase } from '../data/supabaseClient';
 import { useNotificationsStore } from './notificationsStore';
 import { useAuthStore } from './auth';
 import { registerSessionTeardown } from '../services/sessionLifecycle';
@@ -161,7 +160,7 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
 
         try {
             // If Supabase not configured, preserve existing state
-            if (!isSupabaseConfigured()) {
+            if (!cashRepository.isAvailable()) {
                 console.warn('⚠️ [CashRegisterStore] Supabase not configured - preserving local session');
                 return hasExistingSession;
             }
@@ -169,8 +168,7 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
             // Lazy RPC Call for Forced Closure (FRD-017)
             if (isStaleSession.value) {
                 try {
-                    const supabase = requireSupabase();
-                    await supabase.rpc('rpc_check_and_force_close_shifts');
+                    await cashRepository.checkAndForceCloseShifts();
                     logger.log('🔄 [CashRegisterStore] Stale session detected. Force close RPC executed.');
                 } catch (rpcError: unknown) {
                     const rpcMsg = rpcError instanceof Error ? rpcError.message : 'Error al verificar cierre forzado de turno';
