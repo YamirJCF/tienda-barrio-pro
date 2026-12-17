@@ -10,7 +10,6 @@
  */
 
 import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
-import { addToSyncQueue, TransactionType } from '../data/syncQueue';
 import { logger } from '../utils/logger';
 
 // ============================================
@@ -223,138 +222,6 @@ export function validateRLSRequirements(
 }
 
 // ============================================
-// MAIN INTERCEPTOR
-// ============================================
-
-/**
- * Execute a Supabase operation with full validation.
- * 
- * @param tableName - Target table for context
- * @param operationType - 'insert' | 'update' | 'delete'
- * @param payload - Data to send (should be in snake_case DB format)
- * @param operation - The actual Supabase operation function
- * @param queueType - TransactionType for offline queue (optional)
- */
-export async function executeSync<T>(
-  tableName: string,
-  operationType: 'insert' | 'update' | 'delete',
-  payload: Record<string, any>,
-  operation: () => Promise<{ data: T | null; error: any }>,
-  queueType?: TransactionType
-): Promise<SyncResult<T>> {
-
-  // ===== STEP 1: Session Validation =====
-  const sessionResult = await validateSession();
-  if (!sessionResult.valid) {
-    logger.error('[SyncInterceptor] AUTH_EXPIRED: Session invalid');
-
-    // Queue for later if offline queue type provided
-    if (queueType) {
-      const queued = await addToSyncQueue(queueType, payload);
-      return {
-        success: false,
-        errorType: 'auth',
-        errorMessage: 'Session expired. Operation queued for retry.',
-        data: null,
-        queued,
-      };
-    }
-
-    return {
-      success: false,
-      errorType: 'auth',
-      errorMessage: 'Session expired or invalid. Please login again.',
-      data: null,
-    };
-  }
-
-  // ===== STEP 2: Schema Validation =====
-  const schemaResult = validatePayloadSchema(payload, tableName);
-  if (!schemaResult.valid) {
-    const mappingErrors = schemaResult.invalidMappings.map(
-      m => `${m.field} should be ${m.expected}`
-    ).join(', ');
-    const missingErrors = schemaResult.missingFields.join(', ');
-
-    logger.error('[SyncInterceptor] SCHEMA_ERROR:', { mappingErrors, missingErrors });
-
-    return {
-      success: false,
-      errorType: 'schema',
-      errorMessage: `Schema validation failed. ${mappingErrors ? 'Invalid fields: ' + mappingErrors + '. ' : ''}${missingErrors ? 'Missing fields: ' + missingErrors : ''}`,
-      data: null,
-    };
-  }
-
-  // ===== STEP 3: RLS Pre-Check =====
-  const rlsResult = validateRLSRequirements(payload, tableName, sessionResult);
-  if (!rlsResult.valid) {
-    logger.error('[SyncInterceptor] RLS_ERROR:', rlsResult.message);
-
-    return {
-      success: false,
-      errorType: 'rls',
-      errorMessage: rlsResult.message || 'RLS validation failed',
-      data: null,
-    };
-  }
-
-  // ===== STEP 4: Execute Operation =====
-  try {
-    const { data, error } = await operation();
-
-    if (error) {
-      logger.error(`[SyncInterceptor] NETWORK_ERROR on ${tableName}:`, error);
-
-      // Check if it's actually an RLS error from the server
-      if (error.code === '42501' || error.message?.includes('row-level security')) {
-        return {
-          success: false,
-          errorType: 'rls',
-          errorMessage: `Server RLS rejection: ${error.message}`,
-          data: null,
-        };
-      }
-
-      // Queue if offline and queueType provided
-      if (!navigator.onLine && queueType) {
-        const queued = await addToSyncQueue(queueType, payload);
-        return {
-          success: false,
-          errorType: 'network',
-          errorMessage: 'Network unavailable. Operation queued.',
-          data: null,
-          queued,
-        };
-      }
-
-      return {
-        success: false,
-        errorType: 'network',
-        errorMessage: error.message || 'Database operation failed',
-        data: null,
-      };
-    }
-
-    return {
-      success: true,
-      errorType: null,
-      data,
-    };
-
-  } catch (err: any) {
-    logger.error('[SyncInterceptor] Exception during operation:', err);
-
-    return {
-      success: false,
-      errorType: 'network',
-      errorMessage: err.message || 'Unexpected error during sync',
-      data: null,
-    };
-  }
-}
-
-// ============================================
 // HELPER: Auto-Inject Store ID
 // ============================================
 
@@ -407,7 +274,6 @@ export default {
   validateSession,
   validatePayloadSchema,
   validateRLSRequirements,
-  executeSync,
   enrichPayloadWithContext,
   SyncEvents,
   emitSyncEvent,

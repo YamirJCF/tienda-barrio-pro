@@ -192,8 +192,6 @@ const loadItems = async () => {
 const formatType = (type: string) => {
   const map: Record<string, string> = {
     CREATE_SALE: 'Venta',
-    CREATE_CLIENT: 'Cliente',
-    CREATE_MOVEMENT: 'Inventario',
   };
   return map[type] || type;
 };

@@ -344,12 +344,6 @@ export function detectSchemaDrift(
 export function getTableFromTransactionType(type: string): string {
     const mapping: Record<string, string> = {
         'CREATE_SALE': 'sales',
-        'UPDATE_STOCK': 'products',
-        'CREATE_CLIENT': 'clients',
-        'UPDATE_DEBT': 'clients',
-        'CREATE_MOVEMENT': 'inventory_movements',
-        'CREATE_EXPENSE': 'cash_movements',
-        'CASH_EVENT': 'cash_sessions',
     };
 
     return mapping[type] || 'unknown';
