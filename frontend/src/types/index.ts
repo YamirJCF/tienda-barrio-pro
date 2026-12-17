@@ -193,3 +193,49 @@ export interface CashSession {
     notes?: string;
 }
 
+// =============================================
+// SHARED SESSION & DOMAIN TYPES (frontera unidireccional: capa base)
+// PLAN_DECISION_3: fuente única de verdad para tipos antes declarados en stores/,
+// composables/ y utils/. Re-exportados por sus módulos de origen por compatibilidad.
+// =============================================
+
+export type UserType = 'admin' | 'employee';
+
+export interface StoreAccount {
+    id: string;
+    storeName: string;
+    ownerName: string;
+    email: string;
+    password: string;
+    // SPEC-006: PIN movido a Supabase (owner_pin_hash en tabla stores)
+    createdAt: string;
+}
+
+export interface CurrentUser {
+    id: string;
+    name: string;
+    email: string;
+    type: UserType;
+    storeId: string;
+    // For employees
+    employeeId?: string; // UUID (migrated from number)
+    permissions?: EmployeePermissions;
+}
+
+// Maps to: public.inventory_batches (FIFO) — estado operativo de lotes
+export interface InventoryBatch {
+    id: string;
+    product_id: string;
+    quantity_initial: number;
+    quantity_remaining: number;
+    cost_unit: number;
+    sale_price: number;
+    is_active: boolean;
+    created_at: string;
+    expiration_date?: string | null;
+}
+
+export type HistoryType = 'sales' | 'cash' | 'audit' | 'inventory' | 'expenses' | 'prices' | 'credits';
+
+export type DatePreset = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
+

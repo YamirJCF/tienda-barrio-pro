@@ -16,8 +16,7 @@ import { createSupabaseRepository, EntityRepository, RepositoryMappers } from '.
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
 import { logger } from '../../utils/logger';
 import { addToSyncQueue } from '../syncQueue';
-import { useInventoryStore } from '../../stores/inventory';
-import { useClientsStore } from '../../stores/clients';
+import { resolveOfflineProductForSale } from './productRepository';
 import { useQuantityFormat } from '../../composables/useQuantityFormat';
 
 // Constants
@@ -397,11 +396,9 @@ export const saleRepository: SaleRepository = {
 
         // FRD-012-R: Validate locally BEFORE queueing to prevent invalid sales
         try {
-            // 2.1 Validate Stock Local (RN-R01)
-            const inventoryStore = useInventoryStore();
-
+            // 2.1 Validate Stock Local (RN-R01) — PLAN_DECISION_3 (H3): lookup desacoplado de stores/
             for (const item of saleData.items) {
-                const product = inventoryStore.getProductById(item.productId);
+                const product = await resolveOfflineProductForSale(item.productId);
                 if (!product) {
                     return {
                         success: false,
@@ -409,10 +406,11 @@ export const saleRepository: SaleRepository = {
                     };
                 }
                 const qty = new Decimal(item.quantity);
-                if (product.stock.lt(qty)) {
+                const availableStock = product.stock instanceof Decimal ? product.stock : new Decimal(product.stock);
+                if (availableStock.lt(qty)) {
                     // SPEC-011: Format decimal stock for UX consistency
                     const { formatStock } = useQuantityFormat();
-                    const available = formatStock(product.stock, product.measurementUnit);
+                    const available = formatStock(availableStock, product.measurementUnit);
 
                     return {
                         success: false,
@@ -738,15 +736,8 @@ export const saleRepository: SaleRepository = {
         }
 
         const d = res.data;
-        try {
-            const inventoryStore = useInventoryStore();
-            if (payload.isMerma === false && typeof d.new_stock === 'number') {
-                // Re-sincronizar stock del producto reembolsado en memoria desde la verdad del servidor
-                await inventoryStore.fetchProducts(undefined);
-            }
-        } catch (syncErr) {
-            logger.warn('[SaleRepo] No se pudo refrescar inventario tras reembolso:', syncErr);
-        }
+        // PLAN_DECISION_3 (H3): el refresco de inventario post-reembolso vive en RefundModal.vue
+        // (capa stores → data), evitando que data/ importe stores/inventory.
 
         return {
             cashMovementId: d.cash_movement_id,

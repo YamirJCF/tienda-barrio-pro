@@ -2,18 +2,10 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { getSupabaseClient } from '../data/supabaseClient';
 import { logger } from '../utils/logger';
+import type { InventoryBatch } from '../types';
 
-export interface InventoryBatch {
-    id: string;
-    product_id: string;
-    quantity_initial: number;
-    quantity_remaining: number;
-    cost_unit: number;
-    sale_price: number;
-    is_active: boolean;
-    created_at: string;
-    expiration_date?: string | null;
-}
+// PLAN_DECISION_3: tipo consolidado en la capa base; re-export para importadores existentes
+export type { InventoryBatch };
 
 export const useBatchStore = defineStore('batches', () => {
     const batches = ref<InventoryBatch[]>([]);

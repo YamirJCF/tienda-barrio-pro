@@ -8,6 +8,7 @@ import { useInventoryStore } from './inventory';
 import { useAuthStore } from './auth';
 import { useBatchStore } from './batches';
 import type { CartItem, MeasurementUnit } from '../types';
+import { registerSessionTeardown, registerSessionCartDiscard } from '../services/sessionLifecycle';
 
 // ============================================
 // PUBLIC TYPES
@@ -359,6 +360,10 @@ export const useCartStore = defineStore(
       });
       forcedProducts.value = new Set(forcedIds);
     };
+
+    // PLAN_DECISION_3 (H1): descarte de carrito registrado vía sessionLifecycle
+    registerSessionTeardown(clearCart);
+    registerSessionCartDiscard(clearCart);
 
     return {
       items,

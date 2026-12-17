@@ -39,7 +39,9 @@ vi.mock('../../data/repositories/productRepository', () => ({
   productMapper: {
     toDomain: vi.fn((r) => r),
     toPersistence: vi.fn((r) => r),
-  }
+  },
+  // PLAN_DECISION_3: export requerido por stores/inventory (registro de lookup local)
+  registerLocalProductLookup: vi.fn(),
 }));
 
 describe('Inventory Store', () => {

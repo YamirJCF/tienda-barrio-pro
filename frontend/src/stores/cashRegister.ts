@@ -6,6 +6,7 @@ import { cashRepository, type AdminExpectedCashSummary } from '../data/repositor
 import { isSupabaseConfigured, requireSupabase } from '../data/supabaseClient';
 import { useNotificationsStore } from './notificationsStore';
 import { useAuthStore } from './auth';
+import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 import type { CashTransaction, CashSession } from '../types';
 
@@ -544,6 +545,12 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
     ) => {
         return await cashRepository.getOwnShiftMovements(storeId, paymentMethod, limit, offset);
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+        currentSession.value = null;
+        sessionHistory.value = [];
+    });
 
     return {
         currentSession,

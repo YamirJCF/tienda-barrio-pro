@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from './auth';
+import { registerSessionTeardown } from '@/services/sessionLifecycle';
 
 export interface SupplierInvoiceRow {
     id: string;
@@ -211,6 +212,11 @@ export const usePayablesStore = defineStore('payables', () => {
             return { success: false, error: mapPayablesRpcError(e?.message) };
         }
     };
+
+    // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
+    registerSessionTeardown(() => {
+        invoices.value = [];
+    });
 
     return {
         invoices,
