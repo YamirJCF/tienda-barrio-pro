@@ -25,7 +25,9 @@ vi.mock('../../data/repositories/cashRepository', () => ({
         getSessionTransactions: vi.fn().mockResolvedValue([]),
         getOwnShiftMovements: vi.fn().mockResolvedValue({ data: [], count: 0, has_open_shift: false, shift_id: null, shift_opened_at: null }),
         getSessionOpexExpenses: vi.fn().mockResolvedValue({ success: true, session_id: 'test-session-id', session_status: 'open', total_opex_expenses: 0, count: 0, data: [] }),
-        addMovement: vi.fn().mockResolvedValue({ success: true })
+        addMovement: vi.fn().mockResolvedValue({ success: true }),
+        isAvailable: vi.fn(() => true),
+        checkAndForceCloseShifts: vi.fn().mockResolvedValue(undefined)
     }
 }));
 

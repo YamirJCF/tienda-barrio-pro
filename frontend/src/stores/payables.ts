@@ -1,30 +1,15 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { supabase } from '@/lib/supabase';
+import {
+    suppliersRepository,
+    type SupplierInvoiceRow,
+    type SupplierInvoice,
+} from '@/data/repositories/suppliersRepository';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from './auth';
 import { registerSessionTeardown } from '@/services/sessionLifecycle';
 
-export interface SupplierInvoiceRow {
-    id: string;
-    store_id?: string;
-    supplier_id: string;
-    invoice_number?: string | null;
-    total_amount: number;
-    amount_paid: number;
-    pending_balance?: number;
-    issue_date?: string;
-    due_date?: string | null;
-    created_at?: string;
-    updated_at?: string;
-}
-
-export interface SupplierInvoice extends SupplierInvoiceRow {
-    status: 'pagada' | 'vencida' | 'pendiente';
-    supplier?: {
-        name: string;
-    };
-}
+export type { SupplierInvoiceRow, SupplierInvoice };
 
 export interface PayablesSummary {
     totalDebt: number;
@@ -113,22 +98,19 @@ export const usePayablesStore = defineStore('payables', () => {
         error.value = null;
 
         try {
-            const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_obtener_cuentas_por_pagar', {
-                p_store_id: storeId,
-                p_status: opts.status || null,
-                p_supplier_id: opts.supplierId || null,
-                p_limit: opts.limit ?? 50,
-                p_offset: opts.offset ?? 0,
+            const payload = await suppliersRepository.getPayables({
+                storeId,
+                status: opts.status,
+                supplierId: opts.supplierId,
+                limit: opts.limit ?? 50,
+                offset: opts.offset ?? 0,
             });
 
-            if (rpcError) throw rpcError;
-
-            const payload = rpcData as any;
             if (!payload?.success || !Array.isArray(payload?.data)) {
                 throw new Error(payload?.error || 'Respuesta inválida de Cuentas por Pagar');
             }
 
-            const mapped = payload.data as SupplierInvoice[];
+            const mapped = payload.data;
             if (opts.append) {
                 const seen = new Set(invoices.value.map((i) => i.id));
                 invoices.value = [...invoices.value, ...mapped.filter((i) => !seen.has(i.id))];
@@ -144,9 +126,9 @@ export const usePayablesStore = defineStore('payables', () => {
                 pendingCount: Number(serverSummary?.pending_count ?? 0),
                 overdueCount: Number(serverSummary?.overdue_count ?? 0),
             };
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error('[PayablesStore] Fetch failed', e);
-            error.value = mapPayablesRpcError(e?.message);
+            error.value = mapPayablesRpcError(e instanceof Error ? e.message : undefined);
         } finally {
             isLoading.value = false;
         }
@@ -161,27 +143,16 @@ export const usePayablesStore = defineStore('payables', () => {
         invoiceNumber?: string | null;
     }): Promise<{ success: boolean; invoice?: SupplierInvoice; error?: string }> => {
         try {
-            const useSupplierId = Boolean(params.supplierId);
-            const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_crear_factura_proveedor', {
-                p_store_id: params.storeId,
-                p_supplier_id: useSupplierId ? params.supplierId : null,
-                p_supplier_name: useSupplierId ? null : (params.supplierName?.trim() || null),
-                p_total_amount: params.totalAmount,
-                p_due_date: params.dueDate || null,
-                p_invoice_number: params.invoiceNumber || null,
-            });
+            const payload = await suppliersRepository.createInvoice(params);
 
-            if (rpcError) throw rpcError;
-
-            const payload = rpcData as any;
             if (!payload?.success || !payload?.data?.invoice) {
                 return { success: false, error: mapPayablesRpcError(payload?.error) };
             }
 
-            return { success: true, invoice: payload.data.invoice as SupplierInvoice };
-        } catch (e: any) {
+            return { success: true, invoice: payload.data.invoice };
+        } catch (e: unknown) {
             logger.error('[PayablesStore] Create invoice failed', e);
-            return { success: false, error: mapPayablesRpcError(e?.message) };
+            return { success: false, error: mapPayablesRpcError(e instanceof Error ? e.message : undefined) };
         }
     };
 
@@ -192,24 +163,21 @@ export const usePayablesStore = defineStore('payables', () => {
         description?: string
     ): Promise<{ success: boolean; error?: string }> => {
         try {
-            const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_pay_supplier_invoice', {
-                p_invoice_id: invoiceId,
-                p_amount: amount,
-                p_payment_method: paymentMethod,
-                p_description: description ?? null,
+            const payload = await suppliersRepository.payInvoice({
+                invoiceId,
+                amount,
+                paymentMethod,
+                description,
             });
 
-            if (rpcError) throw rpcError;
-
-            const payload = rpcData as any;
             if (payload && payload.success === false) {
                 return { success: false, error: mapPayablesRpcError(payload.error) };
             }
 
             return { success: true };
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error('[PayablesStore] Pay invoice failed', e);
-            return { success: false, error: mapPayablesRpcError(e?.message) };
+            return { success: false, error: mapPayablesRpcError(e instanceof Error ? e.message : undefined) };
         }
     };
 

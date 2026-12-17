@@ -2,7 +2,7 @@ import { ref, computed } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { auditRepository, AUDIT_EVENT_CATALOG, type AuditSeverity, type EvidenceHubDomain } from '../data/repositories/auditRepository';
 import { expenseRepository } from '../data/repositories/expenseRepository';
-import { getSupabaseClient } from '../data/supabaseClient';
+import { historyRepository } from '../data/repositories/historyRepository';
 import { logger } from '../utils/logger';
 import { isRpcErrorCode } from '../utils/rpcError';
 import { formatCurrency } from '../utils/currency';
@@ -366,21 +366,14 @@ export function useHistory() {
     // Sales — via RPC get_history_ventas
     // =============================================
     const fetchSalesLogs = async (storeId: string) => {
-        const supabase = getSupabaseClient();
-        if (!supabase) { error.value = 'Sin conexión'; return; }
-
         const { start, end } = getDateRange(dateFilter.value, customStartDate.value, customEndDate.value);
-
-        const params: any = {
-            p_store_id: storeId,
-            p_start_date: start,
-            p_end_date: end
-        };
-        if (employeeFilter.value) {
-            params.p_employee_id = employeeFilter.value;
-        }
-
-        const { data, error: rpcError } = await supabase.rpc('get_history_ventas' as any, params);
+        const { offline, data: rows, error: rpcError } = await historyRepository.getSalesHistory({
+            storeId,
+            startDate: start,
+            endDate: end,
+            employeeId: employeeFilter.value || null,
+        });
+        if (offline) { error.value = 'Sin conexión'; return; }
 
         if (rpcError) {
             logger.error('[useHistory] get_history_ventas RPC error', rpcError);
@@ -388,7 +381,6 @@ export function useHistory() {
             return;
         }
 
-        const rows = (data || []) as any[];
         items.value = rows.map(sale => {
             const paymentLabel: Record<string, string> = {
                 'efectivo': 'Efectivo',
@@ -420,16 +412,13 @@ export function useHistory() {
     // Cash Sessions — via RPC get_history_caja
     // =============================================
     const fetchCashLogs = async (storeId: string) => {
-        const supabase = getSupabaseClient();
-        if (!supabase) { error.value = 'Sin conexión'; return; }
-
         const { start, end } = getDateRange(dateFilter.value, customStartDate.value, customEndDate.value);
-
-        const { data, error: rpcError } = await supabase.rpc('get_history_caja' as any, {
-            p_store_id: storeId,
-            p_start_date: start,
-            p_end_date: end
+        const { offline, data: rows, error: rpcError } = await historyRepository.getCashHistory({
+            storeId,
+            startDate: start,
+            endDate: end,
         });
+        if (offline) { error.value = 'Sin conexión'; return; }
 
         if (rpcError) {
             logger.error('[useHistory] get_history_caja RPC error', rpcError);
@@ -439,7 +428,6 @@ export function useHistory() {
             return;
         }
 
-        const rows = (data || []) as any[];
         items.value = rows.map(session => {
             const isClosed = session.status === 'closed';
             const isForced = Boolean(session.forced_close);
@@ -520,16 +508,13 @@ export function useHistory() {
     // Inventory (Compras) — via RPC get_history_compras
     // =============================================
     const fetchInventoryLogs = async (storeId: string) => {
-        const supabase = getSupabaseClient();
-        if (!supabase) { error.value = 'Sin conexión'; return; }
-
         const { start, end } = getDateRange(dateFilter.value, customStartDate.value, customEndDate.value);
-
-        const { data, error: rpcError } = await supabase.rpc('get_history_compras' as any, {
-            p_store_id: storeId,
-            p_start_date: start,
-            p_end_date: end
+        const { offline, data: rows, error: rpcError } = await historyRepository.getPurchaseHistory({
+            storeId,
+            startDate: start,
+            endDate: end,
         });
+        if (offline) { error.value = 'Sin conexión'; return; }
 
         if (rpcError) {
             logger.error('[useHistory] get_history_compras RPC error', rpcError);
@@ -537,7 +522,6 @@ export function useHistory() {
             return;
         }
 
-        const rows = (data || []) as any[];
         items.value = rows.map(mov => {
             const supplier = mov.supplier_name ? ` · Proveedor: ${mov.supplier_name}` : '';
             const invoice = mov.invoice_reference ? ` · Ref: ${mov.invoice_reference}` : '';
@@ -662,16 +646,13 @@ export function useHistory() {
     // Credits — via RPC get_history_creditos
     // =============================================
     const fetchCreditLogs = async (storeId: string) => {
-        const supabase = getSupabaseClient();
-        if (!supabase) { error.value = 'Sin conexión'; return; }
-
         const { start, end } = getDateRange(dateFilter.value, customStartDate.value, customEndDate.value);
-
-        const { data, error: rpcError } = await supabase.rpc('get_history_creditos' as any, {
-            p_store_id: storeId,
-            p_start_date: `${start}T00:00:00-05:00`,
-            p_end_date: `${end}T23:59:59-05:00`
+        const { offline, data: rows, error: rpcError } = await historyRepository.getCreditHistory({
+            storeId,
+            startDate: start,
+            endDate: end,
         });
+        if (offline) { error.value = 'Sin conexión'; return; }
 
         if (rpcError) {
             logger.error('[useHistory] get_history_creditos RPC error', rpcError);
@@ -679,7 +660,6 @@ export function useHistory() {
             return;
         }
 
-        const rows = (data || []) as any[];
         items.value = rows.map(cred => {
             const isPayment = cred.transaction_type === 'abono' || cred.transaction_type === 'payment';
             return {

@@ -1,16 +1,17 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { supabase } from '@/lib/supabase';
+import {
+    suppliersRepository,
+    type Supplier,
+    type SupplierInsert,
+    type SupplierUpdatePayload,
+} from '@/data/repositories/suppliersRepository';
 import { logger } from '@/utils/logger';
 import { useAuthStore } from './auth';
 import { registerSessionTeardown } from '@/services/sessionLifecycle';
-import type { Database } from '@/types/database.types';
 
-export type Supplier = Database['public']['Tables']['suppliers']['Row'] & {
-    pending_debt?: number;
-    open_invoices_count?: number;
-};
-type SupplierInsert = Database['public']['Tables']['suppliers']['Insert'];
+export type { Supplier };
 
 function mapSuppliersError(err: any, fallback: string): string {
     const code = String(err?.code || '');
@@ -45,23 +46,8 @@ export const useSuppliersStore = defineStore(
             error.value = null;
 
             try {
-                const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_obtener_proveedores_con_cxp', {
-                    p_store_id: storeId,
-                });
-
-                if (rpcError) throw rpcError;
-
-                const payload = rpcData as any;
-                if (!payload?.success || !Array.isArray(payload?.data)) {
-                    throw new Error(payload?.error || 'Respuesta inválida al consultar proveedores');
-                }
-
-                suppliers.value = (payload.data as any[]).map((row) => ({
-                    ...row,
-                    pending_debt: Number(row.pending_debt ?? 0),
-                    open_invoices_count: Number(row.open_invoices_count ?? 0),
-                }));
-            } catch (e: any) {
+                suppliers.value = await suppliersRepository.getWithPayables(storeId);
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Fetch with payables failed', e);
                 error.value = mapSuppliersError(e, 'Error al cargar proveedores');
             } finally {
@@ -85,20 +71,8 @@ export const useSuppliersStore = defineStore(
             error.value = null;
 
             try {
-                const { data, error: fetchError } = await supabase
-                    .from('suppliers')
-                    .select('*')
-                    .eq('store_id', storeId)
-                    .order('is_default', { ascending: false })
-                    .order('name');
-
-                if (fetchError) throw fetchError;
-                suppliers.value = (data || []).map((row) => ({
-                    ...row,
-                    pending_debt: 0,
-                    open_invoices_count: 0,
-                }));
-            } catch (e: any) {
+                suppliers.value = await suppliersRepository.listByStore(storeId);
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Fetch failed', e);
                 error.value = mapSuppliersError(e, 'Error al cargar proveedores');
             } finally {
@@ -124,7 +98,7 @@ export const useSuppliersStore = defineStore(
                     return { success: true, data };
                 }
                 return { success: false, error: 'No data returned' };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Create failed', e);
                 return { success: false, error: mapSuppliersError(e, 'Error al crear proveedor') };
             }
@@ -135,7 +109,7 @@ export const useSuppliersStore = defineStore(
          */
         const updateSupplier = async (id: string, updates: Partial<Supplier>): Promise<{ success: boolean; error?: string }> => {
             try {
-                const payload: Record<string, any> = {
+                const payload: SupplierUpdatePayload = {
                     updated_at: new Date().toISOString(),
                 };
                 if (updates.name !== undefined) payload.name = updates.name;
@@ -155,7 +129,7 @@ export const useSuppliersStore = defineStore(
                     suppliers.value[index] = { ...suppliers.value[index], ...payload };
                 }
                 return { success: true };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Update failed', e);
                 return { success: false, error: mapSuppliersError(e, 'Error al actualizar proveedor') };
             }
@@ -180,7 +154,7 @@ export const useSuppliersStore = defineStore(
 
                 suppliers.value = suppliers.value.filter(s => s.id !== id);
                 return { success: true };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Delete failed', e);
                 return { success: false, error: mapSuppliersError(e, 'Error al eliminar proveedor') };
             }
@@ -199,21 +173,12 @@ export const useSuppliersStore = defineStore(
                 const storeId = authStore.currentStore?.id || authStore.currentUser?.storeId;
                 if (!storeId) throw new Error('No hay sesión de tienda activa');
 
-                const { data, error: rpcError } = await supabase.rpc('rpc_asignar_proveedor_masivo', {
-                    p_store_id: storeId,
-                    p_supplier_id: supplierId,
-                    p_product_ids: productIds
-                });
-
-                if (rpcError) throw rpcError;
-                if (data && !(data as any).success) {
-                    throw new Error((data as any).error || 'Error al asignar proveedor');
-                }
+                await suppliersRepository.bulkAssign(storeId, supplierId, productIds);
 
                 return { success: true };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[SuppliersStore] Bulk assign failed', e);
-                return { success: false, error: e.message || 'Error al asignar proveedor' };
+                return { success: false, error: e instanceof Error ? e.message : 'Error al asignar proveedor' };
             }
         };
 
