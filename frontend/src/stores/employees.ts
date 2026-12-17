@@ -40,21 +40,6 @@ export const useEmployeesStore = defineStore(
         return;
       }
 
-      // AUTO-FIX: Clean corrupted localStorage data before loading
-      try {
-        const storedData = localStorage.getItem('tienda-employees');
-        if (storedData) {
-          const parsed = JSON.parse(storedData);
-          if (!Array.isArray(parsed)) {
-            logger.warn('[EmployeeStore] Detected corrupted localStorage data, cleaning...');
-            localStorage.removeItem('tienda-employees');
-          }
-        }
-      } catch (e) {
-        logger.warn('[EmployeeStore] Error checking localStorage, cleaning...', e);
-        localStorage.removeItem('tienda-employees');
-      }
-
       loading.value = true;
       try {
         const data = await employeeRepository.getAll(storeId);
@@ -236,15 +221,6 @@ export const useEmployeesStore = defineStore(
       getEmployeeById,
       getEmployeeByUsername,
     };
-  },
-  {
-    persist: {
-      key: 'tienda-employees',
-      // We still keep persist to save the "Last Known State" (offline cache)
-      // The Repo also saves to LS, so this might be redundant or conflicting?
-      // Pinia Persist saves the whole state. Repo saves raw rows.
-      // It's benign to keep it for now as "View Model Cache".
-    },
-  },
+  }
 );
 

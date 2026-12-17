@@ -12,8 +12,11 @@
 import { Sale, SaleItem, SalePayload, SaleResponse } from '../../types';
 import { Database } from '../../types/database.types';
 import { Decimal } from 'decimal.js';
-import { createSupabaseRepository, EntityRepository, RepositoryMappers } from './supabaseAdapter';
+import { RepositoryMappers } from './supabaseAdapter';
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
+import { createIndexedDBDataSource } from '../sources/IndexedDBDataSource';
+import type { LocalDataSource } from '../interfaces/DataSource';
+import { isNetworkTransportError } from './authRepository';
 import { logger } from '../../utils/logger';
 import { addToSyncQueue } from '../syncQueue';
 import { resolveOfflineProductForSale } from './productRepository';
@@ -21,11 +24,35 @@ import { useQuantityFormat } from '../../composables/useQuantityFormat';
 
 // Constants
 const TABLE_NAME = 'sales';
-const STORAGE_KEY = 'tienda-sales-db-cache'; // Changed to avoid collision with Pinia persist
 
 // Type definitions
 type SaleDB = Database['public']['Tables']['sales']['Row'];
 type SaleInsert = Database['public']['Tables']['sales']['Insert'];
+
+/**
+ * Shape of a `sales` row with its `sale_items` join (getByDateRange).
+ * PLAN_DECISION_4: typed to avoid `any` in the mapping (Aduana Regla 1).
+ */
+interface SaleRowWithItems {
+    id: string;
+    ticket_number: number;
+    created_at: string;
+    payment_method: string;
+    total: number;
+    rounding_difference: number | null;
+    amount_received: number | null;
+    change_given: number | null;
+    client_id: string | null;
+    employee_id: string | null;
+    sync_status: string;
+    sale_items: {
+        product_id: string;
+        quantity: number;
+        unit_price: number;
+        subtotal: number;
+        products: { name: string } | null;
+    }[];
+}
 
 function mapSaleRpcError(rawMessage?: string): { message: string; code?: string } {
     const raw = String(rawMessage || '');
@@ -243,9 +270,11 @@ export const saleMapper: RepositoryMappers<SaleDB, Sale> = {
 };
 
 /**
- * Interface extending base repository with sale-specific methods
+ * Interface with the real sale operations.
+ * No generic EntityRepository CRUD: sales are created via RPC/Sync Queue
+ * and read via getByDateRange — there is no local create/update/delete.
  */
-export interface SaleRepository extends EntityRepository<Sale> {
+export interface SaleRepository {
     processSale(saleData: SalePayload, storeId: string): Promise<SaleResponse>;
     forceSale(saleData: SalePayload, storeId: string, justification: string): Promise<SaleResponse>;
     getByDateRange(startDate: string, endDate: string, storeId?: string): Promise<Sale[]>;
@@ -256,18 +285,16 @@ export interface SaleRepository extends EntityRepository<Sale> {
     processItemRefund(payload: ProcessRefundPayload): Promise<ProcessRefundResult>;
 }
 
-// Create base repository with Mappers
-const baseRepository = createSupabaseRepository<Sale, SaleDB>(
-    TABLE_NAME,
-    STORAGE_KEY,
-    saleMapper
-);
+/**
+ * Offline read cache (IndexedDB 'sales' store of tienda-cache-db).
+ * Holds ONLY server-confirmed sales. Never written on optimistic mutations.
+ */
+const salesCache: LocalDataSource<Sale> = createIndexedDBDataSource<Sale>('sales');
 
 /**
  * Extended Sale Repository implementation
  */
 export const saleRepository: SaleRepository = {
-    ...baseRepository,
 
     /**
      * Process a new sale (Atomic Transaction)
@@ -563,7 +590,10 @@ export const saleRepository: SaleRepository = {
     },
 
     /**
-     * Get sales by date range with full items join
+     * Get sales by date range with full items join.
+     * Online: server-confirmed sales are synced into the IndexedDB cache.
+     * Real PostgreSQL/RLS errors are thrown — never silently return [].
+     * Offline / transport errors: read confirmed sales from IndexedDB.
      */
     async getByDateRange(startDate: string, endDate: string, storeId?: string): Promise<Sale[]> {
         if (!storeId) return [];
@@ -576,31 +606,31 @@ export const saleRepository: SaleRepository = {
                 const startIso = startDate.includes('T') ? startDate : `${startDate}T00:00:00`;
                 const endIso = endDate.includes('T') ? endDate : `${endDate}T23:59:59`;
 
-                // Fetch sales with items and product names
-                const { data, error } = await supabase
-                    .from('sales')
-                    .select(`
-                        *,
-                        sale_items (
-                            product_id,
-                            quantity,
-                            unit_price,
-                            subtotal,
-                            products ( name )
-                        )
-                    `)
-                    .eq('store_id', storeId)
-                    .gte('created_at', startIso)
-                    .lte('created_at', endIso)
-                    .order('created_at', { ascending: false });
+                try {
+                    // Fetch sales with items and product names
+                    const { data, error } = await supabase
+                        .from(TABLE_NAME)
+                        .select(`
+                            *,
+                            sale_items (
+                                product_id,
+                                quantity,
+                                unit_price,
+                                subtotal,
+                                products ( name )
+                            )
+                        `)
+                        .eq('store_id', storeId)
+                        .gte('created_at', startIso)
+                        .lte('created_at', endIso)
+                        .order('created_at', { ascending: false });
 
-                if (error) {
-                    logger.error('[SaleRepo] Failed to fetch sales breakdown', error);
-                    return [];
-                }
+                    if (error) {
+                        logger.error('[SaleRepo] Failed to fetch sales breakdown', error);
+                        throw new Error(`Error al consultar ventas: ${error.message}`);
+                    }
 
-                if (data) {
-                    return data.map((row: any) => ({
+                    const mapped: Sale[] = ((data ?? []) as SaleRowWithItems[]).map((row) => ({
                         id: row.id,
                         ticketNumber: row.ticket_number,
                         date: row.created_at.split('T')[0],
@@ -608,7 +638,7 @@ export const saleRepository: SaleRepository = {
                         // Fix 1: Map 'efectivo' to 'cash' for frontend consistency
                         paymentMethod: row.payment_method === 'efectivo' ? 'cash' : row.payment_method,
                         total: new Decimal(row.total),
-                        items: row.sale_items.map((item: any) => ({
+                        items: row.sale_items.map((item) => ({
                             productId: item.product_id,
                             productName: item.products?.name || 'Producto Desconocido',
                             quantity: item.quantity, // Number in DB
@@ -621,16 +651,31 @@ export const saleRepository: SaleRepository = {
                         change: row.change_given ? new Decimal(row.change_given) : undefined,
                         clientId: row.client_id || undefined,
                         employeeId: row.employee_id,
+                        // Explicit storeId so the IndexedDB 'by_store' index works
+                        storeId,
                         syncStatus: row.sync_status
                     }));
+
+                    // Persist confirmed sales into the offline cache (upsert
+                    // preserves sales outside this date range).
+                    await salesCache.upsertBulk(mapped);
+
+                    return mapped;
+                } catch (err) {
+                    // Only network transport errors may degrade to the offline
+                    // cache; real PostgreSQL/RLS errors must propagate.
+                    if (isNetworkTransportError(err)) {
+                        logger.warn('[SaleRepo] Network transport error in getByDateRange, reading offline cache:', err);
+                    } else {
+                        throw err;
+                    }
                 }
             }
         }
 
-        // Fallback to basic getAll (local persistence might lack items if not cached properly, 
-        // but typically serialization saves items)
-        const all = await baseRepository.getAll(storeId);
-        return all.filter(s => {
+        // Offline: read server-confirmed sales of this store from IndexedDB
+        const cached = await salesCache.getByIndex('by_store', storeId);
+        return cached.filter(s => {
             return s.date >= startDate && s.date <= endDate;
         });
     },

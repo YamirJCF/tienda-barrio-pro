@@ -1,5 +1,4 @@
 import { forceOffline } from '../data/supabaseClient';
-import { localStorageAdapter } from '../data/repositories/localStorageAdapter';
 import { logger } from './logger';
 
 const AUDIT_MODE_KEY = 'app_audit_mode_enabled';
@@ -21,12 +20,10 @@ export const initAuditMode = () => {
     if (isEnabled) {
         logger.log('🕵️‍♀️ AUDIT MODE: ACTIVATED');
         forceOffline(true);
-        localStorageAdapter.setPrefix('audit-');
         // Add visual indicator to body
         document.body.classList.add('audit-mode-active');
     } else {
         forceOffline(false);
-        localStorageAdapter.setPrefix('');
         document.body.classList.remove('audit-mode-active');
     }
 };

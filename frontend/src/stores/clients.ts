@@ -10,7 +10,6 @@ import {
 } from '../data/repositories/clientRepository';
 import { generateUUID } from '../utils/uuid';
 import { logger } from '../utils/logger';
-import { clientsSerializer } from '../data/serializers/clientsSerializer';
 import { systemCacheManager, CacheLevel } from '../services/systemCacheManager';
 import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
 import { registerSessionTeardown } from '../services/sessionLifecycle';
@@ -22,6 +21,10 @@ export const useClientsStore = defineStore(
     const transactions = ref<ClientTransaction[]>([]);
     const isLoading = ref(false);
     const error = ref<string | null>(null);
+    // PLAN_DECISION_4 (H1): tienda cargada + suscripción a revalidación SWR
+    const loadedStoreId = ref<string | null>(null);
+    let unsubscribeCache: (() => void) | null = null;
+    let subscribedCacheKey: string | null = null;
 
     // Computed
     const totalDebt = computed(() => {
@@ -39,32 +42,47 @@ export const useClientsStore = defineStore(
     const initialize = async (storeId: string, forceReload: boolean = false) => {
       if (!storeId) return;
 
-      // OFFLINE-FIRST: If we already have clients loaded (from persist), skip network call when offline
-      const isOnline = navigator.onLine;
-      if (!isOnline && clients.value.length > 0 && !forceReload) {
-        logger.log('[ClientsStore] Offline mode: using persisted clients');
-        return;
+      // Si cambia la tienda, limpiar estado en memoria inmediatamente
+      if (loadedStoreId.value && loadedStoreId.value !== storeId) {
+        clients.value = [];
+      }
+
+      // PLAN_DECISION_4 (H1): suscribirse a las revalidaciones en background
+      // del SystemCacheManager para la clave de cartera de esta tienda.
+      const cacheKey = `clients:${storeId}`;
+      if (subscribedCacheKey !== cacheKey) {
+        unsubscribeCache?.();
+        unsubscribeCache = systemCacheManager.subscribe<Client[]>(cacheKey, (freshClients) => {
+          if (loadedStoreId.value === storeId) {
+            clients.value = freshClients;
+          }
+        });
+        subscribedCacheKey = cacheKey;
       }
 
       isLoading.value = true;
+      error.value = null;
       try {
-        const cacheKey = `clients:${storeId}`;
-        const { data } = await systemCacheManager.fetchSWR(
+        // Sin cortocircuito offline: clientRepository.getAll decide la fuente
+        // (online: Supabase + sync IDB; offline: IndexedDB by_store) y
+        // fetchSWR gobierna el TTL con revalidación en background.
+        const { data, error: swrError } = await systemCacheManager.fetchSWR(
           cacheKey,
           () => clientRepository.getAll(storeId),
           { level: CacheLevel.LEVEL_2_CATALOG, forceFresh: forceReload }
         );
         if (data) {
           clients.value = data;
+        } else if (swrError) {
+          // Regla 3: el error de revalidación se hace visible, no se silencia
+          error.value = swrError instanceof Error ? swrError.message : 'Error al cargar clientes';
         }
       } catch (e: any) {
         logger.error('[ClientsStore] Init failed', e);
         error.value = 'Error al cargar clientes';
-        if (clients.value.length > 0) {
-          logger.warn('[ClientsStore] Network failed, but keeping persisted clients');
-        }
       } finally {
         isLoading.value = false;
+        loadedStoreId.value = storeId;
       }
     };
 
@@ -333,6 +351,10 @@ export const useClientsStore = defineStore(
 
     // PLAN_DECISION_3 (H1): limpieza de RAM registrada vía sessionLifecycle
     registerSessionTeardown(() => {
+      unsubscribeCache?.();
+      unsubscribeCache = null;
+      subscribedCacheKey = null;
+      loadedStoreId.value = null;
       clients.value = [];
       transactions.value = [];
     });
@@ -360,11 +382,5 @@ export const useClientsStore = defineStore(
       getDefaultCreditLimit,
       updateGlobalCreditLimit,
     };
-  },
-  {
-    persist: {
-      key: 'tienda-clients',
-      serializer: clientsSerializer,
-    },
-  },
+  }
 );

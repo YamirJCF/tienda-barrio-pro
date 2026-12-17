@@ -136,6 +136,92 @@ function hydrateFromIDB<T>(raw: Record<string, any>, decimalFields: string[]): T
     return hydrated as T;
 }
 
+/**
+ * Nested Decimal paths inside a `sales` record:
+ * items[].price, items[].subtotal and payments[].amount.
+ * The top-level DECIMAL_FIELDS.sales list does not cover these.
+ */
+const SALES_NESTED_DECIMALS = {
+    items: { field: 'items', decimalPaths: ['price', 'subtotal'] },
+    payments: { field: 'payments', decimalPaths: ['amount'] },
+} as const;
+
+function isDecimalLike(value: unknown): value is Decimal {
+    return value instanceof Decimal;
+}
+
+/**
+ * Serialize nested Decimal fields of a `sales` record (items[].price,
+ * items[].subtotal, payments[].amount) to plain strings.
+ * Pure function: returns new arrays with copied objects so the caller's
+ * domain objects are never mutated.
+ */
+function serializeNestedSalesDecimals(serialized: Record<string, unknown>): void {
+    const items = serialized.items;
+    if (Array.isArray(items)) {
+        serialized.items = items.map((item: unknown) => {
+            if (item === null || typeof item !== 'object') return item;
+            const copy = { ...(item as Record<string, unknown>) };
+            for (const path of SALES_NESTED_DECIMALS.items.decimalPaths) {
+                if (isDecimalLike(copy[path])) {
+                    copy[path] = (copy[path] as Decimal).toString();
+                }
+            }
+            return copy;
+        });
+    }
+    const payments = serialized.payments;
+    if (Array.isArray(payments)) {
+        serialized.payments = payments.map((payment: unknown) => {
+            if (payment === null || typeof payment !== 'object') return payment;
+            const copy = { ...(payment as Record<string, unknown>) };
+            for (const path of SALES_NESTED_DECIMALS.payments.decimalPaths) {
+                if (isDecimalLike(copy[path])) {
+                    copy[path] = (copy[path] as Decimal).toString();
+                }
+            }
+            return copy;
+        });
+    }
+}
+
+/**
+ * Hydrate nested Decimal fields of a raw `sales` record back to Decimal
+ * instances, rebuilding arrays so the original stored objects are not mutated.
+ */
+function hydrateNestedSalesDecimals(hydrated: Record<string, unknown>): void {
+    const items = hydrated.items;
+    if (Array.isArray(items)) {
+        hydrated.items = items.map((item: unknown) => {
+            if (item === null || typeof item !== 'object') return item;
+            const copy = { ...(item as Record<string, unknown>) };
+            for (const path of SALES_NESTED_DECIMALS.items.decimalPaths) {
+                const value = copy[path];
+                // Regla 2: sin catch solo-log — solo se parsean valores
+                // numéricos; un dato corrupto lanza y se propaga visible.
+                if (typeof value === 'string' || typeof value === 'number') {
+                    copy[path] = new Decimal(value);
+                }
+            }
+            return copy;
+        });
+    }
+    const payments = hydrated.payments;
+    if (Array.isArray(payments)) {
+        hydrated.payments = payments.map((payment: unknown) => {
+            if (payment === null || typeof payment !== 'object') return payment;
+            const copy = { ...(payment as Record<string, unknown>) };
+            for (const path of SALES_NESTED_DECIMALS.payments.decimalPaths) {
+                const value = copy[path];
+                if (typeof value === 'string' || typeof value === 'number') {
+                    copy[path] = new Decimal(value);
+                }
+            }
+            return copy;
+        });
+    }
+}
+
 // ============================================
 // FACTORY
 // ============================================
@@ -158,13 +244,30 @@ export function createIndexedDBDataSource<T extends { id: string }>(
 ): LocalDataSource<T> {
 
     const decimalFields = DECIMAL_FIELDS[storeName] || [];
+    const isSalesStore = storeName === 'sales';
+
+    const serialize = (item: T): Record<string, unknown> => {
+        const serialized = serializeForIDB(item, decimalFields);
+        if (isSalesStore) {
+            serializeNestedSalesDecimals(serialized);
+        }
+        return serialized;
+    };
+
+    const hydrate = (raw: Record<string, unknown>): T => {
+        const hydrated = hydrateFromIDB<T>(raw, decimalFields);
+        if (isSalesStore) {
+            hydrateNestedSalesDecimals(hydrated as unknown as Record<string, unknown>);
+        }
+        return hydrated;
+    };
 
     return {
         async getAll(): Promise<T[]> {
             try {
                 const db = await getDB();
                 const items = await db.getAll(storeName);
-                return items.map(item => hydrateFromIDB<T>(item, decimalFields));
+                return items.map(raw => hydrate(raw));
             } catch (e) {
                 logger.error(`[IDB] getAll(${storeName}) failed:`, e);
                 return [];
@@ -175,7 +278,7 @@ export function createIndexedDBDataSource<T extends { id: string }>(
             try {
                 const db = await getDB();
                 const item = await db.get(storeName, id);
-                return item ? hydrateFromIDB<T>(item, decimalFields) : null;
+                return item ? hydrate(item) : null;
             } catch (e) {
                 logger.error(`[IDB] getById(${storeName}, ${id}) failed:`, e);
                 return null;
@@ -186,7 +289,7 @@ export function createIndexedDBDataSource<T extends { id: string }>(
             try {
                 const db = await getDB();
                 const items = await db.getAllFromIndex(storeName, indexName, value);
-                return items.map(item => hydrateFromIDB<T>(item, decimalFields));
+                return items.map(raw => hydrate(raw));
             } catch (e) {
                 logger.error(`[IDB] getByIndex(${storeName}, ${indexName}) failed:`, e);
                 return [];
@@ -196,8 +299,7 @@ export function createIndexedDBDataSource<T extends { id: string }>(
         async save(item: T): Promise<void> {
             try {
                 const db = await getDB();
-                const serialized = serializeForIDB(item, decimalFields);
-                await db.put(storeName, serialized);
+                await db.put(storeName, serialize(item));
             } catch (e) {
                 logger.error(`[IDB] save(${storeName}) failed:`, e);
             }
@@ -214,8 +316,7 @@ export function createIndexedDBDataSource<T extends { id: string }>(
 
                 // Insert all items in a single transaction
                 for (const item of items) {
-                    const serialized = serializeForIDB(item, decimalFields);
-                    await store.put(serialized);
+                    await store.put(serialize(item));
                 }
 
                 await tx.done;
@@ -223,6 +324,43 @@ export function createIndexedDBDataSource<T extends { id: string }>(
             } catch (e) {
                 logger.error(`[IDB] saveBulk(${storeName}) failed:`, e);
             }
+        },
+
+        async upsertBulk(items: T[]): Promise<void> {
+            if (items.length === 0) return;
+            const db = await getDB();
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+
+            // Upsert WITHOUT clearing: items outside this batch are preserved.
+            for (const item of items) {
+                await store.put(serialize(item));
+            }
+
+            await tx.done;
+            logger.log(`[IDB] upsertBulk(${storeName}): ${items.length} items upserted`);
+        },
+
+        async replaceByStore(storeId: string, items: T[]): Promise<void> {
+            const db = await getDB();
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const index = store.index('by_store');
+
+            // Delete only the previous records of this tenant (by_store === storeId).
+            // getAllKeys inside the same transaction avoids cursor-lifecycle issues.
+            const existingKeys = await index.getAllKeys(storeId);
+            for (const key of existingKeys) {
+                await store.delete(key);
+            }
+
+            // Insert the fresh batch of this tenant in the same transaction
+            for (const item of items) {
+                await store.put(serialize(item));
+            }
+
+            await tx.done;
+            logger.log(`[IDB] replaceByStore(${storeName}, ${storeId}): ${items.length} items replaced`);
         },
 
         async remove(id: string): Promise<void> {

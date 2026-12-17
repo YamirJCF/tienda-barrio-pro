@@ -10,6 +10,25 @@ import { registerSessionTeardown } from '../services/sessionLifecycle';
 
 import type { CashTransaction, CashSession } from '../types';
 
+/**
+ * PLAN_DECISION_4 (H3): forma persistida de la cabecera del turno abierto.
+ * SOLO campos escalares — sin transactions[], sin sessionHistory[],
+ * sin adminExpectedSummary (SDD-028 RN-CACHE-01 / POL-SEC-01).
+ */
+interface PersistedCashSessionHeader {
+    id: string;
+    storeId: string;
+    employeeId: string;
+    openedByName?: string;
+    openedByRole?: string;
+    status: 'open' | 'closed';
+    openingTime: string;
+    openingBalance: string;
+    closingAttempts?: number;
+    isExpired24h?: boolean;
+    lifecycleState?: 'open' | 'Expirado/Bloqueado' | 'closed';
+}
+
 export const useCashRegisterStore = defineStore('cashRegister', () => {
     // State
     const currentSession = ref<CashSession | null>(null);
@@ -117,8 +136,20 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
     // Methods
     const syncFromBackend = async (storeId: string, options?: { throwOnError?: boolean }) => {
         const throwOnError = Boolean(options?.throwOnError);
-        // OFFLINE-FIRST: Preserve existing session without attempting sync
-        const hasExistingSession = currentSession.value?.status === 'open';
+        // OFFLINE-FIRST: Preserve existing session without attempting sync.
+        // PLAN_DECISION_4 (H3): aislamiento multi-tenant — solo se preserva la
+        // sesión si pertenece a la tienda activa; una sesión de otro storeId se descarta.
+        const hasExistingSession =
+            currentSession.value?.status === 'open' &&
+            currentSession.value.storeId === storeId;
+
+        if (
+            currentSession.value?.status === 'open' &&
+            currentSession.value.storeId !== storeId
+        ) {
+            currentSession.value = null;
+        }
+
         lastSyncError.value = null;
 
         // If we have a session and are offline, don't even try to sync (unless caller demands fail-closed)
@@ -550,6 +581,9 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
     registerSessionTeardown(() => {
         currentSession.value = null;
         sessionHistory.value = [];
+        adminExpectedSummary.value = null;
+        pendingForcedSessionInfo.value = null;
+        lastSyncError.value = null;
     });
 
     return {
@@ -580,46 +614,66 @@ export const useCashRegisterStore = defineStore('cashRegister', () => {
     persist: {
         key: 'tienda-cash-register',
 
-        // paths: ['currentSession', 'sessionHistory'], // Removed to fix lint, serializer handles state
+        // PLAN_DECISION_4 (H3 / SDD-028 RN-CACHE-01): SOLO se persiste la
+        // cabecera escalar del turno abierto para POS offline. Prohibido
+        // persistir transactions[], sessionHistory[] ni adminExpectedSummary
+        // (texto plano de saldos expected — POL-SEC-01).
         serializer: {
             serialize: (state) => {
-                return JSON.stringify(state);
+                const session = state.currentSession;
+                const payload: { currentSession?: PersistedCashSessionHeader } = {};
+                if (session && session.status === 'open') {
+                    payload.currentSession = {
+                        id: session.id,
+                        storeId: session.storeId,
+                        employeeId: session.employeeId,
+                        openedByName: session.openedByName,
+                        openedByRole: session.openedByRole,
+                        status: session.status,
+                        openingTime: session.openingTime,
+                        openingBalance: session.openingBalance.toString(),
+                        closingAttempts: session.closingAttempts ?? 0,
+                        isExpired24h: session.isExpired24h ?? false,
+                        lifecycleState: session.lifecycleState ?? 'open',
+                    };
+                }
+                return JSON.stringify(payload);
             },
             deserialize: (value) => {
-                const state = JSON.parse(value);
-                // Hydrate Decimals
-                if (state.currentSession) {
-                    state.currentSession.openingBalance = new Decimal(state.currentSession.openingBalance);
-                    if (state.currentSession.closingBalance) state.currentSession.closingBalance = new Decimal(state.currentSession.closingBalance);
-                    if (state.currentSession.calculatedBalance) state.currentSession.calculatedBalance = new Decimal(state.currentSession.calculatedBalance);
-                    if (state.currentSession.discrepancy) state.currentSession.discrepancy = new Decimal(state.currentSession.discrepancy);
+                const parsed = JSON.parse(value) as { currentSession?: PersistedCashSessionHeader };
+                const restored: {
+                    currentSession?: CashSession;
+                    sessionHistory: CashSession[];
+                    adminExpectedSummary: null;
+                    pendingForcedSessionInfo: null;
+                    lastSyncError: null;
+                } = {
+                    sessionHistory: [],
+                    adminExpectedSummary: null,
+                    pendingForcedSessionInfo: null,
+                    lastSyncError: null,
+                };
 
-
-
-                    // Resilience: Ensure transactions exists
-                    if (!state.currentSession.transactions) {
-                        state.currentSession.transactions = [];
-                    }
-
-                    state.currentSession.transactions = state.currentSession.transactions.map((t: CashTransaction | any) => ({
-                        ...t,
-                        amount: new Decimal(t.amount)
-                    }));
+                if (parsed.currentSession) {
+                    restored.currentSession = {
+                        id: parsed.currentSession.id,
+                        storeId: parsed.currentSession.storeId,
+                        employeeId: parsed.currentSession.employeeId,
+                        openedByName: parsed.currentSession.openedByName,
+                        openedByRole: parsed.currentSession.openedByRole,
+                        status: parsed.currentSession.status,
+                        openingTime: parsed.currentSession.openingTime,
+                        openingBalance: new Decimal(parsed.currentSession.openingBalance),
+                        closingAttempts: parsed.currentSession.closingAttempts,
+                        isExpired24h: parsed.currentSession.isExpired24h,
+                        lifecycleState: parsed.currentSession.lifecycleState,
+                        // Las transacciones reales las reconstruye syncFromBackend
+                        // desde cash_movements (autoridad del servidor).
+                        transactions: [],
+                    };
                 }
-                if (state.sessionHistory) {
-                    state.sessionHistory = state.sessionHistory.map((s: CashSession | any) => {
-                        s.openingBalance = new Decimal(s.openingBalance);
-                        if (s.closingBalance) s.closingBalance = new Decimal(s.closingBalance);
-                        if (s.calculatedBalance) s.calculatedBalance = new Decimal(s.calculatedBalance);
-                        if (s.discrepancy) s.discrepancy = new Decimal(s.discrepancy);
-                        s.transactions = s.transactions.map((t: CashTransaction | any) => ({
-                            ...t,
-                            amount: new Decimal(t.amount)
-                        }));
-                        return s;
-                    });
-                }
-                return state;
+
+                return restored;
             }
         }
     }

@@ -71,6 +71,33 @@ describe('Fase 3 Ola 1 — RBAC 4 Permisos, Continuidad <24h, Snapshots y Canale
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
+    // PLAN_DECISION_4: supabaseAdapter es online-only y encadena consultas
+    // PostgREST (.from().select().eq().maybeSingle()). El mock debe ser
+    // encadenable y resolver a { data: null, error: null } (registro inexistente).
+    mockFrom.mockImplementation(() => {
+      const terminal = () => Promise.resolve({ data: null, error: null });
+      const chain: Record<string, unknown> = {};
+      chain.select = () => chain;
+      chain.insert = () => chain;
+      chain.update = () => chain;
+      chain.delete = () => chain;
+      chain.upsert = () => chain;
+      chain.eq = () => chain;
+      chain.neq = () => chain;
+      chain.gt = () => chain;
+      chain.gte = () => chain;
+      chain.lt = () => chain;
+      chain.lte = () => chain;
+      chain.in = () => chain;
+      chain.order = () => chain;
+      chain.limit = () => chain;
+      chain.range = () => chain;
+      chain.single = terminal;
+      chain.maybeSingle = terminal;
+      chain.then = (resolve: (value: { data: null; error: null }) => void) =>
+        resolve({ data: null, error: null });
+      return chain;
+    });
     mockRpc.mockImplementation((fnName: string) => {
       if (fnName === 'check_daily_pass_status') {
         return Promise.resolve({ data: { status: 'approved', pass_id: 'pass-1', retry_count: 0 }, error: null });

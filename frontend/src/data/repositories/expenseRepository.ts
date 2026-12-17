@@ -6,7 +6,7 @@
  * @module data/repositories/expenseRepository
  */
 
-import { createSupabaseRepository, EntityRepository, RepositoryMappers } from './supabaseAdapter';
+import type { RepositoryMappers } from './supabaseAdapter';
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
 import { cashRepository } from './cashRepository';
 import { logger } from '../../utils/logger';
@@ -30,7 +30,6 @@ export interface Expense {
 type CashMovementDB = Database['public']['Tables']['cash_movements']['Row'];
 
 const TABLE_NAME = 'cash_movements';
-const STORAGE_KEY = 'tienda-expenses';
 
 const expenseMapper: RepositoryMappers<CashMovementDB, Expense> = {
     toDomain: (row: CashMovementDB): Expense => {
@@ -71,9 +70,12 @@ const expenseMapper: RepositoryMappers<CashMovementDB, Expense> = {
     }
 };
 
-const baseRepository = createSupabaseRepository<Expense, CashMovementDB>(TABLE_NAME, STORAGE_KEY, expenseMapper);
-
-export interface ExpenseRepository extends EntityRepository<Expense> {
+/**
+ * Interface with the real expense operations (100% online, fail-closed).
+ * No generic EntityRepository CRUD: expenses are read via date queries and
+ * created via RPC inside an open cash session.
+ */
+export interface ExpenseRepository {
     getTodayExpenses(storeId: string): Promise<Expense[]>;
     getExpensesByDateRange(storeId: string, startDate: string, endDate: string): Promise<Expense[]>;
     createExpense(expense: Omit<Expense, 'id' | 'created_at'>): Promise<Expense>;
@@ -83,49 +85,38 @@ const getBogotaTodayDate = (): string =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
 export const expenseRepository: ExpenseRepository = {
-    ...baseRepository,
 
     /**
-     * Get expenses for the current business day (America/Bogota)
+     * Get expenses for the current business day (America/Bogota).
+     * 100% online fail-closed: offline is rejected explicitly (the old
+     * fallback filtered cash_movements.store_id — a column that does not
+     * exist — over a never-populated local collection).
      */
     async getTodayExpenses(storeId: string): Promise<Expense[]> {
-        const isOnline = navigator.onLine && isSupabaseConfigured();
+        if (!navigator.onLine || !isSupabaseConfigured()) {
+            throw new Error('Sin conexión a internet. Consultar gastos requiere conexión en línea.');
+        }
+
         const today = getBogotaTodayDate();
+        const supabase = getSupabaseClient()!;
+        const { data, error } = await supabase
+            .from(TABLE_NAME)
+            .select('*, cash_sessions!inner(store_id)')
+            .eq('cash_sessions.store_id', storeId)
+            .eq('movement_type', 'gasto')
+            .gte('created_at', `${today}T00:00:00-05:00`);
 
-        if (isOnline) {
-            const supabase = getSupabaseClient()!;
-            const { data, error } = await supabase
-                .from('cash_movements')
-                .select('*, cash_sessions!inner(store_id)')
-                .eq('cash_sessions.store_id', storeId)
-                .eq('movement_type', 'gasto')
-                .gte('created_at', `${today}T00:00:00-05:00`);
-
-            if (error) {
-                logger.error('[ExpenseRepo] Online fetch failed:', error);
-                throw new Error(error.message || 'Error cargando gastos del servidor');
-            }
-
-            return (data as any[]).map(row => {
-                const domain = expenseMapper.toDomain(row);
-                domain.store_id = storeId;
-                return domain;
-            });
+        if (error) {
+            logger.error('[ExpenseRepo] Online fetch failed:', error);
+            throw new Error(error.message || 'Error cargando gastos del servidor');
         }
 
-        // Offline-only cache fallback
-        try {
-            const allVars = await baseRepository.getAll(storeId);
-            return allVars.filter(e => {
-                const date = e.created_at
-                    ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(e.created_at))
-                    : '';
-                return date === today;
-            });
-        } catch (e) {
-            logger.error('[ExpenseRepo] Offline fallback failed:', e);
-            return [];
-        }
+        const rows: CashMovementDB[] = (data ?? []) as CashMovementDB[];
+        return rows.map(row => {
+            const domain = expenseMapper.toDomain(row);
+            domain.store_id = storeId;
+            return domain;
+        });
     },
 
     /**

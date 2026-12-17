@@ -15,6 +15,7 @@ import { Database } from '../../types/database.types';
 import { Decimal } from 'decimal.js';
 import { createSupabaseRepository, EntityRepository, RepositoryMappers } from './supabaseAdapter';
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
+import { isNetworkTransportError } from './authRepository';
 import { logger } from '../../utils/logger';
 import { createIndexedDBDataSource } from '../sources/IndexedDBDataSource';
 import type { LocalDataSource } from '../interfaces/DataSource';
@@ -51,7 +52,6 @@ export async function resolveOfflineProductForSale(productId: string): Promise<P
 
 // Constants
 const TABLE_NAME = 'products';
-const STORAGE_KEY = 'tienda-products-db-cache'; // Changed to avoid collision with Pinia persist
 
 // Type Alias for DB Row
 type ProductDB = Database['public']['Tables']['products']['Row'];
@@ -302,7 +302,6 @@ export interface ProductRepository extends EntityRepository<Product> {
     getPaginatedPOS(params: POSProductPageParams): Promise<PaginatedPOSProductsResult>;
     getByPlu(plu: string, storeId?: string): Promise<Product | null>;
     searchByName(query: string, storeId?: string): Promise<Product[]>;
-    updateStock(id: string, quantity: number): Promise<boolean>;
     registerMovement(movement: {
         productId: string;
         type: 'entrada' | 'salida' | 'ajuste' | 'venta' | 'devolucion';
@@ -339,7 +338,6 @@ export interface ProductRepository extends EntityRepository<Product> {
 // Generics: <TDomain, TPersistence>
 const baseRepository = createSupabaseRepository<Product, ProductDB>(
     TABLE_NAME,
-    STORAGE_KEY,
     productMapper
 );
 
@@ -350,32 +348,41 @@ export const productRepository: ProductRepository = {
     ...baseRepository,
 
     /**
-     * Get all products — Network-First Strategy
-     * QA-FIX-006: Changed from Cache-Ahead to Network-First
-     * 1. ONLINE: Fetch from Supabase (source of truth), update IDB cache
-     * 2. OFFLINE: Return from IDB cache (or legacy localStorage fallback)
+     * Get all products — Network-First Strategy (SDD-028 / PLAN_DECISION_4)
+     * 1. ONLINE: fetch from Supabase (authority); sync the IndexedDB cache;
+     *    real PostgreSQL/RLS errors are re-thrown — only network transport
+     *    errors degrade to the offline cache.
+     * 2. OFFLINE: read from IndexedDB cache scoped to storeId.
      */
     async getAll(storeId?: string, includeInactive: boolean = false): Promise<Product[]> {
         let results: Product[] = [];
         let fetchedOnline = false;
-        
+
         // 1. ONLINE: Always fetch fresh from Supabase (source of truth)
         if (navigator.onLine && isSupabaseConfigured()) {
             try {
                 const fresh = await baseRepository.getAll(storeId);
-                // Supabase is authority: sync cache with fresh data (even if empty)
-                productCache.saveBulk(fresh).catch(e =>
-                    logger.warn('[ProductRepo] IDB cache update failed:', e)
-                );
+                // Supabase is authority: sync cache with fresh data (even if empty).
+                // Regla 2/3: un fallo de IDB se PROPAGA (el llamador lo hace
+                // visible) — nunca se silencia con un catch solo-log.
+                if (storeId) {
+                    await productCache.replaceByStore(storeId, fresh);
+                } else {
+                    await productCache.saveBulk(fresh);
+                }
                 results = fresh;
                 fetchedOnline = true;
             } catch (e) {
-                logger.warn('[ProductRepo] Supabase fetch failed, falling back to cache', e);
-                // Fall through to IDB cache on real network error
+                // Only network transport errors may degrade to the offline
+                // cache; real PostgreSQL/RLS errors must propagate (Regla 3).
+                if (!isNetworkTransportError(e)) {
+                    throw e;
+                }
+                logger.warn('[ProductRepo] Network transport error, falling back to IDB cache', e);
             }
         }
 
-        // 2. OFFLINE or real network error: Read from cache scoped to storeId
+        // 2. OFFLINE or transport error: Read from cache scoped to storeId
         if (!fetchedOnline) {
             if (storeId) {
                 results = await productCache.getByIndex('by_store', storeId);
@@ -425,6 +432,11 @@ export const productRepository: ProductRepository = {
             }
 
             const mapped = res.data.map((item: any) => mapRpcPosProduct(item, params.storeId));
+
+            // Enrich the offline catalog with this server-confirmed page
+            // (upsertBulk preserves the rest of the cached catalog).
+            await productCache.upsertBulk(mapped);
+
             return {
                 data: mapped,
                 count: typeof res.count === 'number' ? res.count : mapped.length,
@@ -524,15 +536,60 @@ export const productRepository: ProductRepository = {
     },
 
     /**
-     * Get product by ID — IDB first, then Supabase
+     * Create product — ONLINE ONLY (backend authority).
+     * Stores ONLY the entity confirmed by PostgreSQL in the offline cache
+     * and invalidates the RAM catalog cache for that store.
+     */
+    async create(data: Omit<Product, 'id'>): Promise<Product | null> {
+        const created = await baseRepository.create(data);
+        if (created) {
+            await productCache.save(created);
+            if (created.storeId) {
+                systemCacheManager.invalidate(`products:${created.storeId}`);
+            }
+        }
+        return created;
+    },
+
+    /**
+     * Update product — ONLINE ONLY, with D-7 blindaje.
+     * `current_stock` is NEVER updatable through this generic path:
+     * stock changes must go through Kardex RPCs (SDD-028 D-7).
+     */
+    async update(id: string, data: Partial<Product>): Promise<Product | null> {
+        if (Object.prototype.hasOwnProperty.call(data, 'stock')) {
+            throw new Error('D7_VIOLATION: Use rpc_actualizar_producto_catalogo o RPCs de Kardex para modificar stock.');
+        }
+        const updated = await baseRepository.update(id, data);
+        if (updated && updated.storeId) {
+            systemCacheManager.invalidate(`products:${updated.storeId}`);
+        }
+        return updated;
+    },
+
+    /**
+     * Get product by ID — Server-first (authority), IDB cache as offline fallback
      */
     async getById(id: string): Promise<Product | null> {
-        // 1. Check IDB
-        const cached = await productCache.getById(id);
-        if (cached) return cached;
+        if (navigator.onLine && isSupabaseConfigured()) {
+            try {
+                const fresh = await baseRepository.getById(id);
+                if (fresh) {
+                    await productCache.save(fresh);
+                }
+                return fresh;
+            } catch (e) {
+                // Only network transport errors may degrade to the offline cache;
+                // real PostgreSQL/RLS errors must propagate (Regla 3).
+                if (!isNetworkTransportError(e)) {
+                    throw e;
+                }
+                logger.warn('[ProductRepo] Network transport error in getById, reading IDB cache', e);
+            }
+        }
 
-        // 2. Fall through to Supabase/localStorage
-        return baseRepository.getById(id);
+        // Offline: read from IDB cache
+        return productCache.getById(id);
     },
 
     /**
@@ -556,23 +613,6 @@ export const productRepository: ProductRepository = {
         const all = await this.getAll(storeId);
         const lowerQuery = query.toLowerCase();
         return all.filter(p => p.name.toLowerCase().includes(lowerQuery));
-    },
-
-    /**
-     * Update product stock
-     * Note: logic should usually be handled by inventory movements, 
-     * this is a direct update method for corrections
-     */
-    async updateStock(id: string, quantity: number): Promise<boolean> {
-        const product = await baseRepository.getById(id);
-        if (!product) return false;
-
-        // Repository 'update' takes Partial<Product>. Adapter handles mapping to persistence.
-        const updated = await baseRepository.update(id, {
-            stock: new Decimal(quantity)
-        } as Partial<Product>);
-
-        return updated !== null;
     },
 
     /**
