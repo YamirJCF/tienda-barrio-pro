@@ -88,33 +88,42 @@ ON CONFLICT (id) DO NOTHING;
 -- -----------------------------------------------------------------------------
 -- 3. Empleados (incluye registro espejo de owner_a y owner_b por FK actor_id)
 -- -----------------------------------------------------------------------------
-INSERT INTO public.employees (id, store_id, name, username, pin_hash, is_active, permissions)
+INSERT INTO public.employees (id, store_id, name, username, is_active, permissions)
 VALUES
   (
     '11111111-1111-4111-8111-111111111112'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
-    'Owner Fixture A', 'owner_fixture_a', 'fixture_pin_owner_a', true,
+    'Owner Fixture A', 'owner_fixture_a', true,
     '{"canFiar": true, "canManageRefunds": true, "canOpenCloseCash": true, "canManageInventory": true}'::jsonb
   ),
   (
     '22222222-2222-4222-8222-222222222222'::uuid,
     '22222222-2222-4222-8222-222222222221'::uuid,
-    'Owner Fixture B', 'owner_fixture_b', 'fixture_pin_owner_b', true,
+    'Owner Fixture B', 'owner_fixture_b', true,
     '{"canFiar": true, "canManageRefunds": true, "canOpenCloseCash": true, "canManageInventory": true}'::jsonb
   ),
   (
     '11111111-1111-4111-8111-111111111113'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
-    'Cajero Fixture Basico', 'cajero_fixture_a', 'fixture_pin_hash_1', true,
+    'Cajero Fixture Basico', 'cajero_fixture_a', true,
     '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb
   ),
   (
     '11111111-1111-4111-8111-111111111114'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
-    'Cajero Fixture Caja', 'cajero_caja_a', 'fixture_pin_hash_2', true,
+    'Cajero Fixture Caja', 'cajero_caja_a', true,
     '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": true, "canManageInventory": false}'::jsonb
   )
 ON CONFLICT (id) DO NOTHING;
+
+-- Hashes de PIN aislados en schema "private" (aislamiento de credenciales)
+INSERT INTO "private"."employee_credentials" (employee_id, pin_hash)
+VALUES
+  ('11111111-1111-4111-8111-111111111112'::uuid, 'fixture_pin_owner_a'),
+  ('22222222-2222-4222-8222-222222222222'::uuid, 'fixture_pin_owner_b'),
+  ('11111111-1111-4111-8111-111111111113'::uuid, 'fixture_pin_hash_1'),
+  ('11111111-1111-4111-8111-111111111114'::uuid, 'fixture_pin_hash_2')
+ON CONFLICT (employee_id) DO NOTHING;
 
 -- Pases diarios activos (hoy, aprobados por owner_a) para simular sesiones reales de empleado
 INSERT INTO public.daily_passes (

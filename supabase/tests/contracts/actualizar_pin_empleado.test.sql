@@ -7,16 +7,20 @@ BEGIN;
 RESET ROLE;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES (
     '11111301-1111-4111-8111-111111111301'::uuid,
     '11111111-1111-4111-8111-111111111111'::uuid,
     'Emp Pin Test',
     'emp_pin_test_p2l3',
-    extensions.crypt('1234', extensions.gen_salt('bf')),
     '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb,
     true
 );
+
+-- Hash de PIN aislado en schema "private" (aislamiento de credenciales)
+INSERT INTO "private"."employee_credentials" (employee_id, pin_hash)
+VALUES ('11111301-1111-4111-8111-111111111301'::uuid, extensions.crypt('1234', extensions.gen_salt('bf')))
+ON CONFLICT (employee_id) DO NOTHING;
 
 -- 1. PERMISSIONS (5 reglas)
 SET LOCAL ROLE authenticated;
@@ -77,13 +81,13 @@ RESET ROLE;
 SELECT pg_temp.assert_invariant_zero(
     'INV_PIN_ROTATED_BCRYPT',
     (SELECT CASE
-        WHEN e.pin_hash <> '9876'
-         AND (e.pin_hash LIKE '$2a$%' OR e.pin_hash LIKE '$2b$%')
-         AND extensions.crypt('9876', e.pin_hash) = e.pin_hash
-         AND extensions.crypt('1234', e.pin_hash) <> e.pin_hash
+        WHEN ec.pin_hash <> '9876'
+         AND (ec.pin_hash LIKE '$2a$%' OR ec.pin_hash LIKE '$2b$%')
+         AND extensions.crypt('9876', ec.pin_hash) = ec.pin_hash
+         AND extensions.crypt('1234', ec.pin_hash) <> ec.pin_hash
         THEN 0 ELSE 1 END
-     FROM public.employees e
-     WHERE e.id = '11111301-1111-4111-8111-111111111301'::uuid),
+     FROM "private"."employee_credentials" ec
+     WHERE ec.employee_id = '11111301-1111-4111-8111-111111111301'::uuid),
     'pin_hash debe rotarse a hash bcrypt válido para 9876 e inválido para 1234'
 );
 

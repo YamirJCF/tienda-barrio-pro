@@ -363,14 +363,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean | null,"name": string,"permissions": Json | null,"pin_hash": string,"store_id": string,"updated_at": string,"username": string
+                    "created_at": string,"id": string,"is_active": boolean | null,"name": string,"permissions": Json | null,"store_id": string,"updated_at": string,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean | null,"name": string,"permissions"?: Json | null,"pin_hash": string,"store_id": string,"updated_at"?: string,"username": string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean | null,"name": string,"permissions"?: Json | null,"store_id": string,"updated_at"?: string,"username": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean | null,"name"?: string,"permissions"?: Json | null,"pin_hash"?: string,"store_id"?: string,"updated_at"?: string,"username"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean | null,"name"?: string,"permissions"?: Json | null,"store_id"?: string,"updated_at"?: string,"username"?: string
                   }
                   Relationships: [
                     {
@@ -713,14 +713,14 @@ isOneToOne: false
                   ]
                 },"stores": {
                   Row: {
-                    "created_at": string,"crypto_salt": string | null,"default_credit_limit": number,"id": string,"name": string,"pin_hash": string | null,"slug": string,"store_pin_hash": string | null,"subscription_plan": string | null,"updated_at": string
+                    "created_at": string,"crypto_salt": string | null,"default_credit_limit": number,"id": string,"name": string,"slug": string,"subscription_plan": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name": string,"pin_hash"?: string | null,"slug": string,"store_pin_hash"?: string | null,"subscription_plan"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name": string,"slug": string,"subscription_plan"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name"?: string,"pin_hash"?: string | null,"slug"?: string,"store_pin_hash"?: string | null,"subscription_plan"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name"?: string,"slug"?: string,"subscription_plan"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     

@@ -7,10 +7,10 @@ BEGIN;
 RESET ROLE;
 
 INSERT INTO public.employees (
-    id, store_id, name, username, pin_hash, permissions, is_active
+    id, store_id, name, username, permissions, is_active
 ) VALUES
-    ('11111304-1111-4111-8111-111111111304'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Activo Buscable Alfa', 'alfa_activo_p2l3', extensions.crypt('7777', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true),
-    ('11111305-1111-4111-8111-111111111305'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Inactivo Buscable Beta', 'beta_inactivo_p2l3', extensions.crypt('8888', extensions.gen_salt('bf')), '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, false);
+    ('11111304-1111-4111-8111-111111111304'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Activo Buscable Alfa', 'alfa_activo_p2l3', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, true),
+    ('11111305-1111-4111-8111-111111111305'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Inactivo Buscable Beta', 'beta_inactivo_p2l3', '{"canFiar": false, "canManageRefunds": false, "canOpenCloseCash": false, "canManageInventory": false}'::jsonb, false);
 
 -- 1. PERMISSIONS (5 reglas)
 SET LOCAL ROLE authenticated;

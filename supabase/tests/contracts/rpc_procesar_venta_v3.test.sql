@@ -139,11 +139,11 @@ INSERT INTO public.admin_profiles (id, store_id, role, is_verified)
 VALUES ('33333333-3333-4333-8333-333333333332'::uuid, '33333333-3333-4333-8333-333333333331'::uuid, 'owner', true)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.employees (id, store_id, name, username, pin_hash, is_active, permissions)
+INSERT INTO public.employees (id, store_id, name, username, is_active, permissions)
 VALUES (
   '33333333-3333-4333-8333-333333333332'::uuid,
   '33333333-3333-4333-8333-333333333331'::uuid,
-  'Owner Fixture C', 'owner_fixture_c', 'fixture_pin_owner_c', true,
+  'Owner Fixture C', 'owner_fixture_c', true,
   '{"canFiar": true, "canManageRefunds": true, "canOpenCloseCash": true, "canManageInventory": true}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;

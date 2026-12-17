@@ -450,18 +450,7 @@ export const useAuthStore = defineStore(
           return data.crypto_salt;
         }
 
-        // If no salt exists yet, generate a new random salt and store it in DB
-        const newSalt = Array.from(window.crypto.getRandomValues(new Uint8Array(16)))
-          .map(b => b.toString(16).padStart(2, '0'))
-          .join('');
-
-        await supabase
-          .from('stores')
-          .update({ crypto_salt: newSalt })
-          .eq('id', storeId);
-
-        storeCryptoSalt.value = newSalt;
-        return newSalt;
+        throw new Error('Store crypto_salt missing from server');
       } catch (err) {
         logger.error('[Auth Store] Failed to fetch store salt:', err);
         // Fallback salt derived from storeId to prevent total failure if offline

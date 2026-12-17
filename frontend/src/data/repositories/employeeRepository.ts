@@ -68,9 +68,6 @@ export const employeeMapper: RepositoryMappers<EmployeeDB, Employee> = {
             store_id: entity.storeId,
             name: entity.name,
             username: entity.username,
-            pin_hash: entity.pin, // CAUTION: If updating, this might be hash or plain. 
-            // Update method should handle PIN separately usually.
-            // But if standard update, we trust domain has hash.
             permissions: entity.permissions as unknown as any, // JSONB
             is_active: entity.isActive,
             created_at: entity.createdAt,

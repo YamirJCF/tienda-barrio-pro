@@ -72,7 +72,7 @@ const TABLE_SCHEMAS: Record<string, {
         get allFields() { return [...this.requiredFields, ...this.optionalFields]; }
     },
     employees: {
-        requiredFields: ['name', 'username', 'pin_hash', 'store_id'],
+        requiredFields: ['name', 'username', 'store_id'],
         optionalFields: [
             'id', 'display_name', 'is_active', 'permissions', 'role',
             'created_at', 'updated_at'
@@ -143,7 +143,6 @@ const CAMEL_TO_SNAKE_MAP: Record<string, string> = {
     isActive: 'is_active',
     isVoided: 'is_voided',
     localId: 'local_id',
-    pinHash: 'pin_hash',
     displayName: 'display_name',
     movementType: 'movement_type',
     paymentMethod: 'payment_method',
