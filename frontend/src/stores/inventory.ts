@@ -3,7 +3,6 @@ import { ref, computed, onUnmounted, getCurrentInstance } from 'vue';
 import { Decimal } from 'decimal.js';
 import { useNotificationsStore } from './notificationsStore';
 import { useAuthStore } from './auth';
-import { useBatchStore } from './batches';
 import type { Product } from '../types';
 import {
   productRepository,
@@ -16,7 +15,6 @@ import { registerSessionTeardown } from '../services/sessionLifecycle';
 import { logger } from '../utils/logger';
 import { getSupabaseClient, isSupabaseConfigured } from '../data/supabaseClient';
 import { RealtimeChannel } from '@supabase/supabase-js';
-import { inventorySerializer } from '../data/serializers/inventorySerializer';
 import { systemCacheManager, CacheLevel } from '../services/systemCacheManager';
 
 export const useInventoryStore = defineStore(
@@ -29,6 +27,9 @@ export const useInventoryStore = defineStore(
     // WO-006: Track loaded store to prevent data cross-contamination between sessions
     const loadedStoreId = ref<string | null>(null);
     let realtimeSubscription: RealtimeChannel | null = null;
+    // PLAN_DECISION_4 (H1): suscripción a revalidaciones SWR en background
+    let unsubscribeCache: (() => void) | null = null;
+    let subscribedCacheKey: string | null = null;
 
     const totalProducts = computed(() => products.value.length);
     const lowStockProducts = computed(() => products.value.filter((p) => p.stock.lte(p.minStock) && p.notifiedLowStock));
@@ -163,23 +164,30 @@ export const useInventoryStore = defineStore(
 
       if (!effectiveStoreId) return;
 
-      // Only return early if initialized AND the data belongs to the SAME store AND not forceReload
-      if (!forceReload && initialized.value &&
-        products.value.length > 0 &&
-        loadedStoreId.value === effectiveStoreId) {
-        return;
-      }
-
       // If switching to a different store, reset products in memory immediately
       if (loadedStoreId.value && loadedStoreId.value !== effectiveStoreId) {
         products.value = [];
       }
 
+      // PLAN_DECISION_4 (H1): suscribirse a las revalidaciones en background
+      // del SystemCacheManager para la clave de catálogo de esta tienda.
+      const cacheKey = `products:${effectiveStoreId}`;
+      if (subscribedCacheKey !== cacheKey) {
+        unsubscribeCache?.();
+        unsubscribeCache = systemCacheManager.subscribe<Product[]>(cacheKey, (freshProducts) => {
+          if (loadedStoreId.value === effectiveStoreId) {
+            products.value = freshProducts.map(ensureDecimals);
+          }
+        });
+        subscribedCacheKey = cacheKey;
+      }
+
       isLoading.value = true;
       error.value = null;
       try {
-        const cacheKey = `products:${effectiveStoreId}`;
-        const { data: rawProducts } = await systemCacheManager.fetchSWR(
+        // Sin cortocircuito previo: fetchSWR gobierna el TTL.
+        // Fresco (<5m) → responde en 0ms sin red; stale → responde y revalida en background.
+        const { data: rawProducts, error: swrError } = await systemCacheManager.fetchSWR(
           cacheKey,
           () => productRepository.getAll(effectiveStoreId),
           { level: CacheLevel.LEVEL_2_CATALOG, forceFresh: forceReload }
@@ -187,6 +195,9 @@ export const useInventoryStore = defineStore(
 
         if (rawProducts) {
           products.value = rawProducts.map(ensureDecimals);
+        } else if (swrError) {
+          // Regla 3: el error de revalidación se hace visible, no se silencia
+          error.value = swrError instanceof Error ? swrError.message : String(swrError);
         }
 
         // Setup realtime if available
@@ -234,6 +245,8 @@ export const useInventoryStore = defineStore(
       try {
         const created = await productRepository.create(newProductData);
         if (created) {
+          // Mantener sincronizado el caché RAM de catálogo de esta tienda
+          systemCacheManager.invalidate(`products:${storeId}`);
           const withDecimals = ensureDecimals(created);
           const exists = products.value.find(p => p.id === withDecimals.id);
           if (!exists) {
@@ -366,6 +379,10 @@ export const useInventoryStore = defineStore(
       try {
         const success = await productRepository.delete(id);
         if (success) {
+          // Mantener sincronizado el caché RAM de catálogo de esta tienda
+          if (loadedStoreId.value) {
+            systemCacheManager.invalidate(`products:${loadedStoreId.value}`);
+          }
           const index = products.value.findIndex((p) => p.id === id);
           if (index !== -1) {
             products.value.splice(index, 1);
@@ -489,12 +506,9 @@ export const useInventoryStore = defineStore(
 
           if (oldStock.lte(0)) {
             product.cost = incomingCost.toDecimalPlaces(2);
-            try {
-              logger.log(`[Inventory] FIFO: Zero stock detected. Updating Active Cost to: ${product.cost}`);
-              await productRepository.update(product.id, { cost: product.cost });
-            } catch (e) {
-              logger.warn('Failed to update product active cost', e);
-            }
+            // SDD-028 D-7: rpc_registrar_entrada ya actualiza cost_price y price
+            // de forma atómica en PostgreSQL. Prohibido UPDATE products genérico.
+            logger.log(`[Inventory] FIFO: Zero stock detected. Server updates Active Cost to: ${product.cost}`);
           } else {
             logger.log(`[Inventory] FIFO: Stock exists (${oldStock}). New batch goes to queue. Cost remains: ${product.cost}`);
           }
@@ -503,22 +517,6 @@ export const useInventoryStore = defineStore(
         logger.error('[InventoryStore] Excepción al registrar movimiento:', e);
         product.stock = oldStock;
         return { success: false, error: e instanceof Error ? e.message : 'Excepción al registrar movimiento' };
-      }
-
-      if (!isSupabaseConfigured() && movement.type === 'entrada' && movement.unitCost !== undefined) {
-        try {
-          const batchStore = useBatchStore();
-
-          batchStore.addLocalBatch({
-            product_id: movement.productId,
-            quantity_initial: qty.toNumber(),
-            cost_unit: movement.unitCost,
-            sale_price: product.price ? product.price.toNumber() : 0
-          });
-          logger.log('[Inventory] Simulated Local Batch creation in Audit Mode');
-        } catch (err) {
-          logger.warn('[Inventory] Failed to simulate local batch', err);
-        }
       }
 
       const stockDecreased = product.stock.lt(oldStock);
@@ -711,6 +709,9 @@ export const useInventoryStore = defineStore(
     // (antes ejecutados por destroyAllLocalData() en stores/auth)
     registerLocalProductLookup((id: string) => getProductById(id));
     registerSessionTeardown(() => {
+      unsubscribeCache?.();
+      unsubscribeCache = null;
+      subscribedCacheKey = null;
       products.value = [];
       initialized.value = false;
       loadedStoreId.value = null;
@@ -742,18 +743,5 @@ export const useInventoryStore = defineStore(
       adjustStockLocal,
       updateStock,
     };
-  },
-  {
-    persist: {
-      key: 'tienda-inventory',
-      serializer: {
-        serialize: (state: any) => {
-          return inventorySerializer.serialize(state);
-        },
-        deserialize: (value: string) => {
-          return inventorySerializer.deserialize(value);
-        },
-      },
-    },
-  },
+  }
 );

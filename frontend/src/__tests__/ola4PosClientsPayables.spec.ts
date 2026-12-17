@@ -53,6 +53,18 @@ vi.mock('idb', () => ({
     count: vi.fn().mockResolvedValue(0),
     put: (...args: any[]) => idbPutSpy(...args),
     getAll: vi.fn().mockResolvedValue([]),
+    // PLAN_DECISION_4: upsertBulk/replaceByStore usan transacciones readwrite
+    transaction: vi.fn(() => ({
+      objectStore: vi.fn(() => ({
+        put: (...args: unknown[]) => idbPutSpy(...args),
+        delete: vi.fn().mockResolvedValue(undefined),
+        clear: vi.fn().mockResolvedValue(undefined),
+        index: vi.fn(() => ({
+          openKeyCursor: vi.fn().mockResolvedValue(null),
+        })),
+      })),
+      done: Promise.resolve(),
+    })),
   }),
 }));
 

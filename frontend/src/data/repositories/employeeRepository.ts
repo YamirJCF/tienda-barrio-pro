@@ -14,7 +14,6 @@ import { logger } from '../../utils/logger';
 
 // Constants
 const TABLE_NAME = 'employees';
-const STORAGE_KEY = 'tienda-employees';
 
 // Type definitions
 type EmployeeDB = Database['public']['Tables']['employees']['Row'];
@@ -90,7 +89,6 @@ export interface EmployeeRepository extends EntityRepository<Employee> {
 // Create base repository
 const baseRepository = createSupabaseRepository<Employee, EmployeeDB>(
     TABLE_NAME,
-    STORAGE_KEY,
     employeeMapper
 );
 
@@ -99,19 +97,21 @@ const baseRepository = createSupabaseRepository<Employee, EmployeeDB>(
  */
 export const employeeRepository: EmployeeRepository = {
     getAll: async (storeId: string): Promise<Employee[]> => {
-        if (isSupabaseConfigured() && navigator.onLine) {
-            const supabase = getSupabaseClient()!;
-            const { data, error } = await supabase.rpc('rpc_obtener_empleados', {
-                p_store_id: storeId
-            });
-            if (error) {
-                logger.error('[EmployeeRepo] rpc_obtener_empleados error:', error);
-                throw new Error(error.message);
-            }
-            const list = Array.isArray(data) ? data : (data as any)?.data || [];
-            return list.map(employeeMapper.toDomain);
+        // Employees module is 100% online fail-closed: no local fallback.
+        if (!navigator.onLine || !isSupabaseConfigured()) {
+            throw new Error('OFFLINE_NOT_ALLOWED: La consulta de empleados requiere conexión en línea.');
         }
-        return baseRepository.getAll(storeId);
+        const supabase = getSupabaseClient()!;
+        const { data, error } = await supabase.rpc('rpc_obtener_empleados', {
+            p_store_id: storeId
+        });
+        if (error) {
+            logger.error('[EmployeeRepo] rpc_obtener_empleados error:', error);
+            throw new Error(error.message);
+        }
+        const payload = data as EmployeeDB[] | { data?: EmployeeDB[] } | null;
+        const list: EmployeeDB[] = Array.isArray(payload) ? payload : (payload?.data ?? []);
+        return list.map(employeeMapper.toDomain);
     },
 
     getById: baseRepository.getById,
@@ -120,6 +120,11 @@ export const employeeRepository: EmployeeRepository = {
      * Custom UPDATE method: valida no mutar PIN en edición y persiste permisos vía RPC cerrado
      */
     async update(id: string, data: Partial<Employee>): Promise<Employee | null> {
+        // Employees module is online-only fail-closed: no offline mutations.
+        if (!navigator.onLine || !isSupabaseConfigured()) {
+            throw new Error('OFFLINE_NOT_ALLOWED: Actualizar empleados requiere conexión en línea.');
+        }
+
         if (data.pin && data.pin.trim() !== '') {
             throw new Error('No se puede cambiar el PIN durante la edición. Usa la función "Cambiar PIN" específica.');
         }
@@ -159,7 +164,13 @@ export const employeeRepository: EmployeeRepository = {
         return baseRepository.getById(id);
     },
 
-    delete: (id: string) => baseRepository.delete(id),
+    delete: async (id: string): Promise<boolean> => {
+        // Employees module is online-only fail-closed: no offline mutations.
+        if (!navigator.onLine || !isSupabaseConfigured()) {
+            throw new Error('OFFLINE_NOT_ALLOWED: Eliminar empleados requiere conexión en línea.');
+        }
+        return baseRepository.delete(id);
+    },
 
     /**
      * Create Employee via RPC (SECURE)

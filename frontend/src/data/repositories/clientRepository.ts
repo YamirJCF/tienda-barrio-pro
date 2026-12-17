@@ -9,13 +9,14 @@
 import { Client, ClientTransaction } from '../../types';
 import { Database } from '../../types/database.types';
 import { Decimal } from 'decimal.js';
-import { createSupabaseRepository, EntityRepository, RepositoryMappers } from './supabaseAdapter';
+import { EntityRepository, RepositoryMappers } from './supabaseAdapter';
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
-import { localStorageAdapter } from './localStorageAdapter';
+import { createIndexedDBDataSource } from '../sources/IndexedDBDataSource';
+import type { LocalDataSource } from '../interfaces/DataSource';
+import { isNetworkTransportError } from './authRepository';
 import { logger } from '../../utils/logger';
 
 const TABLE_NAME = 'clients';
-const STORAGE_KEY = 'tienda-clients-db-cache';
 
 type ClientDB = Database['public']['Tables']['clients']['Row'];
 
@@ -119,24 +120,11 @@ function ensureOnlineForClientRpc(actionLabel: string) {
     return client;
 }
 
-function upsertCachedClientRow(row: ClientDB) {
-    const existing = localStorageAdapter.get<ClientDB[]>(STORAGE_KEY) || [];
-    const idx = existing.findIndex((c) => c.id === row.id);
-    if (idx >= 0) {
-        existing[idx] = row;
-    } else {
-        existing.push(row);
-    }
-    localStorageAdapter.set(STORAGE_KEY, existing);
-}
-
-function removeCachedClientRow(id: string) {
-    const existing = localStorageAdapter.get<ClientDB[]>(STORAGE_KEY) || [];
-    localStorageAdapter.set(
-        STORAGE_KEY,
-        existing.filter((c) => c.id !== id)
-    );
-}
+/**
+ * Offline read cache (IndexedDB 'clients' store of tienda-cache-db).
+ * Holds ONLY server-confirmed rows. Never written on optimistic mutations.
+ */
+const clientCache: LocalDataSource<Client> = createIndexedDBDataSource<Client>('clients');
 
 function mapRawClientToDomain(raw: any): Client {
     return {
@@ -226,12 +214,6 @@ export interface ClientRepository extends EntityRepository<Client> {
     updatePendingTransactionSaleId(description: string, saleId: string): Promise<boolean>;
 }
 
-const baseRepository = createSupabaseRepository<Client, ClientDB>(
-    TABLE_NAME,
-    STORAGE_KEY,
-    clientMapper
-);
-
 function mapMovementDescription(txType: string, ticketNumber?: number | null): string {
     const ticketSuffix = ticketNumber ? ` #${ticketNumber}` : '';
     switch (txType) {
@@ -248,8 +230,111 @@ function mapMovementDescription(txType: string, ticketNumber?: number | null): s
     }
 }
 
+/**
+ * Online-first fetch of all clients for a store (or all stores).
+ * Real PostgreSQL/RLS errors are propagated; only network transport
+ * errors fall back to the server-confirmed IndexedDB cache.
+ */
+async function fetchAllClients(storeId?: string): Promise<Client[]> {
+    const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
+
+    if (isOnline && isSupabaseConfigured()) {
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            throw new ClientRepositoryError(
+                'No hay conexión activa con el servidor.',
+                'SUPABASE_UNAVAILABLE'
+            );
+        }
+
+        let query = supabase.from(TABLE_NAME).select('*').eq('is_deleted', false);
+        if (storeId) {
+            query = query.eq('store_id', storeId);
+        }
+
+        try {
+            const { data, error } = await query;
+
+            if (error) {
+                throw mapClientRpcError(error, 'Error al cargar clientes.');
+            }
+
+            const mapped = ((data as ClientDB[] | null) ?? []).map(clientMapper.toDomain);
+
+            // Sync server-confirmed rows into the offline cache
+            if (storeId) {
+                await clientCache.replaceByStore(storeId, mapped);
+            } else {
+                await clientCache.saveBulk(mapped);
+            }
+
+            return mapped;
+        } catch (err) {
+            // Only network transport errors may degrade to the offline cache;
+            // real PostgreSQL/RLS errors must propagate (fail-closed).
+            if (isNetworkTransportError(err)) {
+                logger.warn('[ClientRepo] Network transport error in getAll, reading offline cache:', err);
+            } else {
+                throw err;
+            }
+        }
+    }
+
+    // Offline: read server-confirmed rows from IndexedDB
+    return storeId
+        ? clientCache.getByIndex('by_store', storeId)
+        : clientCache.getAll();
+}
+
+/**
+ * Online-first fetch of a single client by id.
+ * Real errors propagate; only transport errors read the offline cache.
+ */
+async function fetchClientById(id: string): Promise<Client | null> {
+    const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
+
+    if (isOnline && isSupabaseConfigured()) {
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            throw new ClientRepositoryError(
+                'No hay conexión activa con el servidor.',
+                'SUPABASE_UNAVAILABLE'
+            );
+        }
+
+        try {
+            const { data, error } = await supabase
+                .from(TABLE_NAME)
+                .select('*')
+                .eq('id', id)
+                .maybeSingle();
+
+            if (error) {
+                throw mapClientRpcError(error, 'Error al cargar el cliente.');
+            }
+
+            if (!data) {
+                return null;
+            }
+
+            const domain = clientMapper.toDomain(data as ClientDB);
+            await clientCache.save(domain);
+            return domain;
+        } catch (err) {
+            if (isNetworkTransportError(err)) {
+                logger.warn('[ClientRepo] Network transport error in getById, reading offline cache:', err);
+            } else {
+                throw err;
+            }
+        }
+    }
+
+    return clientCache.getById(id);
+}
+
 export const clientRepository: ClientRepository = {
-    ...baseRepository,
+    getAll: fetchAllClients,
+    getById: fetchClientById,
 
     async getPaginated(params: ClientPageParams): Promise<PaginatedClientsResult> {
         const limit = Math.max(1, params.limit ?? 5);
@@ -296,28 +381,17 @@ export const clientRepository: ClientRepository = {
             }
 
             const rawRows = payload.data as any[];
-            rawRows.forEach((r) => {
-                upsertCachedClientRow({
-                    id: r.id,
-                    store_id: r.store_id ?? params.storeId,
-                    name: r.name,
-                    id_number: r.id_number,
-                    phone: r.phone ?? null,
-                    balance: Number(r.balance ?? 0),
-                    credit_limit: Number(r.credit_limit ?? 0),
-                    created_at: r.created_at ?? new Date().toISOString(),
-                    updated_at: r.updated_at ?? new Date().toISOString(),
-                    is_deleted: false,
-                    deleted_at: null,
-                });
-            });
-
             const mapped = rawRows.map((r) =>
                 mapRawClientToDomain({
                     ...r,
                     store_id: r.store_id ?? params.storeId,
                 })
             );
+
+            // Persist the server-confirmed page into the offline cache
+            // (upsertBulk preserves pages outside this batch).
+            await clientCache.upsertBulk(mapped);
+
             return {
                 data: mapped,
                 count: typeof payload.count === 'number' ? payload.count : mapped.length,
@@ -326,32 +400,30 @@ export const clientRepository: ClientRepository = {
             };
         }
 
-        // Offline / local fallback: filter localStorage cache without scanning network
-        const cached = (localStorageAdapter.get<ClientDB[]>(STORAGE_KEY) || []).filter(
-            (c) => c.store_id === params.storeId && !c.is_deleted
-        );
+        // Offline: read server-confirmed clients from IndexedDB (by_store)
+        const cached = await clientCache.getByIndex('by_store', params.storeId);
         const q = (params.search || '').trim().toLowerCase();
         const filtered = cached
             .filter((c) => {
                 if (q) {
                     const matchName = (c.name || '').toLowerCase().includes(q);
-                    const matchCc = (c.id_number || '').toLowerCase().includes(q);
+                    const matchCc = (c.cc || '').toLowerCase().includes(q);
                     const matchPhone = (c.phone || '').toLowerCase().includes(q);
                     if (!matchName && !matchCc && !matchPhone) return false;
                 }
-                if (params.debtFilter === 'with_debt') return Number(c.balance || 0) > 0;
-                if (params.debtFilter === 'up_to_date') return Number(c.balance || 0) <= 0;
+                if (params.debtFilter === 'with_debt') return c.totalDebt.gt(0);
+                if (params.debtFilter === 'up_to_date') return c.totalDebt.lte(0);
                 return true;
             })
             .sort((a, b) => {
                 if (orderBy === 'name_desc') return (b.name || '').localeCompare(a.name || '');
-                if (orderBy === 'balance_desc') return Number(b.balance || 0) - Number(a.balance || 0);
-                if (orderBy === 'balance_asc') return Number(a.balance || 0) - Number(b.balance || 0);
+                if (orderBy === 'balance_desc') return b.totalDebt.minus(a.totalDebt).toNumber();
+                if (orderBy === 'balance_asc') return a.totalDebt.minus(b.totalDebt).toNumber();
                 return (a.name || '').localeCompare(b.name || '');
             });
 
         return {
-            data: filtered.slice(offset, offset + limit).map(clientMapper.toDomain),
+            data: filtered.slice(offset, offset + limit),
             count: filtered.length,
             totalPortfolioDebt: new Decimal(0),
             debtorsCount: 0,
@@ -359,10 +431,8 @@ export const clientRepository: ClientRepository = {
     },
 
     async create(data: Omit<Client, 'id'>): Promise<Client | null> {
-        if (!isSupabaseConfigured()) {
-            return baseRepository.create(data);
-        }
-
+        // Offline is NOT allowed: client creation is a business mutation
+        // that must be confirmed by the backend (RPC).
         const supabase = ensureOnlineForClientRpc('Registrar o reactivar clientes');
         if (!data.storeId) {
             throw new ClientRepositoryError(
@@ -398,30 +468,16 @@ export const clientRepository: ClientRepository = {
 
         const rawClient = payload.data.client;
         const domainClient = mapRawClientToDomain(rawClient);
-        upsertCachedClientRow({
-            id: rawClient.id,
-            store_id: rawClient.store_id,
-            name: rawClient.name,
-            id_number: rawClient.id_number,
-            phone: rawClient.phone ?? null,
-            credit_limit: Number(rawClient.credit_limit || 0),
-            balance: Number(rawClient.balance || 0),
-            created_at: rawClient.created_at,
-            updated_at: rawClient.updated_at,
-            deleted_at: null,
-            is_deleted: false,
-        });
+        await clientCache.save(domainClient);
 
         return domainClient;
     },
 
     async update(id: string, data: Partial<Client>): Promise<Client | null> {
-        if (!isSupabaseConfigured()) {
-            return baseRepository.update(id, data);
-        }
-
+        // Offline is NOT allowed: client updates must be confirmed by the
+        // backend (RPC). ensureOnlineForClientRpc throws when offline.
         const supabase = ensureOnlineForClientRpc('Actualizar datos del cliente');
-        const existingLocal = await baseRepository.getById(id);
+        const existingLocal = await fetchClientById(id);
 
         const name = data.name ?? existingLocal?.name ?? '';
         const idNumber = data.cc ?? existingLocal?.cc ?? '';
@@ -459,28 +515,13 @@ export const clientRepository: ClientRepository = {
             created_at: existingLocal?.createdAt,
         });
 
-        upsertCachedClientRow({
-            id: rawClient.id,
-            store_id: rawClient.store_id,
-            name: rawClient.name,
-            id_number: rawClient.id_number,
-            phone: rawClient.phone ?? null,
-            credit_limit: Number(rawClient.credit_limit || 0),
-            balance: Number(rawClient.balance || 0),
-            created_at: existingLocal?.createdAt || rawClient.updated_at,
-            updated_at: rawClient.updated_at,
-            deleted_at: null,
-            is_deleted: false,
-        });
+        await clientCache.save(domainClient);
 
         return domainClient;
     },
 
     async delete(id: string): Promise<boolean> {
-        if (!isSupabaseConfigured()) {
-            return baseRepository.delete(id);
-        }
-
+        // Offline is NOT allowed: deletions must be confirmed by the backend.
         const supabase = ensureOnlineForClientRpc('Eliminar clientes');
         const { data: rpcData, error } = await (supabase as any).rpc('rpc_eliminar_cliente', {
             p_client_id: id,
@@ -495,35 +536,33 @@ export const clientRepository: ClientRepository = {
             throw new ClientRepositoryError('No se recibió confirmación de eliminación.', 'DELETE_FAILED');
         }
 
-        removeCachedClientRow(id);
+        await clientCache.remove(id);
         return true;
     },
 
     async getByCedula(cedula: string, storeId?: string): Promise<Client | null> {
-        const all = await baseRepository.getAll(storeId);
+        const all = await fetchAllClients(storeId);
         return all.find((c) => c.cc === cedula) || null;
     },
 
     async searchByName(query: string, storeId?: string): Promise<Client[]> {
-        const all = await baseRepository.getAll(storeId);
+        const all = await fetchAllClients(storeId);
         const lowerQuery = query.toLowerCase();
         return all.filter((c) => c.name.toLowerCase().includes(lowerQuery));
     },
 
-    async updateDebt(id: string, amount: number): Promise<boolean> {
+    async updateDebt(_id: string, _amount: number): Promise<boolean> {
+        // Debt updates happen atomically inside rpc_procesar_venta_v3 on the
+        // server. Offline mutation of local debt is FORBIDDEN (fiado/abonos
+        // are OFFLINE_NOT_ALLOWED per SDD-012).
         if (isSupabaseConfigured() && navigator.onLine) {
             return true;
         }
 
-        const client = await baseRepository.getById(id);
-        if (!client) return false;
-
-        const newDebt = client.totalDebt.plus(amount);
-        const updated = await baseRepository.update(id, {
-            totalDebt: newDebt,
-        } as Partial<Client>);
-
-        return updated !== null;
+        throw new ClientRepositoryError(
+            'Sin conexión a internet. Actualizar deuda de cliente requiere conexión en línea.',
+            'OFFLINE'
+        );
     },
 
     async getDefaultCreditLimit(storeId: string): Promise<number> {
@@ -598,14 +637,21 @@ export const clientRepository: ClientRepository = {
             };
         });
 
+        const statementClient = mapRawClientToDomain({
+            ...rawClient,
+            store_id: rawClient.store_id ?? '',
+            created_at: rawClient.created_at,
+            updated_at: rawClient.updated_at,
+        });
+
+        // Refresh the offline cache with the server-confirmed client row
+        if (statementClient.storeId) {
+            await clientCache.save(statementClient);
+        }
+
         return {
             client: {
-                ...mapRawClientToDomain({
-                    ...rawClient,
-                    store_id: rawClient.store_id ?? '',
-                    created_at: rawClient.created_at,
-                    updated_at: rawClient.updated_at,
-                }),
+                ...statementClient,
                 creditAvailable: new Decimal(Number(rawClient.credit_available || 0)),
             },
             movements,

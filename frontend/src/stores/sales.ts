@@ -1,8 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { Decimal } from 'decimal.js';
-import { salesSerializer } from '../data/serializers';
-import { getStorageKey } from '../utils/storage';
 import { generateUUID } from '../utils/uuid';
 import type { Sale } from '../types';
 import { useCashRegisterStore } from './cashRegister';
@@ -14,6 +12,7 @@ import { useNotifications } from '../composables/useNotifications';
 import { saleRepository } from '../data/repositories/saleRepository';
 import { getPendingSales } from '../data/syncQueue';
 import { registerSessionTeardown } from '../services/sessionLifecycle';
+import { logger } from '../utils/logger';
 
 export interface DailyStats {
   date: string;
@@ -31,6 +30,8 @@ export const useSalesStore = defineStore(
     const nextTicketNumber = ref(1); // WO-001: Changed from nextId to nextTicketNumber
     // WO-006: Track loaded store to prevent data cross-contamination
     const loadedStoreId = ref<string | null>(null);
+    // PLAN_DECISION_4 (Regla 3): estado visible de fallo al hidratar el día
+    const error = ref<string | null>(null);
 
     // const isStoreOpen = ref(false); // REMOVED: Managed by storeStatus
     // const openingCash = ref<Decimal>(new Decimal(0)); // REMOVED: Managed by storeStatus
@@ -164,11 +165,12 @@ export const useSalesStore = defineStore(
         nextTicketNumber.value = 1;
       }
       loadedStoreId.value = storeId;
+      error.value = null;
 
       const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
+      // 1. Fetch Last Ticket Number (Online only — server authority)
       if (!isOffline) {
-        // 1. Fetch Last Ticket Number (Online resilient)
         try {
           const lastTicket = await saleRepository.getLastTicketNumber(storeId);
           if (lastTicket > 0) {
@@ -177,20 +179,25 @@ export const useSalesStore = defineStore(
         } catch (e) {
           console.warn('[SalesStore] Failed to load last ticket number:', e);
         }
+      }
 
-        // 2. Fetch Today's Sales (Hydrate UI)
-        try {
-          const today = new Date().toISOString().split('T')[0];
-          const remoteSales = await saleRepository.getByDateRange(today, today, storeId);
+      // 2. Fetch Today's Sales — online y offline:
+      // Online: Supabase es autoridad y sincroniza IndexedDB 'sales'.
+      // Offline: lee las ventas confirmadas del día desde IndexedDB (by_store),
+      // preservando el historial tras un F5 sin localStorage (PLAN_DECISION_4 H3).
+      try {
+        const today = new Date().toISOString().split('T')[0];
+        const remoteSales = await saleRepository.getByDateRange(today, today, storeId);
 
-          // Reemplazo autoritativo desde Supabase (Regla 1: Backend Authority)
-          sales.value = [...remoteSales];
+        // Reemplazo autoritativo (Backend Authority / caché confirmada por servidor)
+        sales.value = [...remoteSales];
 
-          // Re-sort
-          sales.value.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        } catch (e) {
-          console.warn('Failed to load today sales', e);
-        }
+        // Re-sort
+        sales.value.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      } catch (e) {
+        // Regla 3: el fallo se hace visible en el estado del store (no se silencia)
+        logger.error('[SalesStore] Failed to load today sales:', e);
+        error.value = e instanceof Error ? e.message : 'Error al cargar las ventas del día';
       }
 
       // 3. Load Pending Sales
@@ -433,6 +440,7 @@ export const useSalesStore = defineStore(
       sales,
       nextTicketNumber, // WO-001: Renamed from nextId
       loadedStoreId,
+      error,
       isStoreOpen,
       openingCash,
       currentCash,
@@ -455,13 +463,5 @@ export const useSalesStore = defineStore(
       getSaleById,
       getSaleByTicketNumber, // WO-001: New function
     };
-  },
-  {
-
-    persist: {
-      key: getStorageKey('tienda-sales'),
-      storage: localStorage,
-      serializer: salesSerializer,
-    },
-  },
+  }
 );

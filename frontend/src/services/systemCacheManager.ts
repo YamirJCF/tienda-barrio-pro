@@ -127,9 +127,25 @@ export class SystemCacheManager {
         clearTimeout(this.disconnectTimer);
         this.disconnectTimer = null;
       }
-      logger.log('[SystemCacheManager] Conexión restaurada: Disparando invalidación global para revalidar');
-      this.invalidateAll();
+      logger.log('[SystemCacheManager] Conexión restaurada: marcando entradas como stale (RN-CACHE-06.3: el dreno de syncQueue gobierna la invalidación total)');
+      this.markAllAsStale();
     });
+  }
+
+  /**
+   * Marca todas las entradas como obsoletas (isStale = true) SIN destruirlas
+   * ni incrementar generaciones (SDD-028 §4.6 RN-CACHE-06.3).
+   *
+   * Uso correcto en el evento `online`:
+   * - Si hay ventas CREATE_SALE pendientes, syncQueue las drena primero y
+   *   runPostSyncRefresh ejecuta invalidateAll() + refresco de stores DESPUÉS
+   *   del drenado (RN-CACHE-06.3).
+   * - Si no hay cola pendiente, el primer acceso SWR revalida en background.
+   */
+  public markAllAsStale(): void {
+    for (const entry of this.store.values()) {
+      entry.isStale = true;
+    }
   }
 
   /**

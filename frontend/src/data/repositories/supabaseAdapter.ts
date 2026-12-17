@@ -2,15 +2,20 @@
  * Supabase Repository Adapter
  * WO-002 T2.2: Implements StorageAdapter for Supabase
  * WO-FE-005: Adds Mapper Layer for Domain/Persistence separation
- * 
- * Provides CRUD operations against Supabase tables
- * with automatic fallback to localStorage if connection fails
- * 
+ * PLAN_DECISION_4 (Bloque B): Online-only, stateless, fail-closed.
+ *
+ * Provides CRUD operations against Supabase tables.
+ * - NO localStorage reads/writes: the backend is the only authority.
+ * - NO optimistic mutations, NO phantom offline success.
+ * - Every method requires an online Supabase client; otherwise it throws
+ *   a visible error (OFFLINE_NOT_ALLOWED / SUPABASE_UNAVAILABLE).
+ * - Real PostgreSQL/RLS errors are always propagated (never swallowed,
+ *   never returned as fake entities or empty arrays).
+ *
  * @module data/repositories/supabaseAdapter
  */
 
 import { getSupabaseClient, isSupabaseConfigured } from '../supabaseClient';
-import { localStorageAdapter } from './localStorageAdapter';
 import { logger } from '../../utils/logger';
 import { enrichPayloadWithContext, validatePayloadSchema, SyncEvents, emitSyncEvent } from '../../services/syncInterceptor';
 
@@ -35,41 +40,31 @@ export interface RepositoryMappers<TPersistence, TDomain> {
 }
 
 /**
- * Create a Supabase repository for a specific table
+ * Create a Supabase repository for a specific table.
+ *
+ * Online-only and stateless: every operation hits PostgreSQL and propagates
+ * errors. There is no localStorage fallback by design (SDD-028 / Plan B).
+ *
  * @param tableName - Name of the Supabase table
- * @param localStorageKey - Key for localStorage fallback
- * @param mappers - Optional mappers for data transformation. If provided, localStorage saves TPersistence.
+ * @param mappers - Optional mappers for Domain/Persistence transformation.
  */
-export function createSupabaseRepository<TDomain extends { id: string }, TPersistence extends { id: string } = any>(
+export function createSupabaseRepository<TDomain extends { id: string }, TPersistence extends { id: string } = TDomain>(
     tableName: string,
-    localStorageKey: string,
     mappers?: RepositoryMappers<TPersistence, TDomain>
 ): EntityRepository<TDomain> {
 
     /**
-     * QA-FIX-007: Safely read array data from localStorage.
-     * Handles two formats:
-     *   - Raw array (written by supabaseAdapter): [item1, item2, ...]
-     *   - Pinia-wrapped (written by pinia-plugin-persistedstate): { products: [...] }
-     * Returns empty array if data is missing or unrecognizable.
+     * Fail-closed gate: guarantees an online, configured Supabase client.
+     * Throws instead of silently degrading to local data.
      */
-    const getLocalArray = (): TPersistence[] => {
-        const raw = localStorageAdapter.get<any>(localStorageKey);
-        if (!raw) return [];
-        if (Array.isArray(raw)) return raw;
-        // Pinia persist wraps store state in an object — extract the main array
-        if (typeof raw === 'object' && raw !== null) {
-            // Try common Pinia state keys (products, items, etc.)
-            const arrayKey = Object.keys(raw).find(k => Array.isArray(raw[k]));
-            if (arrayKey) return raw[arrayKey] as TPersistence[];
+    const requireOnlineClient = (action: string) => {
+        if (typeof navigator === 'undefined' || !navigator.onLine) {
+            throw new Error(`OFFLINE_NOT_ALLOWED: ${action} on '${tableName}' requires an online connection.`);
         }
-        return [];
-    };
-    /**
-     * Check if Supabase is available
-     */
-    const isAvailable = (): boolean => {
-        return isSupabaseConfigured() && getSupabaseClient() !== null;
+        if (!isSupabaseConfigured() || getSupabaseClient() === null) {
+            throw new Error(`SUPABASE_UNAVAILABLE: ${action} on '${tableName}' requires a configured Supabase client.`);
+        }
+        return getSupabaseClient()!;
     };
 
     /**
@@ -84,104 +79,73 @@ export function createSupabaseRepository<TDomain extends { id: string }, TPersis
     };
 
     /**
-     * Get all records
+     * Get all records.
+     * Online-only: a real PostgreSQL/RLS error is thrown, never masked
+     * with an empty array or stale local data.
      */
     const getAll = async (storeId?: string): Promise<TDomain[]> => {
-        if (!isAvailable()) {
-            // Fallback to localStorage
-            // Data in LS is TPersistence (if mappers exist) or TDomain (if not)
-            const data = getLocalArray();
-            if (mappers) {
-                return data.map(mappers.toDomain);
-            }
-            return data as unknown as TDomain[];
+        const supabase = requireOnlineClient('getAll');
+
+        let query = supabase.from(tableName).select('*');
+        if (storeId) {
+            query = query.eq('store_id', storeId);
+        }
+        const { data, error } = await query;
+
+        if (error) {
+            logger.error(`[SupabaseRepo:${tableName}] getAll error:`, error.message);
+            throw new Error(`Error al obtener ${tableName}: ${error.message}`);
         }
 
-        const supabase = getSupabaseClient()!;
-        try {
-            let query = supabase.from(tableName).select('*');
-            if (storeId) {
-                query = query.eq('store_id', storeId);
-            }
-            const { data, error } = await query;
-
-            if (error) {
-                logger.log(`[SupabaseRepo:${tableName}] getAll error:`, error.message);
-                // Fallback to localStorage
-                const localData = getLocalArray();
-                if (mappers) {
-                    return localData.map(mappers.toDomain);
-                }
-                return localData as unknown as TDomain[];
-            }
-
-            // Sync cache to localStorage on successful fetch (Supabase is authority)
-            if (data) {
-                localStorageAdapter.set(localStorageKey, data);
-            }
-
-            // Defensive: Ensure data is not null
-            if (!data) {
-                logger.warn(`[SupabaseRepo:${tableName}] getAll returned null, using empty array`);
-                return [];
-            }
-
-            return mapToDomain(data as unknown as TPersistence[]) as TDomain[];
-        } catch (error) {
-            logger.log(`[SupabaseRepo:${tableName}] getAll exception:`, error);
-            const localData = getLocalArray();
-            if (mappers) {
-                return localData.map(mappers.toDomain);
-            }
-            return localData as unknown as TDomain[];
+        // Defensive: PostgREST returns null only on malformed responses.
+        if (!data) {
+            logger.warn(`[SupabaseRepo:${tableName}] getAll returned null, using empty array`);
+            return [];
         }
+
+        return mapToDomain(data as unknown as TPersistence[]) as TDomain[];
     };
 
     /**
-     * Get record by ID
+     * Get record by ID.
+     * Online-only: real errors are thrown. `null` is returned only when
+     * the record genuinely does not exist.
      */
     const getById = async (id: string): Promise<TDomain | null> => {
-        // Try Online 
-        if (isAvailable()) {
-            const supabase = getSupabaseClient()!;
-            try {
-                const { data, error } = await supabase
-                    .from(tableName)
-                    .select('*')
-                    .eq('id', id)
-                    .single();
+        const supabase = requireOnlineClient('getById');
 
-                if (!error && data) {
-                    return mapToDomain(data as unknown as TPersistence) as TDomain;
-                }
-                logger.log(`[SupabaseRepo:${tableName}] getById error or not found:`, error?.message);
-            } catch (error) {
-                logger.log(`[SupabaseRepo:${tableName}] getById exception:`, error);
-            }
+        const { data, error } = await supabase
+            .from(tableName)
+            .select('*')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (error) {
+            logger.error(`[SupabaseRepo:${tableName}] getById error:`, error.message);
+            throw new Error(`Error al obtener ${tableName} por id: ${error.message}`);
         }
 
-        // Fallback or if not available
-        const localData = getLocalArray();
-        const item = localData.find(item => item.id === id) || null;
-
-        if (item) {
-            return mappers ? mappers.toDomain(item) : (item as unknown as TDomain);
+        if (!data) {
+            return null;
         }
-        return null;
+
+        return mapToDomain(data as unknown as TPersistence) as TDomain;
     };
 
     /**
-     * Create new record
-     * FRD-006: Uses Sync Interceptor for validation and auto-healing
+     * Create new record.
+     * FRD-006: Uses Sync Interceptor for validation.
+     * Online-only: returns ONLY the entity confirmed by PostgreSQL.
+     * Any rejection (including RLS) throws — no fake "saved locally" success.
      */
     const create = async (data: Omit<TDomain, 'id'>): Promise<TDomain | null> => {
-        // Generate ID locally for consistency (or depend on DB?)
-        // To satisfy "TDomain", we need an ID.
+        const supabase = requireOnlineClient('create');
+
+        // Generate ID locally so the domain object satisfies TDomain.
         const newId = crypto.randomUUID();
         const newEntityDomain = { ...data, id: newId } as TDomain;
 
         let payload: TPersistence;
-
         if (mappers) {
             payload = mappers.toPersistence(newEntityDomain);
         } else {
@@ -205,92 +169,44 @@ export function createSupabaseRepository<TDomain extends { id: string }, TPersis
                 schemaValidation.missingFields.join(', ');
             logger.error(`[SupabaseRepo:${tableName}] ${errorMsg}`);
             emitSyncEvent(SyncEvents.SCHEMA_ERROR, { table: tableName, ...schemaValidation });
-            // Don't proceed - this would fail RLS anyway
-            return null;
+            throw new Error(`Schema validation failed for ${tableName}: ${schemaValidation.missingFields.join(', ')}`);
         }
 
-        // 1. Optimistic / Offline Save (Always save to LS)
-        const existing = getLocalArray();
-        existing.push(enrichedPayload);
-        localStorageAdapter.set(localStorageKey, existing);
+        const { data: created, error } = await supabase
+            .from(tableName)
+            .insert(enrichedPayload)
+            .select()
+            .single();
 
-        // 2. Try Online
-        if (isAvailable()) {
-            const supabase = getSupabaseClient()!;
-            try {
-                const { data: created, error } = await supabase
-                    .from(tableName)
-                    .insert(enrichedPayload)
-                    .select()
-                    .single();
-
-                if (error) {
-                    // CRITICAL: Remove from localStorage since DB rejected it
-                    // This prevents phantom data that disappears on reload
-                    const rollbackList = localStorageAdapter.get<TPersistence[]>(localStorageKey) || [];
-                    const filteredList = rollbackList.filter(e => e.id !== newId);
-                    localStorageAdapter.set(localStorageKey, filteredList);
-
-                    // FRD-006: Check for RLS error specifically
-                    if (error.code === '42501' || error.message?.includes('row-level security')) {
-                        logger.error(`[SupabaseRepo:${tableName}] RLS rejection:`, error.message);
-                        emitSyncEvent(SyncEvents.RLS_ERROR, { table: tableName, error: error.message });
-                    }
-
-                    logger.error(`[SupabaseRepo:${tableName}] ❌ create FAILED - rolled back localStorage:`, error.message);
-
-                    // Throw so the store layer can show an error to the user
-                    throw new Error(`Error al crear ${tableName}: ${error.message}`);
-                }
-
-                // If success, we might get back updated fields (defaults).
-                // Should we update LS with what DB returned? Yes.
-                const createdPersistence = created as unknown as TPersistence;
-
-                // Update the item in LS with authoritative data
-                const index = existing.findIndex(e => e.id === newId);
-                if (index !== -1) {
-                    existing[index] = createdPersistence;
-                    localStorageAdapter.set(localStorageKey, existing);
-                }
-
-                return mapToDomain(createdPersistence) as TDomain;
-            } catch (error) {
-                logger.log(`[SupabaseRepo:${tableName}] create exception (saved locally):`, error);
-                return newEntityDomain;
+        if (error) {
+            // FRD-006: Check for RLS error specifically
+            if (error.code === '42501' || error.message?.includes('row-level security')) {
+                logger.error(`[SupabaseRepo:${tableName}] RLS rejection:`, error.message);
+                emitSyncEvent(SyncEvents.RLS_ERROR, { table: tableName, error: error.message });
             }
+            logger.error(`[SupabaseRepo:${tableName}] create FAILED:`, error.message);
+            throw new Error(`Error al crear ${tableName}: ${error.message}`);
         }
 
-        // Offline mode
-        return newEntityDomain;
+        // Return ONLY the authoritative row confirmed by PostgreSQL.
+        return mapToDomain(created as unknown as TPersistence) as TDomain;
     };
 
     /**
-     * Update existing record
+     * Update existing record.
+     * Online-only: fetches the current row from the server, merges, and
+     * persists. Zero local mutations, zero rollback hacks.
      */
     const update = async (id: string, updateData: Partial<TDomain>): Promise<TDomain | null> => {
-        const existingList = getLocalArray();
-        const index = existingList.findIndex(item => item.id === id);
+        requireOnlineClient('update');
 
-        let currentDomain: TDomain | null = null;
-
-        if (isAvailable()) {
-            // Online: Fetch from Supabase as source of truth.
-            // This guarantees all fields (especially store_id) are present and valid,
-            // avoiding stale localStorage data causing RLS validation errors.
-            const fetched = await getById(id);
-            if (fetched) currentDomain = fetched;
-        }
-
-        // Offline fallback: use localStorage
-        if (!currentDomain && index !== -1) {
-            const currentPersistence = existingList[index];
-            currentDomain = mappers ? mappers.toDomain(currentPersistence) : (currentPersistence as unknown as TDomain);
-        }
-
+        // Server is the source of truth for the current row (guarantees
+        // store_id and all fields are valid, avoiding RLS issues).
+        const currentDomain = await getById(id);
         if (!currentDomain) return null;
 
-        // Merge: updateData fields override current, preserving all fields not in updateData
+        // Merge: updateData fields override current, preserving all fields
+        // not included in updateData.
         const updatedDomain = { ...currentDomain, ...updateData };
 
         let payload: TPersistence;
@@ -300,101 +216,41 @@ export function createSupabaseRepository<TDomain extends { id: string }, TPersis
             payload = updatedDomain as unknown as TPersistence;
         }
 
-        // 1. Save Local optimistically
-        if (index !== -1) {
-            existingList[index] = payload;
-        } else {
-            existingList.push(payload);
-        }
-        localStorageAdapter.set(localStorageKey, existingList);
+        const supabase = requireOnlineClient('update');
+        const { data: updated, error } = await supabase
+            .from(tableName)
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .single();
 
-        // 2. Persist Online
-        if (isAvailable()) {
-            const supabase = getSupabaseClient()!;
-            try {
-                const { data: updated, error } = await supabase
-                    .from(tableName)
-                    .update(payload)
-                    .eq('id', id)
-                    .select()
-                    .single();
-
-                if (error) {
-                    // CRITICAL: Rollback localStorage to previous state
-                    if (index !== -1) {
-                        const rollbackList = localStorageAdapter.get<TPersistence[]>(localStorageKey) || [];
-                        const ri = rollbackList.findIndex(e => e.id === id);
-                        if (ri !== -1) {
-                            rollbackList[ri] = existingList[index];
-                            localStorageAdapter.set(localStorageKey, rollbackList);
-                        }
-                    }
-                    logger.error(`[SupabaseRepo:${tableName}] ❌ update FAILED - rolled back localStorage:`, error.message);
-                    throw new Error(`Error al actualizar ${tableName}: ${error.message}`);
-                }
-
-                const updatedPersistence = updated as unknown as TPersistence;
-                // Sync localStorage with authoritative Supabase response
-                const freshList = getLocalArray();
-                const freshIndex = freshList.findIndex(e => e.id === id);
-                if (freshIndex !== -1) {
-                    freshList[freshIndex] = updatedPersistence;
-                    localStorageAdapter.set(localStorageKey, freshList);
-                }
-
-                return mapToDomain(updatedPersistence) as TDomain;
-
-            } catch (error) {
-                logger.log(`[SupabaseRepo:${tableName}] update exception (saved locally):`, error);
-                throw error;
-            }
+        if (error) {
+            logger.error(`[SupabaseRepo:${tableName}] update FAILED:`, error.message);
+            throw new Error(`Error al actualizar ${tableName}: ${error.message}`);
         }
 
-        return updatedDomain;
+        return mapToDomain(updated as unknown as TPersistence) as TDomain;
     };
 
-
     /**
-     * Delete record
+     * Delete record.
+     * Online-only: errors are thrown, never returned as a silent `false`
+     * nor as a phantom offline success.
      */
     const deleteRecord = async (id: string): Promise<boolean> => {
-        // 1. Delete Local
-        const existing = getLocalArray();
-        const filtered = existing.filter(item => item.id !== id);
+        const supabase = requireOnlineClient('delete');
 
-        if (filtered.length !== existing.length) {
-            localStorageAdapter.set(localStorageKey, filtered);
+        const { error } = await supabase
+            .from(tableName)
+            .delete()
+            .eq('id', id);
+
+        if (error) {
+            logger.error(`[SupabaseRepo:${tableName}] delete FAILED:`, error.message);
+            throw new Error(`Error al eliminar en ${tableName}: ${error.message}`);
         }
 
-        // 2. Delete Online
-        if (isAvailable()) {
-            const supabase = getSupabaseClient()!;
-            try {
-                const { error } = await supabase
-                    .from(tableName)
-                    .delete()
-                    .eq('id', id);
-
-                if (error) {
-                    logger.log(`[SupabaseRepo:${tableName}] delete error:`, error.message);
-                    // CRITICAL: Rollback localStorage since DB rejected the deletion
-                    if (filtered.length !== existing.length) {
-                        localStorageAdapter.set(localStorageKey, existing);
-                    }
-                    return false; 
-                }
-                return true;
-            } catch (error) {
-                logger.log(`[SupabaseRepo:${tableName}] delete exception:`, error);
-                // CRITICAL: Rollback localStorage on exception
-                if (filtered.length !== existing.length) {
-                    localStorageAdapter.set(localStorageKey, existing);
-                }
-                return false;
-            }
-        }
-
-        return true; // Performed locally
+        return true;
     };
 
     return {

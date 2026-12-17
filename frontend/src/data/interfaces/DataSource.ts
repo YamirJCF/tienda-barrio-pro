@@ -31,6 +31,20 @@ export interface LocalDataSource<T> {
     /** Save multiple items in a single transaction (bulk upsert) */
     saveBulk(items: T[]): Promise<void>;
 
+    /**
+     * Insert or update items in a single transaction WITHOUT clearing the store.
+     * Safe for partial pages (getPaginated / getPaginatedPOS) and date ranges:
+     * previously stored items outside this batch are preserved.
+     */
+    upsertBulk(items: T[]): Promise<void>;
+
+    /**
+     * Atomically replace all records belonging to one tenant (store).
+     * Deletes only records whose `storeId` matches, then inserts `items`.
+     * Items from other stores are never touched.
+     */
+    replaceByStore(storeId: string, items: T[]): Promise<void>;
+
     /** Remove a single item by its primary key */
     remove(id: string): Promise<void>;
 

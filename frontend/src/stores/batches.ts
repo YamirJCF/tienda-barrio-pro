@@ -32,21 +32,13 @@ export const useBatchStore = defineStore('batches', () => {
         try {
             const supabase = getSupabaseClient();
 
-            // Audit/Offline Mode
+            // PLAN_DECISION_4 (H6): el modo auditoría offline ya NO lee ni
+            // escribe localStorage['audit-batches']. Sin cliente Supabase se
+            // asigna un error de conexión explícito y visible (Regla 3).
             if (!supabase) {
-                logger.log('[BatchStore] Offline/Audit mode: Loading from localStorage.');
-                try {
-                    const stored = localStorage.getItem('audit-batches');
-                    if (stored) {
-                        const allBatches: InventoryBatch[] = JSON.parse(stored);
-                        batches.value = allBatches
-                            .filter(b => b.product_id === productId)
-                            .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-                    }
-                    return batches.value;
-                } catch (e) {
-                    logger.warn('[BatchStore] Error reading local batches', e);
-                }
+                const offlineMsg = 'Sin conexión a internet. La consulta de lotes FIFO requiere conexión en línea.';
+                logger.warn(`[BatchStore] ${offlineMsg}`);
+                error.value = offlineMsg;
                 return [];
             }
 
@@ -71,30 +63,6 @@ export const useBatchStore = defineStore('batches', () => {
     }
 
     /**
-     * Audit Mode Only: Simulate batch creation locally
-     */
-    function addLocalBatch(batch: Omit<InventoryBatch, 'id' | 'created_at' | 'is_active' | 'quantity_remaining'>) {
-        const supabase = getSupabaseClient();
-        if (supabase) return; // Do nothing if online (DB handles it)
-
-        const newBatch: InventoryBatch = {
-            id: crypto.randomUUID(),
-            created_at: new Date().toISOString(),
-            is_active: true,
-            quantity_remaining: batch.quantity_initial,
-            sale_price: batch.sale_price || 0,
-            ...batch
-        };
-
-        const stored = localStorage.getItem('audit-batches');
-        const allBatches: InventoryBatch[] = stored ? JSON.parse(stored) : [];
-        allBatches.push(newBatch);
-        localStorage.setItem('audit-batches', JSON.stringify(allBatches));
-
-        logger.log('[BatchStore] Local batch created:', newBatch);
-    }
-
-    /**
      * Update cost and sale price of a specific batch
      */
     async function updateBatchPrice(batchId: string, costUnit: number, salePrice: number): Promise<{ success: boolean; error?: string }> {
@@ -104,23 +72,14 @@ export const useBatchStore = defineStore('batches', () => {
         try {
             const supabase = getSupabaseClient();
 
-            // Audit/Offline Mode
+            // PLAN_DECISION_4 (H6): sin cliente Supabase la actualización de
+            // precios se rechaza de forma explícita (fail-closed, sin mutación
+            // local de localStorage['audit-batches']).
             if (!supabase) {
-                logger.log('[BatchStore] Offline/Audit mode: Updating local batch.');
-                const stored = localStorage.getItem('audit-batches');
-                if (stored) {
-                    let allBatches: InventoryBatch[] = JSON.parse(stored);
-                    allBatches = allBatches.map(b => 
-                        b.id === batchId ? { ...b, cost_unit: costUnit, sale_price: salePrice } : b
-                    );
-                    localStorage.setItem('audit-batches', JSON.stringify(allBatches));
-                    
-                    // Update current list if loaded
-                    batches.value = batches.value.map(b => 
-                        b.id === batchId ? { ...b, cost_unit: costUnit, sale_price: salePrice } : b
-                    );
-                }
-                return { success: true };
+                const offlineMsg = 'OFFLINE_NOT_ALLOWED: Actualizar precios de lotes requiere conexión en línea.';
+                logger.warn(`[BatchStore] ${offlineMsg}`);
+                error.value = offlineMsg;
+                return { success: false, error: offlineMsg };
             }
 
             // Online Mode
@@ -154,7 +113,6 @@ export const useBatchStore = defineStore('batches', () => {
         isLoading,
         error,
         fetchBatchesByProduct,
-        addLocalBatch,
         updateBatchPrice
     };
 });

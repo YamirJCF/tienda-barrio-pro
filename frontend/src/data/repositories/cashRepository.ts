@@ -301,23 +301,10 @@ export const cashRepository: CashRepository = {
             return status;
         }
 
-        // 2. Fallback to LocalStorage (Offline)
-        try {
-            const storedStatus = localStorage.getItem('tienda-store-status');
-            if (storedStatus) {
-                const parsed = JSON.parse(storedStatus);
-                return {
-                    isOpen: parsed.isOpen,
-                    openingAmount: parsed.openingAmount || 0,
-                    lastEvent: parsed.lastEvent,
-                    sessionId: parsed.sessionId
-                };
-            }
-        } catch (e) {
-            logger.error('[CashRepo] Local status check failed', e);
-        }
-
-        return status;
+        // 2. OFFLINE: fail-closed — el backend es la única autoridad del
+        // estado de caja. Se prohíbe leer la clave global no particionada
+        // 'tienda-store-status' (fuga multi-tenant y estado fantasma).
+        throw new Error('OFFLINE_NOT_ALLOWED: Consultar el estado de caja requiere conexión en línea.');
     },
 
     /**
@@ -412,17 +399,6 @@ export const cashRepository: CashRepository = {
                 } else {
                     const response = data as any;
                     if (response?.success) {
-                        const sessionId = response.session_id || response.data?.session_id || event.id;
-
-                        const statusCache = {
-                            date: new Date().toISOString().split('T')[0],
-                            isOpen: event.type === 'open',
-                            openingAmount: event.type === 'open' ? event.amount_declared : 0,
-                            lastEvent: event,
-                            sessionId: sessionId
-                        };
-                        localStorage.setItem('tienda-store-status', JSON.stringify(statusCache));
-
                         return { success: true, data: response };
                     } else {
                         return {

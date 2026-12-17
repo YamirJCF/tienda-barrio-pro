@@ -148,5 +148,10 @@ export const useConfigStore = defineStore('config', () => {
         init
     };
 }, {
-    persist: true // Enable local storage persistence
+    // PLAN_DECISION_4 (H3 / SDD-028 RN-CACHE-01): persistencia acotada a
+    // preferencias escalares — se prohíbe persistir loading/error.
+    persist: {
+        key: 'tienda-config',
+        paths: ['paymentMethods', 'transactionTypes', 'lastSync'],
+    },
 });
