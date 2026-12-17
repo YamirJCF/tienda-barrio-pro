@@ -131,7 +131,8 @@ const BUSINESS_ERROR_CODES = new Set([
     '23505',
     '23503',
     'RPC_NOT_FOUND',
-    'PGRST202'
+    'PGRST202',
+    'INVALID_OFFLINE_IDEMPOTENCY_KEY'
 ]);
 
 function classifySyncError(error: any): SyncErrorKind {
@@ -223,7 +224,7 @@ async function runPostSyncRefresh(syncedCount: number, activeStoreId: string): P
 /**
  * Transaction Types
  */
-export type TransactionType = 'CREATE_SALE' | 'CREATE_MOVEMENT' | 'CREATE_CLIENT';
+export type TransactionType = 'CREATE_SALE';
 
 
 
@@ -301,6 +302,12 @@ import { isAuditMode } from './supabaseClient';
  * BLINDAJE: Only accepts validated, snake_case payloads
  */
 export const addToSyncQueue = async (type: TransactionType, payload: any): Promise<boolean> => {
+    // PLAN_DECISION_2: la cola offline acepta exclusivamente CREATE_SALE (SDD-012 v3.1.0)
+    if ((type as string) !== 'CREATE_SALE') {
+        logger.error(`[SyncQueue] 🚫 Unsupported offline transaction type: ${String(type)} — only CREATE_SALE is allowed offline`);
+        return false;
+    }
+
     // 🛡️ MODIFIED FLOW: Store locally but flag as Audit
     const auditMode = isAuditMode();
     if (auditMode) {
@@ -339,8 +346,23 @@ export const addToSyncQueue = async (type: TransactionType, payload: any): Promi
     }
 
     // SDD-012 §3.7 / SDD-028 RN-CACHE-03: No cifrar con llave RAM-only (sobrevive a F5 offline particionado por store_id)
+    // PLAN_DECISION_2: sellar llave de idempotencia y local_id una sola vez al encolar (sin regeneración en reintentos)
+    const itemId = crypto.randomUUID();
+    const sealedIdempotencyKey =
+        sanitizeUuidValue(sanitizedPayload.idempotency_key) ||
+        sanitizeUuidValue(sanitizedPayload.local_id) ||
+        sanitizeUuidValue(sanitizedPayload.id) ||
+        itemId;
+    const rawLocal =
+        typeof sanitizedPayload.local_id === 'string' && sanitizedPayload.local_id.trim().length > 0
+            ? sanitizedPayload.local_id.trim()
+            : '';
+    const sealedLocalId = sanitizeUuidValue(rawLocal) || rawLocal || sealedIdempotencyKey;
+    sanitizedPayload.idempotency_key = sealedIdempotencyKey;
+    sanitizedPayload.local_id = sealedLocalId;
+
     const item: QueueItem = {
-        id: crypto.randomUUID(),
+        id: itemId,
         type,
         payload: sanitizedPayload,
         timestamp: Date.now(),
@@ -464,6 +486,22 @@ export const processSyncQueue = async (): Promise<void> => {
             const itemStoreId = rawPayload.store_id || rawPayload.storeId || null;
             if (itemStoreId !== activeStoreId) {
                 continue; // POL-AUTH-01: Aislamiento estricto por store_id
+            }
+
+            // ===== PLAN_DECISION_2: cuarentena de tipos legacy distintos de CREATE_SALE =====
+            if ((item.type as string) !== 'CREATE_SALE') {
+                logger.warn(`[SyncQueue] 🚫 Unsupported offline transaction type ${(item.type as string)} (${item.id}) — moviendo a corrupted_items`);
+                const quarantineTx = db.transaction([QUEUE_STORE, CORRUPTED_STORE], 'readwrite');
+                await quarantineTx.objectStore(CORRUPTED_STORE).put({
+                    ...item,
+                    corruptedAt: Date.now(),
+                    reason: 'Unsupported offline transaction type',
+                    obsoleteFields: [],
+                    missingRequired: []
+                });
+                await quarantineTx.objectStore(QUEUE_STORE).delete(item.id);
+                await quarantineTx.done;
+                continue; // No incrementar syncedCount
             }
 
             // ===== SCHEMA DRIFT DETECTION =====
@@ -594,9 +632,19 @@ async function processItem(item: QueueItem): Promise<boolean> {
                 : null;
 
             const rawLocalId = item.payload.localId || item.payload.local_id || item.payload.id || item.id;
-            const cleanLocalId = sanitizeUuidValue(rawLocalId) || sanitizeUuidValue(item.id) || String(rawLocalId);
+            // PLAN_DECISION_2: llaves deterministas sin fallback crypto.randomUUID() (cero regeneración en reintentos)
+            const cleanLocalId =
+                sanitizeUuidValue(rawLocalId) ||
+                (typeof rawLocalId === 'string' && rawLocalId.trim().length > 0 ? rawLocalId.trim() : null) ||
+                sanitizeUuidValue(item.id);
             const rawIdempotency = item.payload.idempotencyKey || item.payload.idempotency_key || cleanLocalId;
-            const idempotencyKey = sanitizeUuidValue(rawIdempotency) || sanitizeUuidValue(cleanLocalId) || sanitizeUuidValue(item.id) || crypto.randomUUID();
+            const idempotencyKey = sanitizeUuidValue(rawIdempotency) || sanitizeUuidValue(cleanLocalId) || sanitizeUuidValue(item.id);
+            if (!idempotencyKey || !cleanLocalId) {
+                throw Object.assign(
+                    new Error('INVALID_OFFLINE_IDEMPOTENCY_KEY: Offline sale lacks deterministic UUID key'),
+                    { code: 'INVALID_OFFLINE_IDEMPOTENCY_KEY' }
+                );
+            }
             const rawPaymentMethod = item.payload.paymentMethod || item.payload.payment_method;
             const normalizedOfflineMethod = ['cash', 'mixed', 'efectivo'].includes(rawPaymentMethod)
                 ? 'efectivo'
@@ -645,19 +693,6 @@ async function processItem(item: QueueItem): Promise<boolean> {
             const resData = (data as any)?.data ?? data;
             logger.log(`[SyncQueue] ✅ RPC processed sale ${item.id} -> SaleID: ${resData?.sale_id}`);
             return true;
-        }
-
-        case 'CREATE_CLIENT': {
-            // RN-OFF-01: Offline client creation is prohibited
-            logger.warn(`[SyncQueue] ⚠️ Dropping illegal CREATE_CLIENT (${item.id}) — RN-OFF-01 violation. Client creation is online-only.`);
-            return true; // Return true to drain from queue
-        }
-
-        case 'CREATE_MOVEMENT': {
-            // FRD-012: "Operaciones offline: Solo ventas POS"
-            // CREATE_MOVEMENT nunca debió encolarse. Drenar items legacy atascados.
-            logger.warn(`[SyncQueue] ⚠️ Dropping illegal CREATE_MOVEMENT (${item.id}) — FRD-012 violation. Inventory movements are online-only.`);
-            return true; // Return true to remove from queue without executing
         }
 
         default:
@@ -712,16 +747,7 @@ export const getPendingMovements = async (productId?: string, storeId?: string):
         const itemStoreId = payload.store_id || payload.storeId || null;
         if (itemStoreId !== activeStoreId) continue;
 
-        if (item.type === 'CREATE_MOVEMENT' && (!productId || payload.product_id === productId)) {
-            movements.push({
-                id: item.id,
-                movement_type: payload.movement_type,
-                quantity: payload.quantity,
-                reason: payload.reason,
-                created_at: new Date(item.timestamp).toISOString(),
-                employees: { name: 'Pendiente (Offline)' }
-            });
-        } else if (item.type === 'CREATE_SALE') {
+        if (item.type === 'CREATE_SALE') {
             const saleItems = Array.isArray(payload.items) ? payload.items : [];
             saleItems.forEach((si: any) => {
                 const itemProdId = si.product_id || si.productId;

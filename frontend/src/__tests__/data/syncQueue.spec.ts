@@ -127,6 +127,7 @@ import {
   getPendingSales,
   getPendingMovements,
   sanitizeUuidValue,
+  type TransactionType,
 } from '../../data/syncQueue';
 
 function makeValidSalePayload(storeId: string, overrides: Record<string, any> = {}) {
@@ -471,5 +472,96 @@ describe('syncQueue & Offline F5 Guards (SDD-012 v3.1.0 / SDD-028)', () => {
         now: new Date('2026-12-07T06:00:00.000Z'), // 2026-12-07 01:00 Bogota
       })
     ).toBeNull();
+  });
+
+  it('rechaza tipos offline no soportados y sella idempotency_key/local_id una sola vez al encolar', async () => {
+    // Modo offline: evita disparar processSyncQueue (fire-and-forget) tras encolar
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+
+    const rejected = await addToSyncQueue('CREATE_CLIENT' as unknown as TransactionType, makeValidSalePayload(STORE_A));
+    expect(rejected).toBe(false);
+    expect(storesState.sync_queue.size).toBe(0);
+
+    const added = await addToSyncQueue('CREATE_SALE', makeValidSalePayload(STORE_A));
+    expect(added).toBe(true);
+    expect(storesState.sync_queue.size).toBe(1);
+
+    const stored = Array.from(storesState.sync_queue.values())[0];
+    expect(sanitizeUuidValue(stored.payload.idempotency_key)).toBe(SALE_UUID_1);
+    expect(stored.payload.local_id).toBe(SALE_UUID_1);
+    expect(sanitizeUuidValue(stored.id)).not.toBeNull();
+  });
+
+  it('cuarentena en corrupted_items los tipos legacy distintos de CREATE_SALE sin llamar al RPC ni mostrar toast', async () => {
+    storesState.sync_queue.set('q-legacy-client', {
+      id: 'q-legacy-client',
+      type: 'CREATE_CLIENT',
+      payload: makeValidSalePayload(STORE_A),
+      timestamp: 950,
+      retryCount: 0,
+    });
+    storesState.sync_queue.set('q-legacy-movement', {
+      id: 'q-legacy-movement',
+      type: 'CREATE_MOVEMENT',
+      payload: makeValidSalePayload(STORE_A),
+      timestamp: 960,
+      retryCount: 0,
+    });
+
+    await processSyncQueue();
+
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockShowSuccess).not.toHaveBeenCalled();
+    expect(storesState.sync_queue.size).toBe(0);
+    expect(storesState.corrupted_items.get('q-legacy-client')?.reason).toBe('Unsupported offline transaction type');
+    expect(storesState.corrupted_items.get('q-legacy-movement')?.reason).toBe('Unsupported offline transaction type');
+  });
+
+  it('mantiene p_idempotency_key/p_local_id idénticos en reintentos y mueve a DLQ un ítem sin UUID determinista', async () => {
+    storesState.sync_queue.set('q-retry', {
+      id: 'q-retry',
+      type: 'CREATE_SALE',
+      payload: makeValidSalePayload(STORE_A),
+      timestamp: 1000,
+      retryCount: 0,
+    });
+
+    mockRpc
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ data: { success: true, data: { sale_id: 'srv-retry' } }, error: null });
+
+    await processSyncQueue();
+    await processSyncQueue();
+    await processSyncQueue();
+
+    expect(mockRpc).toHaveBeenCalledTimes(3);
+    const [, firstPayload] = mockRpc.mock.calls[0];
+    const [, secondPayload] = mockRpc.mock.calls[1];
+    const [, thirdPayload] = mockRpc.mock.calls[2];
+    expect(secondPayload.p_idempotency_key).toBe(firstPayload.p_idempotency_key);
+    expect(thirdPayload.p_idempotency_key).toBe(firstPayload.p_idempotency_key);
+    expect(secondPayload.p_local_id).toBe(firstPayload.p_local_id);
+    expect(thirdPayload.p_local_id).toBe(firstPayload.p_local_id);
+    expect(storesState.sync_queue.size).toBe(0);
+
+    // Ítem legacy sin UUID válido ni en payload ni en item.id -> DLQ inmediato sin invocar el RPC
+    mockRpc.mockClear();
+    storesState.sync_queue.clear();
+    storesState.dead_letter_queue.clear();
+    // La clave del Map replica el keyPath 'id' del store real (IndexedDB keyPath: 'id')
+    storesState.sync_queue.set('legacy-non-uuid', {
+      id: 'legacy-non-uuid',
+      type: 'CREATE_SALE',
+      payload: makeValidSalePayload(STORE_A, { id: 'bad-payload-id', local_id: 'bad-id' }),
+      timestamp: 1000,
+      retryCount: 0,
+    });
+
+    await processSyncQueue();
+
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(storesState.dead_letter_queue.get('legacy-non-uuid')?.error).toContain('INVALID_OFFLINE_IDEMPOTENCY_KEY');
+    expect(storesState.sync_queue.size).toBe(0);
   });
 });
