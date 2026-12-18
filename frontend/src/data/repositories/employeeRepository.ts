@@ -67,11 +67,11 @@ export const employeeMapper: RepositoryMappers<EmployeeDB, Employee> = {
             store_id: entity.storeId,
             name: entity.name,
             username: entity.username,
-            permissions: entity.permissions as unknown as any, // JSONB
+            permissions: entity.permissions as unknown as EmployeeDB['permissions'], // JSONB
             is_active: entity.isActive,
             created_at: entity.createdAt,
             updated_at: new Date().toISOString()
-        } as any; // Cast to any to bypass TS mismatch with generated types
+        };
     }
 };
 
@@ -144,7 +144,7 @@ export const employeeRepository: EmployeeRepository = {
                 const supabase = getSupabaseClient()!;
                 const { error } = await supabase.rpc('rpc_actualizar_permisos_empleado', {
                     p_employee_id: id,
-                    p_permissions: cleanPerms as unknown as any
+                    p_permissions: cleanPerms
                 });
                 if (error) {
                     logger.error('[EmployeeRepo] rpc_actualizar_permisos_empleado error:', error);
@@ -154,7 +154,7 @@ export const employeeRepository: EmployeeRepository = {
         }
 
         if (Object.keys(otherFields).length > 0) {
-            const updated = await baseRepository.update(id, otherFields as any);
+            const updated = await baseRepository.update(id, otherFields);
             if (updated && cleanPerms) {
                 return { ...updated, permissions: cleanPerms };
             }
@@ -216,7 +216,7 @@ export const employeeRepository: EmployeeRepository = {
                     throw new Error(result?.error || 'Unknown RPC error');
                 }
 
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[EmployeeRepo] Create Exception:', e);
                 throw e;
             }
@@ -247,9 +247,9 @@ export const employeeRepository: EmployeeRepository = {
                 }
 
                 return { success: false, error: data?.error || 'Unknown RPC error' };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[EmployeeRepo] Update PIN Exception:', e);
-                return { success: false, error: e.message };
+                return { success: false, error: e instanceof Error ? e.message : undefined };
             }
         }
         return { success: false, error: 'Offline PIN update not supported' };
@@ -277,9 +277,9 @@ export const employeeRepository: EmployeeRepository = {
                 }
 
                 return { success: false, error: data?.error || 'Unknown RPC error' };
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[EmployeeRepo] Toggle Active Exception:', e);
-                return { success: false, error: e.message };
+                return { success: false, error: e instanceof Error ? e.message : undefined };
             }
         }
         return { success: false, error: 'Cambio de estado requiere conexión a internet.' };

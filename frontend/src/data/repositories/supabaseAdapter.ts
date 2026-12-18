@@ -154,13 +154,13 @@ export function createSupabaseRepository<TDomain extends { id: string }, TPersis
 
         // FRD-006: Auto-heal store_id from session context
         const enrichedPayload = await enrichPayloadWithContext(
-            payload as unknown as Record<string, any>,
+            payload as unknown as Record<string, unknown>,
             tableName
         ) as unknown as TPersistence;
 
         // FRD-006: Validate schema before network request
         const schemaValidation = validatePayloadSchema(
-            enrichedPayload as unknown as Record<string, any>,
+            enrichedPayload as unknown as Record<string, unknown>,
             tableName
         );
 

@@ -35,6 +35,79 @@ export interface ClientStatement {
     generatedAt: string;
 }
 
+/** Input shape of ClientRepository.addTransaction (write-intent only). */
+export interface ClientTransactionInput {
+    id: string;
+    clientId: string;
+    type: 'purchase' | 'payment';
+    amount: number;
+    description: string;
+    date: string;
+    saleId?: string;
+}
+
+/** Raw JSON payload of rpc_admin_get_clients (Returns: Json). */
+interface RawAdminClientsPayload {
+    success?: boolean;
+    data?: ClientDB[];
+    count?: number;
+    total_portfolio_debt?: number | string;
+    debtors_count?: number;
+    error?: string;
+    message?: string;
+}
+
+/** Raw JSON payload of rpc_crear_cliente_fiado / rpc_actualizar_cliente (Returns: Json). */
+interface RawClientWritePayload {
+    success?: boolean;
+    data?: { client?: ClientDB };
+    error?: string;
+    message?: string;
+}
+
+/** Raw JSON payload of rpc_eliminar_cliente (Returns: Json). */
+interface RawDeleteClientPayload {
+    success?: boolean;
+    data?: { deleted?: boolean };
+    error?: string;
+}
+
+/** Raw JSON payload of rpc_actualizar_cupo_credito_global (Returns: Json). */
+interface RawGlobalLimitPayload {
+    success?: boolean;
+    data?: { default_credit_limit?: number | string };
+    error?: string;
+}
+
+/** Client row enriched by rpc_obtener_estado_cuenta_cliente. */
+interface RawStatementClientRow extends ClientDB {
+    credit_available?: number | string | null;
+}
+
+/** Raw movement row of rpc_obtener_estado_cuenta_cliente. */
+interface RawStatementMovementRow {
+    id: string;
+    transaction_type?: string | null;
+    amount?: number | string | null;
+    previous_balance?: number | string | null;
+    new_balance?: number | string | null;
+    ticket_number?: number | null;
+    reference_id?: string | null;
+    created_at: string;
+}
+
+/** Raw JSON payload of rpc_obtener_estado_cuenta_cliente (Returns: Json). */
+interface RawStatementPayload {
+    success?: boolean;
+    data?: {
+        client?: RawStatementClientRow;
+        movements?: RawStatementMovementRow[];
+        generated_at?: string;
+    };
+    count?: number;
+    error?: string;
+}
+
 export class ClientRepositoryError extends Error {
     code: string;
     constructor(message: string, code: string = 'CLIENT_ERROR') {
@@ -44,9 +117,10 @@ export class ClientRepositoryError extends Error {
     }
 }
 
-function mapClientRpcError(err: any, fallback: string): ClientRepositoryError {
-    const raw = String(err?.message || err || '');
-    if (raw.includes('DUPLICATE_CLIENT_ID_NUMBER') || err?.code === '23505') {
+function mapClientRpcError(err: unknown, fallback: string): ClientRepositoryError {
+    const errObj = err as { message?: string; code?: string } | null | undefined;
+    const raw = String(errObj?.message || err || '');
+    if (raw.includes('DUPLICATE_CLIENT_ID_NUMBER') || errObj?.code === '23505') {
         return new ClientRepositoryError(
             'Ya existe un cliente registrado con esta cédula en la tienda.',
             'DUPLICATE_CLIENT_ID_NUMBER'
@@ -58,7 +132,7 @@ function mapClientRpcError(err: any, fallback: string): ClientRepositoryError {
             'CLIENT_HAS_DEBT'
         );
     }
-    if (raw.includes('CLIENT_NOT_FOUND') || err?.code === 'P0002') {
+    if (raw.includes('CLIENT_NOT_FOUND') || errObj?.code === 'P0002') {
         return new ClientRepositoryError(
             'El cliente no existe o no se encuentra activo en la cartera.',
             'CLIENT_NOT_FOUND'
@@ -88,7 +162,7 @@ function mapClientRpcError(err: any, fallback: string): ClientRepositoryError {
             'PERMISSION_DENIED'
         );
     }
-    if (raw.includes('UNAUTHORIZED') || err?.code === '42501') {
+    if (raw.includes('UNAUTHORIZED') || errObj?.code === '42501') {
         return new ClientRepositoryError(
             'No tienes permisos autorizados para realizar esta acción sobre la cartera.',
             'UNAUTHORIZED'
@@ -100,7 +174,7 @@ function mapClientRpcError(err: any, fallback: string): ClientRepositoryError {
             'STORE_ACCESS_DENIED'
         );
     }
-    return new ClientRepositoryError(raw || fallback, err?.code || 'CLIENT_ERROR');
+    return new ClientRepositoryError(raw || fallback, errObj?.code || 'CLIENT_ERROR');
 }
 
 function ensureOnlineForClientRpc(actionLabel: string) {
@@ -126,7 +200,7 @@ function ensureOnlineForClientRpc(actionLabel: string) {
  */
 const clientCache: LocalDataSource<Client> = createIndexedDBDataSource<Client>('clients');
 
-function mapRawClientToDomain(raw: any): Client {
+function mapRawClientToDomain(raw: ClientDB): Client {
     return {
         id: raw.id,
         name: raw.name,
@@ -210,7 +284,7 @@ export interface ClientRepository extends EntityRepository<Client> {
     getStatement(clientId: string, limit?: number, offset?: number): Promise<ClientStatement>;
     getDefaultCreditLimit(storeId: string): Promise<number>;
     updateGlobalCreditLimit(storeId: string, limit: number): Promise<number>;
-    addTransaction(tx: any): Promise<boolean>;
+    addTransaction(tx: ClientTransactionInput): Promise<boolean>;
     updatePendingTransactionSaleId(description: string, saleId: string): Promise<boolean>;
 }
 
@@ -359,7 +433,7 @@ export const clientRepository: ClientRepository = {
             const p_filter_debt = params.debtFilter ? (filterDebtMap[params.debtFilter] || 'todos') : 'todos';
             const cleanSearch = (params.search || '').trim() || null;
 
-            const { data: rpcData, error } = await (supabase as any).rpc('rpc_admin_get_clients', {
+            const { data: rpcData, error } = await supabase.rpc('rpc_admin_get_clients', {
                 p_store_id: params.storeId,
                 p_filter_debt,
                 p_search_query: cleanSearch,
@@ -372,7 +446,7 @@ export const clientRepository: ClientRepository = {
                 throw mapClientRpcError(error, 'Error al cargar la lista paginada de clientes.');
             }
 
-            const payload = rpcData as any;
+            const payload = rpcData as unknown as RawAdminClientsPayload;
             if (!payload?.success || !Array.isArray(payload?.data)) {
                 throw new ClientRepositoryError(
                     'Respuesta inválida del servidor al consultar clientes.',
@@ -380,7 +454,7 @@ export const clientRepository: ClientRepository = {
                 );
             }
 
-            const rawRows = payload.data as any[];
+            const rawRows = payload.data as ClientDB[];
             const mapped = rawRows.map((r) =>
                 mapRawClientToDomain({
                     ...r,
@@ -446,7 +520,7 @@ export const clientRepository: ClientRepository = {
                 ? data.creditLimit.toNumber()
                 : Number(data.creditLimit || 0);
 
-        const { data: rpcData, error } = await (supabase as any).rpc('rpc_crear_cliente_fiado', {
+        const { data: rpcData, error } = await supabase.rpc('rpc_crear_cliente_fiado', {
             p_store_id: data.storeId,
             p_name: data.name,
             p_id_number: data.cc,
@@ -458,7 +532,7 @@ export const clientRepository: ClientRepository = {
             throw mapClientRpcError(error, 'Error al guardar el cliente.');
         }
 
-        const payload = rpcData as any;
+        const payload = rpcData as unknown as RawClientWritePayload;
         if (!payload?.success || !payload?.data?.client) {
             throw new ClientRepositoryError(
                 'Respuesta inválida del servidor al registrar el cliente.',
@@ -489,7 +563,7 @@ export const clientRepository: ClientRepository = {
                 ? creditLimitSource.toNumber()
                 : Number(creditLimitSource ?? 0);
 
-        const { data: rpcData, error } = await (supabase as any).rpc('rpc_actualizar_cliente', {
+        const { data: rpcData, error } = await supabase.rpc('rpc_actualizar_cliente', {
             p_client_id: id,
             p_name: name,
             p_id_number: idNumber,
@@ -501,7 +575,7 @@ export const clientRepository: ClientRepository = {
             throw mapClientRpcError(error, 'Error al actualizar datos del cliente.');
         }
 
-        const payload = rpcData as any;
+        const payload = rpcData as unknown as RawClientWritePayload;
         if (!payload?.success || !payload?.data?.client) {
             throw new ClientRepositoryError(
                 'Respuesta inválida del servidor al actualizar el cliente.',
@@ -512,7 +586,7 @@ export const clientRepository: ClientRepository = {
         const rawClient = payload.data.client;
         const domainClient = mapRawClientToDomain({
             ...rawClient,
-            created_at: existingLocal?.createdAt,
+            created_at: existingLocal?.createdAt as string,
         });
 
         await clientCache.save(domainClient);
@@ -523,7 +597,7 @@ export const clientRepository: ClientRepository = {
     async delete(id: string): Promise<boolean> {
         // Offline is NOT allowed: deletions must be confirmed by the backend.
         const supabase = ensureOnlineForClientRpc('Eliminar clientes');
-        const { data: rpcData, error } = await (supabase as any).rpc('rpc_eliminar_cliente', {
+        const { data: rpcData, error } = await supabase.rpc('rpc_eliminar_cliente', {
             p_client_id: id,
         });
 
@@ -531,7 +605,7 @@ export const clientRepository: ClientRepository = {
             throw mapClientRpcError(error, 'No se pudo eliminar al cliente.');
         }
 
-        const payload = rpcData as any;
+        const payload = rpcData as unknown as RawDeleteClientPayload;
         if (!payload?.success || !payload?.data?.deleted) {
             throw new ClientRepositoryError('No se recibió confirmación de eliminación.', 'DELETE_FAILED');
         }
@@ -577,19 +651,20 @@ export const clientRepository: ClientRepository = {
         if (error) {
             throw mapClientRpcError(error, 'No se pudo consultar el cupo global por defecto.');
         }
-        return Number((data as any)?.default_credit_limit ?? 0);
+        const limitRow = data as { default_credit_limit?: number | string } | null;
+        return Number(limitRow?.default_credit_limit ?? 0);
     },
 
     async updateGlobalCreditLimit(storeId: string, limit: number): Promise<number> {
         const supabase = ensureOnlineForClientRpc('Actualizar cupo de crédito global');
-        const { data: rpcData, error } = await (supabase as any).rpc('rpc_actualizar_cupo_credito_global', {
+        const { data: rpcData, error } = await supabase.rpc('rpc_actualizar_cupo_credito_global', {
             p_store_id: storeId,
             p_default_credit_limit: limit,
         });
         if (error) {
             throw mapClientRpcError(error, 'No se pudo actualizar el cupo global por defecto.');
         }
-        const payload = rpcData as any;
+        const payload = rpcData as unknown as RawGlobalLimitPayload;
         if (!payload?.success) {
             throw new ClientRepositoryError(
                 payload?.error || 'Error al actualizar el cupo global por defecto.',
@@ -601,7 +676,7 @@ export const clientRepository: ClientRepository = {
 
     async getStatement(clientId: string, limit: number = 100, offset: number = 0): Promise<ClientStatement> {
         const supabase = ensureOnlineForClientRpc('Consultar el estado de cuenta');
-        const { data: rpcData, error } = await (supabase as any).rpc('rpc_obtener_estado_cuenta_cliente', {
+        const { data: rpcData, error } = await supabase.rpc('rpc_obtener_estado_cuenta_cliente', {
             p_client_id: clientId,
             p_limit: limit,
             p_offset: offset,
@@ -611,13 +686,13 @@ export const clientRepository: ClientRepository = {
             throw mapClientRpcError(error, 'No se pudo consultar el estado de cuenta del cliente.');
         }
 
-        const payload = rpcData as any;
+        const payload = rpcData as unknown as RawStatementPayload;
         if (!payload?.success || !payload?.data?.client) {
             throw new ClientRepositoryError('Respuesta inválida del servidor.', 'INVALID_RESPONSE');
         }
 
         const rawClient = payload.data.client;
-        const movements: ClientStatementMovement[] = (payload.data.movements || []).map((m: any) => {
+        const movements: ClientStatementMovement[] = (payload.data.movements || []).map((m: RawStatementMovementRow) => {
             const txType = String(m.transaction_type || '');
             const uiType: 'purchase' | 'payment' =
                 txType === 'venta_fiado' || txType === 'compra' ? 'purchase' : 'payment';

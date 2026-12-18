@@ -29,6 +29,21 @@ export interface Expense {
 // Map to cash_movements
 type CashMovementDB = Database['public']['Tables']['cash_movements']['Row'];
 
+/** Raw JSON payload returned by rpc_registrar_gasto_v2 (Returns: Json). */
+interface RawRegistrarGastoV2Result {
+    success?: boolean;
+    error?: string;
+    message?: string;
+    data?: {
+        movement_id?: string;
+        payment_method?: string;
+        voucher_ref?: string | null;
+        actor_name?: string | null;
+        actor_role?: string | null;
+        created_at?: string;
+    };
+}
+
 const TABLE_NAME = 'cash_movements';
 
 const expenseMapper: RepositoryMappers<CashMovementDB, Expense> = {
@@ -46,8 +61,8 @@ const expenseMapper: RepositoryMappers<CashMovementDB, Expense> = {
             payment_method: (row.payment_method as Expense['payment_method']) || 'efectivo',
             voucher_ref: row.voucher_ref ?? null,
             created_by: row.actor_id ?? undefined,
-            actor_name: (row as any).actor_name ?? null,
-            actor_role: (row as any).actor_role ?? null,
+            actor_name: row.actor_name ?? null,
+            actor_role: row.actor_role ?? null,
             created_at: row.created_at
         };
     },
@@ -146,7 +161,7 @@ export const expenseRepository: ExpenseRepository = {
             throw new Error(error.message || 'Error cargando gastos históricos del servidor');
         }
 
-        return ((data || []) as any[]).map(row => {
+        return ((data || []) as CashMovementDB[]).map(row => {
             const domain = expenseMapper.toDomain(row);
             domain.store_id = storeId;
             return domain;
@@ -200,7 +215,7 @@ export const expenseRepository: ExpenseRepository = {
             throw new Error(error.message);
         }
 
-        const res = data as any;
+        const res = data as unknown as RawRegistrarGastoV2Result;
         if (res && res.success === false) {
             logger.error('[ExpenseRepo] Failed registering expense:', res.error);
             throw new Error(res.error || res.message || 'Error al registrar gasto');

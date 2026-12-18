@@ -46,7 +46,7 @@ export interface AuditLog {
     user_name?: string;
     actor_name?: string;
     actor_role?: string;
-    details?: Record<string, any>;
+    details?: Record<string, unknown>;
     severity: AuditSeverity;
 }
 
@@ -61,7 +61,7 @@ export interface EvidenceHubEvent {
     actor_role: string;
     ip_address: string | null;
     created_at: string;
-    metadata: Record<string, any>;
+    metadata: Record<string, unknown>;
 }
 
 export interface EvidenceHubParams {
@@ -108,9 +108,52 @@ export const AUDIT_EVENT_CATALOG: Record<string, { label: string; severity: Audi
     PRICE_CHANGE: { label: 'Cambio de Precio / Costo', severity: 'info' },
 };
 
-function normalizeAuditError(error: any, fallback: string): Error {
-    const raw = String(error?.message || error || '');
-    if (raw.includes('ADMIN_ONLY_ACTION') || error?.code === '42501') {
+/** Raw row shape returned by the audit_seguridad select with the actor join. */
+interface RawAuditLogRow {
+    id: string;
+    created_at: string;
+    store_id: string;
+    event_type: string;
+    actor_name?: string | null;
+    actor_role?: string | null;
+    metadata?: Record<string, unknown> | null;
+    employees?: { name?: string | null } | null;
+}
+
+/** Raw row shape returned by the audit_precios select with product/actor joins. */
+interface RawPriceChangeRow {
+    id: string;
+    product_id: string | null;
+    created_at: string;
+    old_cost: number | string | null;
+    new_cost: number | string | null;
+    old_price: number | string | null;
+    new_price: number | string | null;
+    actor_name?: string | null;
+    actor_role?: string | null;
+    products?: { name?: string | null } | null;
+    employees?: { name?: string | null } | null;
+}
+
+/** Normalized price-change log entry (FRD-010). */
+export interface PriceChangeLog {
+    id: string;
+    productId: string | null;
+    productName: string;
+    oldCost: number;
+    newCost: number;
+    oldPrice: number;
+    newPrice: number;
+    employeeName: string;
+    actor_name: string;
+    actor_role: string;
+    date: string;
+}
+
+function normalizeAuditError(error: unknown, fallback: string): Error {
+    const errObj = error as { message?: unknown; code?: unknown } | null | undefined;
+    const raw = String(errObj?.message || error || '');
+    if (raw.includes('ADMIN_ONLY_ACTION') || errObj?.code === '42501') {
         return new Error('ADMIN_ONLY_ACTION: Acceso exclusivo del Administrador.');
     }
     if (raw.includes('STORE_ACCESS_DENIED')) {
@@ -138,7 +181,7 @@ export const auditRepository = {
         storeId: string,
         eventType: SecurityEventType | string,
         severity: AuditSeverity = 'info',
-        details: Record<string, any> = {},
+        details: Record<string, unknown> = {},
         userId?: string
     ): Promise<void> {
         try {
@@ -205,7 +248,8 @@ export const auditRepository = {
         if (error) {
             throw normalizeAuditError(error, 'No se pudo visar el registro de auditoría');
         }
-        if (!(data as any)?.success) {
+        const result = data as unknown as { success?: boolean } | null;
+        if (!result?.success) {
             throw new Error('No se pudo confirmar la revisión de auditoría');
         }
     },
@@ -227,7 +271,7 @@ export const auditRepository = {
             throw normalizeAuditError(error, 'Error al consultar bitácora de seguridad');
         }
 
-        return (data || []).map((row: any) => {
+        return (data || []).map((row: RawAuditLogRow) => {
             const snapshotName = row.actor_name || row.employees?.name || 'Sistema';
             const upperType = String(row.event_type || '').toUpperCase();
             const catalogSeverity = AUDIT_EVENT_CATALOG[upperType]?.severity || 'info';
@@ -248,7 +292,7 @@ export const auditRepository = {
     /**
      * Fetch price change audit logs (FRD-010, Regla 3: nunca silenciar errores retornando [])
      */
-    async getPriceChangeLogs(storeId: string, limit = 50): Promise<any[]> {
+    async getPriceChangeLogs(storeId: string, limit = 50): Promise<PriceChangeLog[]> {
         const supabase = getClientOrThrow();
         const { data, error } = await supabase
             .from('audit_precios')
@@ -262,7 +306,7 @@ export const auditRepository = {
             throw normalizeAuditError(error, 'Error al consultar auditoría de precios');
         }
 
-        return (data || []).map((row: any) => ({
+        return (data || []).map((row: RawPriceChangeRow) => ({
             id: row.id,
             productId: row.product_id,
             productName: row.products?.name || 'Producto',
