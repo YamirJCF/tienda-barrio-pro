@@ -115,7 +115,7 @@ async function quarantineLegacyEncryptedItem(db: IDBPDatabase<SyncDB>, item: Que
     }
 }
 
-async function resolveReadablePayload(db: IDBPDatabase<SyncDB>, item: QueueItem): Promise<any | null> {
+async function resolveReadablePayload(db: IDBPDatabase<SyncDB>, item: QueueItem): Promise<SyncSalePayload | null> {
     const rawPayload = item.payload;
     if (!rawPayload || !rawPayload.__encrypted) {
         return rawPayload;
@@ -157,10 +157,11 @@ const BUSINESS_ERROR_CODES = new Set([
     'INVALID_OFFLINE_IDEMPOTENCY_KEY'
 ]);
 
-function classifySyncError(error: any): SyncErrorKind {
-    const status = Number(error?.status || error?.statusCode || 0);
-    const code = String(error?.code || '').toUpperCase();
-    const message = String(error?.message || error || '').toLowerCase();
+function classifySyncError(error: unknown): SyncErrorKind {
+    const errObj = error as { status?: unknown; statusCode?: unknown; code?: unknown; message?: unknown } | null | undefined;
+    const status = Number(errObj?.status || errObj?.statusCode || 0);
+    const code = String(errObj?.code || '').toUpperCase();
+    const message = String(errObj?.message || error || '').toLowerCase();
 
     if (
         status === 401 ||
@@ -248,6 +249,72 @@ async function runPostSyncRefresh(syncedCount: number, activeStoreId: string): P
  */
 export type TransactionType = 'CREATE_SALE';
 
+/**
+ * One line item of a CREATE_SALE offline payload (SDD-012 v3.1.0).
+ * Keys may arrive camelCase (pre-sanitize) or snake_case (post-sanitize).
+ */
+export interface SyncSaleItem {
+    productId?: string;
+    product_id?: string;
+    product_name?: string;
+    quantity?: number;
+    unitPrice?: number | string;
+    unit_price?: number | string;
+    price?: number | string;
+    subtotal?: number | string;
+    [key: string]: unknown;
+}
+
+/**
+ * Payload of a CREATE_SALE offline queue item (SDD-012 v3.1.0).
+ * Legacy encrypted items carry __encrypted/cipherText/iv instead of sale fields.
+ */
+export interface SyncSalePayload {
+    id?: string;
+    store_id?: string;
+    storeId?: string;
+    local_id?: string;
+    localId?: string;
+    idempotency_key?: string;
+    idempotencyKey?: string;
+    items?: SyncSaleItem[];
+    total?: number | string;
+    amountReceived?: number | { toNumber(): number };
+    amount_received?: number | { toNumber(): number };
+    paymentMethod?: string;
+    payment_method?: string;
+    clientId?: string | null;
+    client_id?: string | null;
+    employeeId?: string | null;
+    employee_id?: string | null;
+    soldBy?: string | null;
+    sold_by?: string | null;
+    originSessionId?: string | null;
+    origin_session_id?: string | null;
+    sessionId?: string | null;
+    session_id?: string | null;
+    beneficiaryEmployeeId?: string | null;
+    beneficiary_employee_id?: string | null;
+    payments?: unknown[];
+    __encrypted?: boolean;
+    cipherText?: Uint8Array | number[];
+    iv?: Uint8Array | number[];
+    [key: string]: unknown;
+}
+
+/** Pending offline sale movement projected into the Kardex view. */
+export interface PendingMovement {
+    id: string;
+    movement_type: string;
+    quantity: number;
+    reason: string;
+    created_at: string;
+    employees: { name: string };
+}
+
+/** Pending offline sale as stored in the queue, with its FIFO timestamp. */
+export type PendingSale = SyncSalePayload & { timestamp: number };
+
 
 
 /**
@@ -256,7 +323,7 @@ export type TransactionType = 'CREATE_SALE';
 export interface QueueItem {
     id: string;
     type: TransactionType;
-    payload: any;
+    payload: SyncSalePayload;
     timestamp: number;
     retryCount: number;
     isAudit?: boolean; // 🛡️ Safety Flag
@@ -323,7 +390,7 @@ import { isAuditMode } from './supabaseClient';
  * Add item to sync queue
  * BLINDAJE: Only accepts validated, snake_case payloads
  */
-export const addToSyncQueue = async (type: TransactionType, payload: any): Promise<boolean> => {
+export const addToSyncQueue = async (type: TransactionType, payload: SyncSalePayload): Promise<boolean> => {
     // PLAN_DECISION_2: la cola offline acepta exclusivamente CREATE_SALE (SDD-012 v3.1.0)
     if ((type as string) !== 'CREATE_SALE') {
         logger.error(`[SyncQueue] 🚫 Unsupported offline transaction type: ${String(type)} — only CREATE_SALE is allowed offline`);
@@ -567,16 +634,17 @@ export const processSyncQueue = async (): Promise<void> => {
                 } else {
                     throw new Error('Processing failed');
                 }
-            } catch (error: any) {
+            } catch (error: unknown) {
                 const errorKind = classifySyncError(error);
                 logger.error(`[SyncQueue] ❌ Failed to process ${item.id} [${errorKind}]`, error);
+                const errObj = error as { message?: string } | null | undefined;
 
                 if (errorKind === 'auth') {
                     // PausadaPorAuth: no incrementar retryCount ni enviar a DLQ
                     clearScheduledRetry();
                     window.dispatchEvent(new CustomEvent('sync:auth_required', {
                         detail: {
-                            reason: error?.message || 'AUTH_REQUIRED',
+                            reason: errObj?.message || 'AUTH_REQUIRED',
                             itemId: item.id,
                             timestamp: new Date().toISOString()
                         }
@@ -589,7 +657,7 @@ export const processSyncQueue = async (): Promise<void> => {
                     const dlqTx = db.transaction([QUEUE_STORE, DLQ_STORE], 'readwrite');
                     await dlqTx.objectStore(DLQ_STORE).put({
                         ...item,
-                        error: error?.message || 'Unknown error',
+                        error: errObj?.message || 'Unknown error',
                         failedAt: Date.now()
                     });
                     await dlqTx.objectStore(QUEUE_STORE).delete(item.id);
@@ -634,7 +702,7 @@ async function processItem(item: QueueItem): Promise<boolean> {
         case 'CREATE_SALE': {
             // FRD-012-R / RN-R03: Use RPC V2 (Financial Core)
             // V2 does NOT accept prices - server calculates from DB
-            const p_items_v2 = item.payload.items.map((i: any) => ({
+            const p_items_v2 = (item.payload.items as SyncSaleItem[]).map((i: SyncSaleItem) => ({
                 product_id: i.productId || i.product_id,
                 quantity: Number(i.quantity),
                 unit_price: Number(i.unitPrice || i.unit_price || i.price || 0)
@@ -668,7 +736,7 @@ async function processItem(item: QueueItem): Promise<boolean> {
                 );
             }
             const rawPaymentMethod = item.payload.paymentMethod || item.payload.payment_method;
-            const normalizedOfflineMethod = ['cash', 'mixed', 'efectivo'].includes(rawPaymentMethod)
+            const normalizedOfflineMethod = ['cash', 'mixed', 'efectivo'].includes(rawPaymentMethod as string)
                 ? 'efectivo'
                 : (rawPaymentMethod || 'efectivo');
 
@@ -696,7 +764,7 @@ async function processItem(item: QueueItem): Promise<boolean> {
                 }
                 throw Object.assign(new Error(error.message || 'RPC error'), {
                     code: error.code,
-                    status: (error as any).status
+                    status: (error as unknown as { status?: number }).status
                 });
             }
 
@@ -712,7 +780,7 @@ async function processItem(item: QueueItem): Promise<boolean> {
             }
 
             // Success!
-            const resData = (data as any)?.data ?? data;
+            const resData = data?.data ?? data;
             logger.log(`[SyncQueue] ✅ RPC processed sale ${item.id} -> SaleID: ${resData?.sale_id}`);
             return true;
         }
@@ -753,7 +821,7 @@ export const getQueueSize = async (storeId?: string): Promise<number> => {
 /**
  * Get pending movements for a product
  */
-export const getPendingMovements = async (productId?: string, storeId?: string): Promise<any[]> => {
+export const getPendingMovements = async (productId?: string, storeId?: string): Promise<PendingMovement[]> => {
     if (typeof indexedDB === 'undefined') return [];
     const activeStoreId = getActiveStoreId(storeId);
     if (!activeStoreId) return [];
@@ -761,7 +829,7 @@ export const getPendingMovements = async (productId?: string, storeId?: string):
     const db = await getDB();
     const all = await db.getAll(QUEUE_STORE);
 
-    const movements: any[] = [];
+    const movements: PendingMovement[] = [];
 
     for (const item of all) {
         const payload = await resolveReadablePayload(db, item);
@@ -771,13 +839,13 @@ export const getPendingMovements = async (productId?: string, storeId?: string):
 
         if (item.type === 'CREATE_SALE') {
             const saleItems = Array.isArray(payload.items) ? payload.items : [];
-            saleItems.forEach((si: any) => {
+            saleItems.forEach((si: SyncSaleItem) => {
                 const itemProdId = si.product_id || si.productId;
                 if (!productId || itemProdId === productId) {
                     movements.push({
-                        id: item.id + '_' + itemProdId,
+                        id: item.id + '_' + (itemProdId as string),
                         movement_type: 'venta',
-                        quantity: si.quantity,
+                        quantity: si.quantity as number,
                         reason: 'Venta (Pendiente)',
                         created_at: new Date(item.timestamp).toISOString(),
                         employees: { name: 'Sistema (Offline)' }
@@ -790,14 +858,14 @@ export const getPendingMovements = async (productId?: string, storeId?: string):
     return movements.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 };
 
-export const getPendingSales = async (storeId?: string): Promise<any[]> => {
+export const getPendingSales = async (storeId?: string): Promise<PendingSale[]> => {
     if (typeof indexedDB === 'undefined') return [];
     const activeStoreId = getActiveStoreId(storeId);
     if (!activeStoreId) return [];
 
     const db = await getDB();
     const all = await db.getAll(QUEUE_STORE);
-    const sales: any[] = [];
+    const sales: PendingSale[] = [];
 
     for (const item of all) {
         if (item.type !== 'CREATE_SALE') continue;

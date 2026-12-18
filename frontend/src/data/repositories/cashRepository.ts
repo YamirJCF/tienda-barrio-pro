@@ -15,6 +15,76 @@ import type { CashTransaction } from '../../types';
 import { getSupabaseClient, isSupabaseConfigured, requireSupabase } from '../supabaseClient';
 import { logger } from '../../utils/logger';
 import { extractRpcErrorCode, isRpcErrorCode } from '../../utils/rpcError';
+import { Database } from '../../types/database.types';
+
+// Map to cash_movements (generated types)
+type CashMovementRow = Database['public']['Tables']['cash_movements']['Row'];
+
+/** Payload shape of the abrir_caja / cerrar_caja RPCs (Returns: Json). */
+interface CashOperationResultData {
+    success?: boolean;
+    code?: string;
+    message?: string;
+    error?: string;
+    session_id?: string;
+    opened_by?: string;
+    opened_by_name?: string;
+    opened_by_role?: string;
+    opened_at?: string;
+    attempts_used?: number;
+    attempts_remaining?: number;
+    closed_at?: string;
+    closing_attempts?: number;
+    sealed_with_alert?: boolean;
+    closed_by_name?: string;
+    closed_by_role?: string;
+    expected_efectivo?: number;
+    actual_efectivo?: number;
+    difference?: number;
+    data?: CashOperationResultData;
+}
+
+/** Row shape of get_active_cash_session (camelCase JSON result). */
+interface RawActiveCashSessionResult {
+    isOpen?: boolean;
+    openedBy?: string;
+    openedByName?: string;
+    openedByRole?: string;
+    openedAt?: string;
+    openingAmount?: number | string;
+    sessionId?: string;
+    closingAttempts?: number;
+    isExpired24h?: boolean;
+    lifecycleState?: 'open' | 'Expirado/Bloqueado' | 'closed';
+    adminExpectedSummary?: {
+        efectivo?: number | string;
+        nequi?: number | string;
+        llave_bre?: number | string;
+    } | null;
+    pendingForcedSession?: StoreCashStatus['pendingForcedSession'];
+}
+
+/** Raw row shape returned by rpc_obtener_turnos_forzados_pendientes. */
+interface RawPendingForcedSessionRow {
+    id: string;
+    opened_at: string;
+    opened_by_name?: string | null;
+    opened_by_role?: string | null;
+    opening_balance?: number | string | null;
+    expected_efectivo?: number | string | null;
+    nequi_summary?: number | string | null;
+    llave_bre_summary?: number | string | null;
+    is_opened_by_other?: boolean | null;
+}
+
+/** Raw JSON payload returned by rpc_registrar_gasto_v2 (Returns: Json). */
+interface RawRegistrarGastoV2Result {
+    success?: boolean;
+    error?: string;
+    message?: string;
+    code?: string;
+    data?: unknown;
+}
 
 // Interface adapted to what the UI Store expects, but mapped to DB
 export interface CashControlEvent {
@@ -169,7 +239,7 @@ export interface ShiftForensicReport {
             actor_name: string;
             actor_role: string;
             created_at: string;
-            metadata: Record<string, any>;
+            metadata: Record<string, unknown>;
         }>;
     };
 }
@@ -210,10 +280,10 @@ export interface PendingForcedSessionDTO {
 
 export interface CashRepository {
     getStoreStatus(storeId: string): Promise<StoreCashStatus>;
-    registerEvent(event: CashControlEvent): Promise<{ success: boolean; data?: any; error?: string; code?: string }>;
+    registerEvent(event: CashControlEvent): Promise<{ success: boolean; data?: CashOperationResultData; error?: string; code?: string }>;
     getSessionTransactions(sessionId: string): Promise<CashTransaction[]>;
     getSessionOpexExpenses(sessionId: string): Promise<SessionOpexExpensesResponse>;
-    addMovement(transaction: CashTransaction, sessionId: string): Promise<{ success: boolean; data?: any; error?: string; code?: string }>;
+    addMovement(transaction: CashTransaction, sessionId: string): Promise<{ success: boolean; data?: unknown; error?: string; code?: string }>;
     getPendingForcedSessions(storeId?: string): Promise<PendingForcedSessionDTO[]>;
     reconcileForcedSession(sessionId: string, employeeId: string, actualBalance: number, notes?: string): Promise<void>;
     getOwnShiftMovements(
@@ -262,7 +332,7 @@ export const cashRepository: CashRepository = {
             }
 
             if (data) {
-                const result = data as any;
+                const result = data as unknown as RawActiveCashSessionResult;
                 if (result.isOpen) {
                     const isAdminOpener = result.openedByRole === 'owner' || result.openedByRole === 'manager';
                     status.isOpen = true;
@@ -311,7 +381,7 @@ export const cashRepository: CashRepository = {
     /**
      * Register an Open or Close event
      */
-    async registerEvent(event: CashControlEvent): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    async registerEvent(event: CashControlEvent): Promise<{ success: boolean; data?: CashOperationResultData; error?: string; code?: string }> {
         if (!event.store_id || event.store_id.trim() === '') {
             const errorMsg = 'Cannot register CashEvent without valid store_id. This would fail RLS policies.';
             console.error('🚫 [CashRepo] RLSViolationError:', errorMsg);
@@ -393,7 +463,7 @@ export const cashRepository: CashRepository = {
                         return { success: false, error: msg };
                     }
                 } else {
-                    const response = data as any;
+                    const response = data as CashOperationResultData;
                     if (response?.success) {
                         return { success: true, data: response };
                     } else {
@@ -406,9 +476,10 @@ export const cashRepository: CashRepository = {
                     }
                 }
 
-            } catch (e: any) {
+            } catch (e: unknown) {
                 logger.error('[CashRepo] RPC exception', e);
-                return { success: false, error: e?.message || 'Error al procesar operación de caja' };
+                const errObj = e as { message?: string } | null | undefined;
+                return { success: false, error: errObj?.message || 'Error al procesar operación de caja' };
             }
         }
 
@@ -431,14 +502,14 @@ export const cashRepository: CashRepository = {
             throw new Error(error.message || 'Error consultando movimientos de la sesión');
         }
 
-        return (data || []).map((row: any) => ({
+        return (data || []).map((row: CashMovementRow) => ({
             id: row.id,
             type: row.movement_type === 'ingreso' ? 'income' : 'expense',
             movementType: row.movement_type,
             amount: new Decimal(row.amount),
             description: row.description,
             timestamp: row.created_at,
-            relatedSaleId: row.sale_id,
+            relatedSaleId: row.sale_id as string,
             paymentMethod: row.payment_method || 'efectivo',
             category: row.category || 'General',
             voucherRef: row.voucher_ref ?? null,
@@ -482,7 +553,7 @@ export const cashRepository: CashRepository = {
     /**
      * Add a manual movement (expense or income)
      */
-    async addMovement(transaction: CashTransaction, sessionId: string): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    async addMovement(transaction: CashTransaction, sessionId: string): Promise<{ success: boolean; data?: unknown; error?: string; code?: string }> {
         const extractRpcCode = (message?: string, sqlCode?: string): string | undefined => {
             if (sqlCode === '42501') return 'ADMIN_ONLY_ACTION';
             return extractRpcErrorCode({ message, code: sqlCode });
@@ -504,10 +575,10 @@ export const cashRepository: CashRepository = {
                     return {
                         success: false,
                         error: error.message,
-                        code: extractRpcCode(error.message, (error as any).code),
+                        code: extractRpcCode(error.message, error.code),
                     };
                 }
-                const res = data as any;
+                const res = data as unknown as RawRegistrarGastoV2Result;
                 if (res && res.success === false) {
                     const errMsg = res.error || res.message || 'Error al registrar gasto';
                     return {
@@ -537,15 +608,16 @@ export const cashRepository: CashRepository = {
                 return {
                     success: false,
                     error: error.message,
-                    code: extractRpcCode(error.message, (error as any).code),
+                    code: extractRpcCode(error.message, error.code),
                 };
             }
             return { success: true };
-        } catch (e: any) {
+        } catch (e: unknown) {
+            const errObj = e as { message?: string; code?: string } | null | undefined;
             return {
                 success: false,
-                error: e?.message || 'Error al registrar movimiento',
-                code: extractRpcCode(e?.message, e?.code),
+                error: errObj?.message || 'Error al registrar movimiento',
+                code: extractRpcCode(errObj?.message, errObj?.code),
             };
         }
     },
@@ -562,8 +634,9 @@ export const cashRepository: CashRepository = {
 
         if (error) throw error;
 
-        const rows = Array.isArray((data as any)?.data) ? (data as any).data : [];
-        return rows.map((s: any) => ({
+        const pendingPayload = (data || {}) as { data?: RawPendingForcedSessionRow[] };
+        const rows = Array.isArray(pendingPayload.data) ? pendingPayload.data : [];
+        return rows.map((s: RawPendingForcedSessionRow) => ({
             id: s.id,
             openedAt: s.opened_at,
             openedByName: s.opened_by_name || 'Usuario',
@@ -579,7 +652,7 @@ export const cashRepository: CashRepository = {
 
     async reconcileForcedSession(sessionId: string, employeeId: string, actualBalance: number, notes?: string): Promise<void> {
         const supabase = requireSupabase();
-        const rpcPayload: Record<string, any> = {
+        const rpcPayload: Record<string, unknown> = {
             p_session_id: sessionId,
             p_employee_id: employeeId,
             p_actual_balance: actualBalance,
@@ -591,7 +664,8 @@ export const cashRepository: CashRepository = {
         const { data, error } = await supabase.rpc('rpc_reconciliar_cierre_forzado', rpcPayload);
 
         if (error) throw error;
-        if (!(data as any)?.success) throw new Error('RECONCILIATION_FAILED');
+        const reconcileResult = data as unknown as { success?: boolean } | null;
+        if (!reconcileResult?.success) throw new Error('RECONCILIATION_FAILED');
     },
 
     async getOwnShiftMovements(

@@ -18,7 +18,7 @@ import { createIndexedDBDataSource } from '../sources/IndexedDBDataSource';
 import type { LocalDataSource } from '../interfaces/DataSource';
 import { isNetworkTransportError } from './authRepository';
 import { logger } from '../../utils/logger';
-import { addToSyncQueue } from '../syncQueue';
+import { addToSyncQueue, type SyncSalePayload } from '../syncQueue';
 import { resolveOfflineProductForSale } from './productRepository';
 import { useQuantityFormat } from '../../composables/useQuantityFormat';
 
@@ -52,6 +52,78 @@ interface SaleRowWithItems {
         subtotal: number;
         products: { name: string } | null;
     }[];
+}
+
+/** Raw JSON payload of get_sale_detail (Returns: Json). */
+export interface SaleDetailPayload {
+    success?: boolean;
+    error?: string;
+    ticket_number?: number;
+    total?: number;
+    payment_method?: string;
+    amount_received?: number;
+    change_given?: number;
+    employee_name?: string;
+    client_id?: string | null;
+    client_name?: string | null;
+    is_voided?: boolean;
+    void_reason?: string | null;
+    created_at?: string;
+    items?: { product_id?: string; product_name: string; quantity: number; unit_price: number; subtotal: number }[];
+    items_count?: number;
+}
+
+/**
+ * Raw JSON payload of rpc_procesar_venta_v3 / rpc_force_sale (Returns: Json).
+ * El RPC puede responder { success, data: {...} } o plano; forma plana/recursiva.
+ */
+interface RawSaleRpcResult {
+    success?: boolean;
+    error?: string;
+    code?: string;
+    message?: string;
+    sale_id?: string;
+    ticket_number?: number;
+    total?: number;
+    rounding_difference?: number | null;
+    change_given?: number | null;
+    data?: RawSaleRpcResult | null;
+}
+
+/** Error de negocio con código RPC/SQL adjunto. */
+interface CodedRpcError extends Error {
+    code?: string;
+}
+
+/** Raw JSON payload of rpc_buscar_ventas_para_reembolso (Returns: Json). */
+interface RawRefundCandidatesResult {
+    success?: boolean;
+    error?: string;
+    data?: RefundCandidateSale[];
+}
+
+/** Raw data payload of rpc_procesar_reembolso_item. */
+interface RawRefundResultData {
+    cash_movement_id: string;
+    inventory_movement_id: string;
+    sale_id: string;
+    sale_item_id: string;
+    ticket_number: number | string;
+    amount_refunded: number | string;
+    quantity_refunded: number | string;
+    refund_channel: string;
+    original_channel: string;
+    is_merma: boolean;
+    new_stock: number | string;
+    actor_name: string;
+    actor_role: string;
+}
+
+/** Raw JSON payload of rpc_procesar_reembolso_item (Returns: Json). */
+interface RawProcessRefundResult {
+    success?: boolean;
+    error?: string;
+    data?: RawRefundResultData;
 }
 
 function mapSaleRpcError(rawMessage?: string): { message: string; code?: string } {
@@ -209,7 +281,7 @@ export const saleMapper: RepositoryMappers<SaleDB, Sale> = {
             // As this is a generic getAll wrapper, we return empty structure adhering to type.
             items: [],
             total: new Decimal(row.total),
-            paymentMethod: row.payment_method as any,
+            paymentMethod: row.payment_method,
             // payments: Not stored in sales row directly (related tables)
             roundingDifference: row.rounding_difference ? new Decimal(row.rounding_difference) : undefined,
             effectiveTotal: new Decimal(row.total).add(row.rounding_difference ? new Decimal(row.rounding_difference) : 0),
@@ -218,14 +290,14 @@ export const saleMapper: RepositoryMappers<SaleDB, Sale> = {
             clientId: row.client_id || undefined,
             employeeId: row.employee_id || undefined,
             beneficiaryEmployeeId: row.beneficiary_employee_id || undefined,
-            'syncStatus': row.sync_status as any
+            'syncStatus': row.sync_status as Sale['syncStatus']
         };
     },
     toPersistence: (entity: Sale): SaleDB => {
         // ===== VALIDATION CHECKPOINT (Fase 1 Blindaje) =====
         // Note: Sale uses storeId passed via processSale, not entity field
         // This mapper is for generic CRUD, storeId must be present
-        const storeId = (entity as any).storeId;
+        const storeId = entity.storeId;
         if (!storeId || storeId.trim() === '') {
             const error = new Error('Cannot persist Sale without valid storeId. This would fail RLS policies.');
             console.error('🚫 [SaleRepo] RLSViolationError:', error.message);
@@ -280,7 +352,7 @@ export interface SaleRepository {
     getByDateRange(startDate: string, endDate: string, storeId?: string): Promise<Sale[]>;
     getLastTicketNumber(storeId: string): Promise<number>;
     voidSale(saleId: string, reason: string): Promise<{ success: boolean; error?: string }>;
-    getSaleDetail(saleId: string): Promise<any>;
+    getSaleDetail(saleId: string): Promise<SaleDetailPayload>;
     searchRefundCandidates(storeId: string, query?: string, limit?: number): Promise<RefundCandidateSale[]>;
     processItemRefund(payload: ProcessRefundPayload): Promise<ProcessRefundResult>;
 }
@@ -377,8 +449,9 @@ export const saleRepository: SaleRepository = {
                             return { success: false, error: mapped.message, code: mapped.code };
                         }
                     } else {
-                        if (data && data.success) {
-                            const payloadData = (data as any).data ?? data;
+                        const rawResult = data as unknown as RawSaleRpcResult;
+                        if (rawResult && rawResult.success) {
+                            const payloadData = rawResult.data ?? rawResult;
                             return { 
                                 success: true, 
                                 id: payloadData.sale_id, 
@@ -388,20 +461,21 @@ export const saleRepository: SaleRepository = {
                                 changeGiven: payloadData.change_given
                             };
                         } else {
-                            const mapped = mapSaleRpcError((data as any)?.error);
+                            const mapped = mapSaleRpcError(rawResult?.error);
                             return { success: false, error: mapped.message || 'Unknown RPC error', code: mapped.code };
                         }
                     }
 
-                } catch (e: any) {
+                } catch (e: unknown) {
                     logger.error('[SaleRepo] RPC V2 exception:', e);
+                    const errObj = e as { message?: string } | null | undefined;
                     const isNetworkFailure =
                         !navigator.onLine ||
-                        /FetchError|Network request failed|Failed to fetch/i.test(String(e?.message || e));
+                        /FetchError|Network request failed|Failed to fetch/i.test(String(errObj?.message || e));
                     if (!isNetworkFailure) {
                         return {
                             success: false,
-                            error: e?.message || 'Error al procesar la venta',
+                            error: errObj?.message || 'Error al procesar la venta',
                         };
                     }
                 }
@@ -453,7 +527,7 @@ export const saleRepository: SaleRepository = {
             // DB Constraint: payment_method = ANY (ARRAY['efectivo', 'nequi', 'llave_bre', 'fiado', 'consumo_personal'])
             const dbPaymentMethod = normalizedOfflineMethod;
 
-            const enrichedPayload: Record<string, any> = {
+            const enrichedPayload: SyncSalePayload = {
                 id: newId,
                 localId: newId,
                 idempotencyKey: newId,
@@ -484,8 +558,9 @@ export const saleRepository: SaleRepository = {
                 return { success: false, error: 'Queue full or storage error' };
             }
 
-        } catch (e: any) {
-            return { success: false, error: e.message || 'Offline save failed' };
+        } catch (e: unknown) {
+            const errObj = e as { message?: string } | null | undefined;
+            return { success: false, error: errObj?.message || 'Offline save failed' };
         }
     },
 
@@ -548,9 +623,10 @@ export const saleRepository: SaleRepository = {
             }
 
             return { success: false, error: data?.error || 'Unknown RPC error' };
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error('[SaleRepo] Force Sale exception:', e);
-            return { success: false, error: e.message || 'Force sale failed' };
+            const errObj = e as { message?: string } | null | undefined;
+            return { success: false, error: errObj?.message || 'Force sale failed' };
         }
     },
 
@@ -584,8 +660,9 @@ export const saleRepository: SaleRepository = {
                 const mapped = mapSaleRpcError(data?.error);
                 return { success: false, error: mapped.message || 'Void failed' };
             }
-        } catch (e: any) {
-            return { success: false, error: e.message };
+        } catch (e: unknown) {
+            const errObj = e as { message?: string } | null | undefined;
+            return { success: false, error: errObj?.message };
         }
     },
 
@@ -699,10 +776,10 @@ export const saleRepository: SaleRepository = {
         return 0;
     },
 
-    async getSaleDetail(saleId: string): Promise<any> {
+    async getSaleDetail(saleId: string): Promise<SaleDetailPayload> {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error('Sin conexión');
-        const { data, error } = await supabase.rpc('get_sale_detail' as any, {
+        const { data, error } = await supabase.rpc('get_sale_detail', {
             p_sale_id: saleId
         });
         if (error) {
@@ -727,12 +804,12 @@ export const saleRepository: SaleRepository = {
 
         if (error) {
             const mapped = mapRefundRpcError(error.message);
-            const err: any = new Error(mapped.message);
+            const err = new Error(mapped.message) as CodedRpcError;
             err.code = mapped.code;
             throw err;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawRefundCandidatesResult;
         const rows: RefundCandidateSale[] = Array.isArray(res?.data) ? res.data : [];
         return rows.map((sale) => ({
             ...sale,
@@ -767,15 +844,15 @@ export const saleRepository: SaleRepository = {
 
         if (error) {
             const mapped = mapRefundRpcError(error.message);
-            const err: any = new Error(mapped.message);
+            const err = new Error(mapped.message) as CodedRpcError;
             err.code = mapped.code;
             throw err;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawProcessRefundResult;
         if (!res || res.success === false || !res.data) {
             const mapped = mapRefundRpcError(res?.error || 'Error procesando reembolso');
-            const err: any = new Error(mapped.message);
+            const err = new Error(mapped.message) as CodedRpcError;
             err.code = mapped.code;
             throw err;
         }

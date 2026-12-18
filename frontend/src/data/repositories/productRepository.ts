@@ -56,6 +56,148 @@ const TABLE_NAME = 'products';
 // Type Alias for DB Row
 type ProductDB = Database['public']['Tables']['products']['Row'];
 
+/** Raw product row returned by buscar_producto_pos (paginación POS). */
+interface RawPosProductRow {
+    id: string;
+    name: string;
+    plu?: string | null;
+    price?: number | string | null;
+    current_stock?: number | string | null;
+    min_stock?: number | string | null;
+    brand?: string | null;
+    category?: string | null;
+    is_weighable?: boolean | null;
+    measurement_unit?: string | null;
+}
+
+/** Raw JSON payload of buscar_producto_pos (Returns: Json). */
+interface RawPosSearchResult {
+    data?: RawPosProductRow[];
+    count?: number;
+    match_type?: string;
+}
+
+/** Raw JSON payload of simple mutation RPCs (Returns: Json). */
+interface RawSimpleMutationResult {
+    success?: boolean;
+    error?: string;
+}
+
+/** Raw movement row of get_inventory_kardex. */
+interface RawKardexRow {
+    id: string;
+    movement_type: string;
+    quantity: number | string;
+    reason?: string | null;
+    created_at: string;
+    actor_name?: string | null;
+    actor_role?: string | null;
+    unit_cost?: number | string | null;
+    reference_sale_price?: number | string | null;
+    reversed_movement_id?: string | null;
+    is_reversed?: boolean | null;
+    supplier_name?: string | null;
+}
+
+/** Raw actor row of get_inventory_kardex. */
+interface RawKardexActor {
+    actor_key: string;
+    actor_name: string;
+    actor_role: string;
+}
+
+/** Raw JSON payload of get_inventory_kardex (Returns: Json). */
+interface RawKardexResult {
+    data?: RawKardexRow[];
+    actors?: RawKardexActor[];
+}
+
+/** Raw data payload of rpc_registrar_salida_logistica. */
+interface RawLogisticExitData {
+    movement_id: string;
+    product_id: string;
+    batch_id?: string | null;
+    movement_type: LogisticExitType;
+    quantity: number | string;
+    new_stock: number | string;
+    unit_cost?: number | string | null;
+    actor_name: string;
+    actor_role: string;
+    created_at: string;
+}
+
+/** Raw JSON payload of rpc_registrar_salida_logistica (Returns: Json). */
+interface RawLogisticExitResult {
+    success?: boolean;
+    error?: string;
+    data?: RawLogisticExitData;
+}
+
+/** Raw data payload of rpc_registrar_entrada_masiva. */
+interface RawBulkEntryData {
+    items_processed?: number | string | null;
+    processed_count?: number | string | null;
+    total_units?: number | string | null;
+    total_entry_cost?: number | string | null;
+    created_batch_ids?: string[] | null;
+    actor_name?: string | null;
+    timestamp?: string | null;
+}
+
+/** Raw JSON payload of rpc_registrar_entrada_masiva (Returns: Json). */
+interface RawBulkEntryResult {
+    success?: boolean;
+    error?: string;
+    data?: RawBulkEntryData;
+}
+
+/** Raw JSON payload of rpc_obtener_lotes_activos_tienda (Returns: Json). */
+interface RawStoreBatchesResult {
+    success?: boolean;
+    error?: string;
+    has_open_cash_session?: boolean;
+    batches?: InventoryBatch[];
+}
+
+/** Raw data payload of rpc_aplicar_inventariado_fisico. */
+interface RawPhysicalCountData {
+    verified_total?: number | string | null;
+    unchanged_count?: number | string | null;
+    adjusted_count?: number | string | null;
+    shortages_count?: number | string | null;
+    surpluses_count?: number | string | null;
+    timestamp?: string | null;
+}
+
+/** Raw JSON payload of rpc_aplicar_inventariado_fisico (Returns: Json). */
+interface RawPhysicalCountResult {
+    success?: boolean;
+    error?: string;
+    data?: RawPhysicalCountData;
+}
+
+/** Raw data payload of rpc_registrar_contra_movimiento. */
+interface RawCounterMovementData {
+    counter_movement_id: string;
+    new_stock: number | string;
+    quantity: number | string;
+}
+
+/** Raw JSON payload of rpc_registrar_contra_movimiento (Returns: Json). */
+interface RawCounterMovementResult {
+    success?: boolean;
+    error?: string;
+    data?: RawCounterMovementData;
+}
+
+/** Raw JSON payload of rpc_actualizar_producto_catalogo (Returns: Json). */
+interface RawUpdateCatalogResult {
+    success: boolean;
+    error?: string;
+    code?: string;
+    data?: unknown;
+}
+
 // Measurement Units: DB uses 'unidad', Frontend domain uses 'un'
 // Translation happens in mapper (toDomain/toPersistence) — QA-FIX-001
 
@@ -278,7 +420,7 @@ function normalizePosPrefix(value: string): string {
         .replace(/[úü]/g, 'u');
 }
 
-function mapRpcPosProduct(item: any, storeId: string): Product {
+function mapRpcPosProduct(item: RawPosProductRow, storeId: string): Product {
     const unitRaw = item.measurement_unit;
     return {
         id: item.id,
@@ -331,7 +473,7 @@ export interface ProductRepository extends EntityRepository<Product> {
         category?: string;
         brand?: string;
         expectedOldCost?: number;
-    }): Promise<{ success: boolean; data?: any; error?: string; code?: string }>;
+    }): Promise<{ success: boolean; data?: unknown; error?: string; code?: string }>;
 }
 
 // Create base repository with Mappers
@@ -426,12 +568,12 @@ export const productRepository: ProductRepository = {
                 throw new Error(error.message || 'Error al cargar productos del POS');
             }
 
-            const res = data as any;
+            const res = data as unknown as RawPosSearchResult;
             if (!res || !Array.isArray(res.data)) {
                 throw new Error('Respuesta inválida del servidor al buscar productos.');
             }
 
-            const mapped = res.data.map((item: any) => mapRpcPosProduct(item, params.storeId));
+            const mapped = res.data.map((item: RawPosProductRow) => mapRpcPosProduct(item, params.storeId));
 
             // Enrich the offline catalog with this server-confirmed page
             // (upsertBulk preserves the rest of the cached catalog).
@@ -523,7 +665,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawSimpleMutationResult;
         if (res && res.success === false) {
             logger.error('[ProductRepo] Failed to soft delete product (Business Error)', res.error);
             throw new Error(res.error || 'Error desconocido al eliminar el producto');
@@ -650,9 +792,9 @@ export const productRepository: ProductRepository = {
                         });
 
                         if (!error && rpcRes) {
-                            const payload = rpcRes as any;
+                            const payload = rpcRes as unknown as RawKardexResult;
                             const rows = Array.isArray(payload.data) ? payload.data : [];
-                            remoteHistory = rows.map((m: any): InventoryMovementHistory => ({
+                            remoteHistory = rows.map((m: RawKardexRow): InventoryMovementHistory => ({
                                 id: m.id,
                                 type: m.movement_type,
                                 quantity: Number(m.quantity),
@@ -739,8 +881,8 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const payload = (rpcRes as any) || {};
-        const movements: InventoryMovementHistory[] = (Array.isArray(payload.data) ? payload.data : []).map((m: any) => ({
+        const payload = (rpcRes as unknown as RawKardexResult) || ({} as RawKardexResult);
+        const movements: InventoryMovementHistory[] = (Array.isArray(payload.data) ? payload.data : []).map((m: RawKardexRow) => ({
             id: m.id,
             type: m.movement_type,
             quantity: Number(m.quantity),
@@ -756,7 +898,7 @@ export const productRepository: ProductRepository = {
             supplierName: m.supplier_name || null
         }));
 
-        const actors: KardexActorOption[] = (Array.isArray(payload.actors) ? payload.actors : []).map((a: any) => ({
+        const actors: KardexActorOption[] = (Array.isArray(payload.actors) ? payload.actors : []).map((a: RawKardexActor) => ({
             actorKey: a.actor_key,
             actorName: a.actor_name,
             actorRole: a.actor_role
@@ -857,7 +999,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawSimpleMutationResult;
         if (res && !res.success) {
             throw new Error(res.error || 'Error registrando entrada');
         }
@@ -892,7 +1034,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawLogisticExitResult;
         if (!res || res.success === false || !res.data) {
             throw new Error(res?.error || 'Error al registrar salida logística');
         }
@@ -949,7 +1091,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawBulkEntryResult;
         if (!res || res.success === false || !res.data) {
             throw new Error(res?.error || 'Error al registrar entrada masiva');
         }
@@ -990,7 +1132,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawStoreBatchesResult;
         if (!res || res.success === false) {
             throw new Error(res?.error || 'Error verificando lotes activos y estado de caja');
         }
@@ -998,7 +1140,7 @@ export const productRepository: ProductRepository = {
         return {
             hasOpenCashSession: Boolean(res.has_open_cash_session),
             batches: Array.isArray(res.batches)
-                ? res.batches.map((b: any) => ({
+                ? res.batches.map((b: InventoryBatch) => ({
                     ...b,
                     quantity_initial: Number(b.quantity_initial ?? 0),
                     quantity_remaining: Number(b.quantity_remaining ?? 0),
@@ -1042,7 +1184,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawPhysicalCountResult;
         if (!res || res.success === false || !res.data) {
             throw new Error(res?.error || 'Error aplicando el inventariado físico');
         }
@@ -1087,7 +1229,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawCounterMovementResult;
         if (!res || res.success === false || !res.data) {
             throw new Error(res?.error || 'Error registrando contra-movimiento');
         }
@@ -1130,7 +1272,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawSimpleMutationResult;
         if (res && !res.success) {
             throw new Error(res.error || 'Error actualizando precio del lote');
         }
@@ -1154,7 +1296,7 @@ export const productRepository: ProductRepository = {
         category?: string;
         brand?: string;
         expectedOldCost?: number;
-    }): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    }): Promise<{ success: boolean; data?: unknown; error?: string; code?: string }> {
         const isOnline = isSupabaseConfigured() && navigator.onLine;
         if (!isOnline) {
             throw new Error('OFFLINE_NOT_ALLOWED: La edición de catálogo requiere conexión activa a internet.');
@@ -1182,7 +1324,7 @@ export const productRepository: ProductRepository = {
             const rawMessage = error.message || 'Error al actualizar producto en catálogo';
             const prefixMatch = rawMessage.match(/^([A-Z0-9_]+):/);
             if (prefixMatch) {
-                const businessError: any = new Error(rawMessage);
+                const businessError = new Error(rawMessage) as Error & { code?: string; sqlState?: string };
                 businessError.code = prefixMatch[1];
                 businessError.sqlState = error.code;
                 throw businessError;
@@ -1190,7 +1332,7 @@ export const productRepository: ProductRepository = {
             throw error;
         }
 
-        const res = data as any;
+        const res = data as unknown as RawUpdateCatalogResult;
         if (res && res.success) {
             // Actualizar caché IDB local de forma asíncrona preservando stock
             try {

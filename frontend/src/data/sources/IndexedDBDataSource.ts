@@ -108,8 +108,8 @@ export function getDB(): Promise<IDBPDatabase> {
  * Serialize Decimal instances to strings for IDB storage.
  * IDB can't store class instances (Decimal), only plain objects.
  */
-function serializeForIDB<T>(item: T, decimalFields: string[]): Record<string, any> {
-    const serialized: Record<string, any> = { ...item as any };
+function serializeForIDB<T>(item: T, decimalFields: string[]): Record<string, unknown> {
+    const serialized: Record<string, unknown> = { ...(item as unknown as Record<string, unknown>) };
     for (const field of decimalFields) {
         if (serialized[field] instanceof Decimal) {
             serialized[field] = serialized[field].toString();
@@ -121,12 +121,12 @@ function serializeForIDB<T>(item: T, decimalFields: string[]): Record<string, an
 /**
  * Hydrate Decimal fields from stored strings back to Decimal instances.
  */
-function hydrateFromIDB<T>(raw: Record<string, any>, decimalFields: string[]): T {
-    const hydrated: Record<string, any> = { ...raw };
+function hydrateFromIDB<T>(raw: Record<string, unknown>, decimalFields: string[]): T {
+    const hydrated: Record<string, unknown> = { ...raw };
     for (const field of decimalFields) {
         if (hydrated[field] !== null && hydrated[field] !== undefined) {
             try {
-                hydrated[field] = new Decimal(hydrated[field]);
+                hydrated[field] = new Decimal(hydrated[field] as Decimal.Value);
             } catch {
                 // If the value can't be parsed as Decimal, leave it as-is
                 logger.warn(`[IDB] Failed to hydrate Decimal field: ${field}`, hydrated[field]);
