@@ -37,16 +37,27 @@ export interface HistoryCashSessionRow {
     opened_by_name?: string | null;
     closed_by_name?: string | null;
     event_type?: string | null;
+    transfer_total?: number;
+    credit_total?: number;
+    income_efectivo?: number;
+    income_nequi?: number;
+    income_llave_bre?: number;
     [key: string]: unknown;
 }
 
 export interface HistoryPurchaseRow {
     id: string;
+    product_id?: string | null;
     product_name: string;
     quantity: number;
+    measurement_unit?: string | null;
+    unit_cost?: number | null;
+    supplier_id?: string | null;
     supplier_name?: string | null;
     invoice_reference?: string | null;
     payment_type?: string | null;
+    reason?: string | null;
+    notes?: string | null;
     created_at: string;
     actor_name?: string | null;
     created_by_name?: string | null;
@@ -55,9 +66,13 @@ export interface HistoryPurchaseRow {
 
 export interface HistoryCreditRow {
     id: string;
+    client_id?: string | null;
     transaction_type?: string;
+    payment_method?: string | null;
     client_name?: string | null;
     description?: string | null;
+    previous_balance?: number;
+    new_balance?: number;
     created_at: string;
     amount: number;
     actor_name?: string | null;

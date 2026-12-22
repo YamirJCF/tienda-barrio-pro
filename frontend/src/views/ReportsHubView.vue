@@ -1,36 +1,51 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, BarChart3, History } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next';
 import FinancialDashboardTab from '../components/reports/FinancialDashboardTab.vue';
+import ProductPerformanceTab from '../components/reports/ProductPerformanceTab.vue';
+import ShoppingListTab from '../components/reports/ShoppingListTab.vue';
 import AuditHistoryTab from '../components/reports/AuditHistoryTab.vue';
 import BottomNav from '../components/BottomNav.vue';
 
-type ReportTab = 'dashboard' | 'history';
+export type ReportTab = 'summary' | 'products' | 'buy' | 'history';
 
 const route = useRoute();
 const router = useRouter();
 
+const tabs: Array<{ id: ReportTab; label: string }> = [
+  { id: 'summary', label: 'Resumen' },
+  { id: 'products', label: 'Productos' },
+  { id: 'buy', label: 'Comprar' },
+  { id: 'history', label: 'Historial' },
+];
+
 const resolveTabFromRoute = (): ReportTab => {
-  if (route.path === '/history') {
-    return 'history';
-  }
-  if (route.path === '/admin/financial-dashboard') {
-    return 'dashboard';
-  }
-  if (route.query.tab === 'history') {
-    return 'history';
-  }
-  if (route.query.tab === 'dashboard') {
-    return 'dashboard';
-  }
+  if (route.path === '/history') return 'history';
+  if (route.path === '/admin/financial-dashboard') return 'summary';
+
+  const qTab = typeof route.query.tab === 'string' ? route.query.tab : '';
+  if (qTab === 'summary' || qTab === 'dashboard') return 'summary';
+  if (qTab === 'products') return 'products';
+  if (qTab === 'buy') return 'buy';
+  if (qTab === 'history') return 'history';
+
   if (route.query.saleId || route.query.sessionId || route.query.domain) {
     return 'history';
   }
-  return 'dashboard';
+  return 'summary';
 };
 
 const activeTab = ref<ReportTab>(resolveTabFromRoute());
+
+const headerTime = computed(() =>
+  new Intl.DateTimeFormat('es-CO', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'America/Bogota',
+  }).format(new Date())
+);
 
 const initialHistoryDomain = computed(() =>
   typeof route.query.domain === 'string' ? route.query.domain : undefined
@@ -44,13 +59,18 @@ const initialSessionId = computed(() =>
 
 const normalizeAliasIfNeeded = () => {
   if (route.path === '/admin/financial-dashboard') {
-    activeTab.value = 'dashboard';
-    router.replace({ path: '/reports', query: { ...route.query, tab: 'dashboard' } });
+    activeTab.value = 'summary';
+    router.replace({ path: '/reports', query: { ...route.query, tab: 'summary' } });
     return true;
   }
   if (route.path === '/history') {
     activeTab.value = 'history';
     router.replace({ path: '/reports', query: { ...route.query, tab: 'history' } });
+    return true;
+  }
+  if (route.query.tab === 'dashboard') {
+    activeTab.value = 'summary';
+    router.replace({ path: '/reports', query: { ...route.query, tab: 'summary' } });
     return true;
   }
   return false;
@@ -84,68 +104,62 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background-light dark:bg-background-dark flex flex-col pb-16">
-    <!-- Header Global del Hub -->
-    <header class="sticky top-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-      <div class="flex items-center justify-between px-4 h-[56px] max-w-3xl mx-auto w-full">
-        <button
-          type="button"
-          data-testid="reports-back-btn"
-          @click="goBack"
-          class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-        >
-          <ArrowLeft :size="20" :stroke-width="1.5" />
-          <span class="text-sm font-medium">Volver</span>
-        </button>
-        <h1 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-          Reportes
-        </h1>
-        <div class="w-16"></div>
-      </div>
-
-      <!-- Segmented Switcher Accessible -->
-      <div class="px-4 pb-3 pt-1 max-w-3xl mx-auto w-full">
-        <div
-          role="tablist"
-          aria-label="Secciones de reportes"
-          class="flex h-10 w-full items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 p-1"
-        >
+  <div class="min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-slate-100 flex flex-col pb-20">
+    <!-- Cabecera limpia + Barra fija de 4 pestañas hermanas -->
+    <header class="sticky top-0 z-40 bg-[#fdf9e9]/95 dark:bg-[#12161a]/95 backdrop-blur-sm">
+      <div class="max-w-md mx-auto w-full flex items-center justify-between px-2 pt-1.5 pb-1">
+        <div class="flex items-center gap-1">
           <button
             type="button"
-            role="tab"
-            :aria-selected="activeTab === 'dashboard'"
-            data-testid="reports-tab-dashboard"
-            class="flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg px-2 transition-all text-xs font-semibold"
-            :class="activeTab === 'dashboard'
-              ? 'bg-white dark:bg-slate-700 text-primary dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
-            @click="switchTab('dashboard')"
+            data-testid="reports-back-btn"
+            aria-label="Volver"
+            @click="goBack"
+            class="w-12 h-12 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-full text-[#1c1c13] dark:text-slate-100 hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
           >
-            <BarChart3 :size="15" />
-            <span>Resumen</span>
+            <ArrowLeft :size="22" :stroke-width="2" />
           </button>
-
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'history'"
-            data-testid="reports-tab-history"
-            class="flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg px-2 transition-all text-xs font-semibold"
-            :class="activeTab === 'history'
-              ? 'bg-white dark:bg-slate-700 text-primary dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
-            @click="switchTab('history')"
-          >
-            <History :size="15" />
-            <span>Historial</span>
-          </button>
+          <h1 class="text-lg font-bold tracking-tight text-[#1c1c13] dark:text-slate-100">
+            Reportes
+          </h1>
         </div>
+        <span class="pr-3 text-xs font-medium font-mono tabular-nums text-[#525c5a] dark:text-slate-400">
+          {{ headerTime }}
+        </span>
       </div>
+
+      <nav
+        aria-label="Secciones de reportes"
+        role="tablist"
+        class="max-w-md mx-auto w-full grid grid-cols-4 px-4 border-b border-[#e6e3d3] dark:border-[#333c48]"
+      >
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.id"
+          :data-testid="`reports-tab-${tab.id}`"
+          @click="switchTab(tab.id)"
+          class="min-h-[48px] flex items-center justify-center text-sm transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          :class="
+            activeTab === tab.id
+              ? 'font-bold text-[#0f766e] dark:text-[#14b8a6] border-b-2 border-[#0f766e] dark:border-[#14b8a6]'
+              : 'font-medium text-[#525c5a] dark:text-slate-400 hover:text-[#1c1c13] dark:hover:text-slate-200'
+          "
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
     </header>
 
-    <!-- Lazy Tab Mounting (v-if / v-else prevents background RPC fan-out) -->
-    <main class="flex-1">
-      <FinancialDashboardTab v-if="activeTab === 'dashboard'" />
+    <!-- Montaje lazy por pestaña -->
+    <main class="flex-1 max-w-md mx-auto w-full">
+      <FinancialDashboardTab
+        v-if="activeTab === 'summary'"
+        @go-buy="switchTab('buy')"
+      />
+      <ProductPerformanceTab v-else-if="activeTab === 'products'" />
+      <ShoppingListTab v-else-if="activeTab === 'buy'" />
       <AuditHistoryTab
         v-else
         :initial-domain="initialHistoryDomain"

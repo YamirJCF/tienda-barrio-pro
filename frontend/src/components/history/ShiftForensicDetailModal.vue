@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import cashRepository, {
-  type MultichannelCashHistoryItem,
-  type ShiftForensicReport,
-} from '../../data/repositories/cashRepository';
+import cashRepository, { type ShiftForensicReport } from '../../data/repositories/cashRepository';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
-import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
-import { AlertTriangle, CheckCircle2, ShieldAlert, Vault, RefreshCw } from 'lucide-vue-next';
-
-type ChannelFilter = 'all' | 'efectivo' | 'digitales' | 'nequi' | 'llave_bre';
+import { AlertCircle, ChevronDown, RefreshCw } from 'lucide-vue-next';
 
 const props = defineProps<{
   modelValue: boolean;
   sessionId: string | null;
+  sessionSummary?: Record<string, unknown> | null;
 }>();
 
 const emit = defineEmits<{
@@ -22,73 +17,23 @@ const emit = defineEmits<{
 
 const { formatWithSign } = useCurrencyFormat();
 const isLoading = ref(false);
-const isLoadingMovements = ref(false);
 const error = ref<string | null>(null);
-const movementsError = ref<string | null>(null);
 const report = ref<ShiftForensicReport | null>(null);
-const selectedChannel = ref<ChannelFilter>('all');
-const filteredMovements = ref<MultichannelCashHistoryItem[] | null>(null);
-const filteredMovementsCount = ref<number | null>(null);
-
-const channelFilters: Array<{ value: ChannelFilter; label: string }> = [
-  { value: 'all', label: 'Todos' },
-  { value: 'efectivo', label: 'Efectivo' },
-  { value: 'digitales', label: 'Digitales' },
-  { value: 'nequi', label: 'Nequi' },
-  { value: 'llave_bre', label: 'Llave Bre-B' },
-];
+const showFullBreakdown = ref(false);
 
 const loadReport = async (sessionId: string) => {
   isLoading.value = true;
   error.value = null;
-  movementsError.value = null;
   report.value = null;
-  selectedChannel.value = 'all';
-  filteredMovements.value = null;
-  filteredMovementsCount.value = null;
+  showFullBreakdown.value = false;
   try {
     report.value = await cashRepository.getShiftForensicReport(sessionId);
-  } catch (e: any) {
-    error.value = e?.message || 'Error al cargar el expediente forense del turno';
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Error al cargar el detalle del turno';
   } finally {
     isLoading.value = false;
   }
 };
-
-const filterByChannel = async (channel: ChannelFilter) => {
-  if (!report.value) return;
-  selectedChannel.value = channel;
-  movementsError.value = null;
-
-  if (channel === 'all') {
-    filteredMovements.value = null;
-    filteredMovementsCount.value = null;
-    return;
-  }
-
-  isLoadingMovements.value = true;
-  try {
-    const res = await cashRepository.getMultichannelCashHistory({
-      storeId: report.value.session.store_id,
-      sessionId: report.value.session.id,
-      paymentMethod: channel,
-      limit: 100,
-      offset: 0,
-    });
-    filteredMovements.value = res.data;
-    filteredMovementsCount.value = res.count;
-  } catch (e: any) {
-    movementsError.value = e?.message || 'Error al filtrar movimientos multicanal';
-    filteredMovements.value = [];
-  } finally {
-    isLoadingMovements.value = false;
-  }
-};
-
-const displayedMovements = computed(() => {
-  if (filteredMovements.value !== null) return filteredMovements.value;
-  return report.value?.movements || [];
-});
 
 watch(
   () => [props.modelValue, props.sessionId] as const,
@@ -98,9 +43,7 @@ watch(
     } else if (!open) {
       report.value = null;
       error.value = null;
-      movementsError.value = null;
-      filteredMovements.value = null;
-      filteredMovementsCount.value = null;
+      showFullBreakdown.value = false;
     }
   },
   { immediate: true }
@@ -108,205 +51,247 @@ watch(
 
 const close = () => emit('update:modelValue', false);
 
-const channelLabel = (channel: string) => {
-  if (channel === 'nequi') return 'Nequi';
-  if (channel === 'llave_bre') return 'Llave Bre-B';
-  return 'Efectivo';
+const formatShiftDate = (iso?: string | null): string => {
+  if (!iso) return '—';
+  return new Intl.DateTimeFormat('es-CO', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'America/Bogota',
+  }).format(new Date(iso));
 };
+
+const isClosed = computed(() => report.value?.session.status === 'closed');
+
+const differenceValue = computed(() => {
+  const diff = report.value?.session.difference;
+  return diff === null || diff === undefined ? null : Number(diff);
+});
+
+const statusBadge = computed(() => {
+  if (!report.value) return null;
+  if (!isClosed.value) {
+    return {
+      label: 'Abierto',
+      classes: 'bg-[#e6f4f2] text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6]',
+    };
+  }
+  if (differenceValue.value === null) {
+    return {
+      label: 'Sin conteo',
+      classes: 'bg-[#ffedd5] text-[#9a3412] dark:bg-amber-950/50 dark:text-amber-300',
+    };
+  }
+  if (differenceValue.value === 0) {
+    return {
+      label: 'Cuadrado',
+      classes: 'bg-[#e6f4f2] text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6]',
+    };
+  }
+  if (differenceValue.value < 0) {
+    return {
+      label: 'Faltante',
+      classes: 'bg-[#fde8e8] text-[#ba1a1a] dark:bg-rose-950/50 dark:text-rose-300',
+    };
+  }
+  return {
+    label: 'Sobrante',
+    classes: 'bg-[#ffedd5] text-[#9a3412] dark:bg-amber-950/50 dark:text-amber-300',
+  };
+});
+
+const transferTotal = computed(() => {
+  const fromSummary = props.sessionSummary?.transfer_total;
+  if (fromSummary !== undefined && fromSummary !== null) {
+    return Number(fromSummary);
+  }
+  const nequi = Number(report.value?.financial_summary.total_sales_nequi ?? 0);
+  const breb = Number(report.value?.financial_summary.total_sales_llave_bre ?? 0);
+  return nequi + breb;
+});
+
+const creditTotal = computed(() => {
+  const fromSummary = props.sessionSummary?.credit_total;
+  if (fromSummary !== undefined && fromSummary !== null) {
+    return Number(fromSummary);
+  }
+  return 0;
+});
+
+const cashIncomeTotal = computed(() => {
+  const fromSummary = props.sessionSummary?.income_efectivo;
+  if (fromSummary !== undefined && fromSummary !== null) {
+    return Number(fromSummary);
+  }
+  return Number(report.value?.financial_summary.total_sales_cash ?? 0);
+});
 </script>
 
 <template>
   <BaseModal
     :modelValue="modelValue"
     @update:modelValue="emit('update:modelValue', $event)"
+    variant="sheet"
     maxHeight="90vh"
     showCloseButton
-    :showDragHandle="false"
     data-test="shift-forensic-modal"
   >
     <template #header>
-      <div class="flex items-center gap-2.5">
-        <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-          <Vault :size="20" />
-        </div>
-        <div>
-          <h2 class="text-base font-bold text-slate-900 dark:text-white">Expediente Forense de Turno</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Instantánea inmutable (Efectivo / Nequi / Llave Bre-B)
-          </p>
-        </div>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h2 class="text-lg font-bold text-[#1c1c13] dark:text-slate-100">
+          {{ isClosed ? 'Turno cerrado' : 'Turno abierto' }}
+        </h2>
+        <span
+          v-if="statusBadge"
+          data-testid="shift-status-badge"
+          class="inline-flex items-center text-xs font-bold rounded-full px-2.5 py-0.5"
+          :class="statusBadge.classes"
+        >
+          {{ statusBadge.label }}
+        </span>
       </div>
     </template>
 
-    <!-- Body -->
-    <div class="p-5 space-y-5">
-      <div v-if="isLoading" class="py-12 text-center space-y-2">
-        <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p class="text-xs text-slate-500">Consultando reporte forense en servidor...</p>
+    <div class="px-4 pb-6 space-y-5">
+      <div v-if="isLoading" class="py-10 text-center space-y-2">
+        <div class="w-7 h-7 border-2 border-[#0f766e] border-t-transparent rounded-full animate-spin mx-auto" />
+        <p class="text-xs text-[#525c5a] dark:text-slate-400">Cargando detalle del turno...</p>
       </div>
 
-      <div v-else-if="error" class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800 p-4 text-center space-y-3">
-        <AlertTriangle :size="28" class="text-rose-500 mx-auto" />
-        <p class="text-sm font-semibold text-rose-700 dark:text-rose-300">{{ error }}</p>
-        <BaseButton v-if="sessionId" size="sm" variant="outline" @click="loadReport(sessionId)">
-          <RefreshCw :size="14" class="mr-1" /> Reintentar
-        </BaseButton>
+      <div
+        v-else-if="error"
+        role="alert"
+        class="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/30 p-4 text-center space-y-3"
+      >
+        <AlertCircle :size="24" class="text-[#ba1a1a] dark:text-rose-400 mx-auto" />
+        <p class="text-sm font-semibold text-[#ba1a1a] dark:text-rose-300">{{ error }}</p>
+        <button
+          v-if="sessionId"
+          type="button"
+          @click="loadReport(sessionId)"
+          class="min-h-[48px] px-4 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <RefreshCw :size="14" />
+          <span>Reintentar</span>
+        </button>
       </div>
 
       <template v-else-if="report">
-        <!-- Sesión y Firmas -->
-        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-500">
-              Apertura: <strong class="text-slate-800 dark:text-slate-200">{{ report.session.opened_by_name }}</strong>
-              ({{ report.session.opened_by_role }})
+        <!-- Metadatos compactos -->
+        <div class="space-y-0.5 text-xs text-[#525c5a] dark:text-slate-400">
+          <p>
+            Abrió: {{ report.session.opened_by_name }} · {{ formatShiftDate(report.session.opened_at) }}
+          </p>
+          <p v-if="isClosed">
+            Cerró: {{ report.session.closed_by_name || (report.session.forced_close ? 'Sistema (24h)' : 'Sin registro') }} · {{ formatShiftDate(report.session.closed_at) }}
+          </p>
+        </div>
+
+        <!-- 3 cifras protagonistas del arqueo -->
+        <div class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl divide-y divide-[#e6e3d3] dark:divide-[#333c48]">
+          <div class="flex items-center justify-between px-4 py-3 min-h-[48px]">
+            <span class="text-sm font-bold text-[#1c1c13] dark:text-slate-100">Esperado en cajón</span>
+            <span class="font-mono tabular-nums text-sm font-bold text-[#1c1c13] dark:text-slate-100 text-right">
+              {{ report.session.expected_balance !== null ? formatWithSign(report.session.expected_balance) : '—' }}
             </span>
-            <span class="text-xs font-semibold text-slate-500">
-              Cierre: <strong class="text-slate-800 dark:text-slate-200">{{ report.session.closed_by_name || (report.session.forced_close ? 'Sistema (24h)' : 'Turno abierto') }}</strong>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-3 min-h-[48px]">
+            <span class="text-sm font-bold text-[#1c1c13] dark:text-slate-100">Contado al cerrar</span>
+            <span class="font-mono tabular-nums text-sm font-bold text-[#1c1c13] dark:text-slate-100 text-right">
+              {{ report.session.actual_balance !== null ? formatWithSign(report.session.actual_balance) : 'Sin conteo' }}
             </span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            <div class="bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200/70 dark:border-slate-700">
-              <p class="text-[10px] uppercase font-bold text-slate-400">Base Inicial</p>
-              <p class="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white">{{ formatWithSign(report.session.opening_balance) }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200/70 dark:border-slate-700">
-              <p class="text-[10px] uppercase font-bold text-slate-400">Esperado</p>
-              <p class="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {{ report.session.expected_balance !== null ? formatWithSign(report.session.expected_balance) : '—' }}
-              </p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200/70 dark:border-slate-700">
-              <p class="text-[10px] uppercase font-bold text-slate-400">Contado Real</p>
-              <p class="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {{ report.session.actual_balance !== null ? formatWithSign(report.session.actual_balance) : 'Sin conteo' }}
-              </p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200/70 dark:border-slate-700">
-              <p class="text-[10px] uppercase font-bold text-slate-400">Descuadre / Intentos</p>
-              <p
-                class="text-sm font-bold font-mono tabular-nums"
-                :class="report.session.difference === 0 ? 'text-emerald-600' : 'text-rose-600'"
-              >
-                {{ report.session.difference !== null ? formatWithSign(report.session.difference) : 'Pendiente' }}
-                <span class="text-[10px] font-medium text-slate-400">({{ report.session.closing_attempts }}/3)</span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Desglose Multicanal y Egresos (100% Read Model, sin aritmética en cliente) -->
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Resumen Financiero del Turno</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p class="text-slate-400">Ventas Efectivo</p>
-              <p class="font-bold font-mono tabular-nums text-slate-900 dark:text-white text-sm mt-0.5">{{ formatWithSign(report.financial_summary.total_sales_cash) }}</p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p class="text-slate-400">Ventas Nequi</p>
-              <p class="font-bold font-mono tabular-nums text-slate-900 dark:text-white text-sm mt-0.5">{{ formatWithSign(report.financial_summary.total_sales_nequi) }}</p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p class="text-slate-400">Llave Bre-B</p>
-              <p class="font-bold font-mono tabular-nums text-slate-900 dark:text-white text-sm mt-0.5">{{ formatWithSign(report.financial_summary.total_sales_llave_bre) }}</p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p class="text-slate-400">Abonos Clientes</p>
-              <p class="font-bold font-mono tabular-nums text-emerald-600 text-sm mt-0.5">{{ formatWithSign(report.financial_summary.total_client_abonos) }}</p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800" data-testid="shift-forensic-opex">
-              <p class="text-slate-400">Gastos de Caja</p>
-              <p class="font-bold font-mono tabular-nums text-rose-600 text-sm mt-0.5">
-                -{{ formatWithSign(report.financial_summary.total_opex_expenses) }}
-              </p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800" data-testid="shift-forensic-refunds">
-              <p class="text-slate-400">Reembolsos</p>
-              <p class="font-bold font-mono tabular-nums text-rose-600 text-sm mt-0.5">
-                -{{ formatWithSign(report.financial_summary.total_refunds) }}
-              </p>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 sm:col-span-3">
-              <p class="text-slate-400">Pagos a Proveedores</p>
-              <p class="font-bold font-mono tabular-nums text-amber-600 text-sm mt-0.5">-{{ formatWithSign(report.financial_summary.total_supplier_payments) }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Ruido Operativo -->
-        <div
-          v-if="report.operational_noise.voided_sales.length > 0 || report.operational_noise.security_alerts.length > 0"
-          class="rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/20 p-4 space-y-2"
-        >
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-            <ShieldAlert :size="15" /> Ruido Operativo y Alertas ({{ report.operational_noise.voided_sales.length + report.operational_noise.security_alerts.length }})
-          </h3>
-          <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-            <li v-for="v in report.operational_noise.voided_sales" :key="v.sale_id" class="flex justify-between">
-              <span>Anulación Ticket #{{ v.ticket_number }} · {{ v.void_reason }} ({{ v.voided_by_name }})</span>
-              <span class="font-bold font-mono tabular-nums text-rose-600">{{ formatWithSign(v.total) }}</span>
-            </li>
-            <li v-for="a in report.operational_noise.security_alerts" :key="a.id" class="flex justify-between">
-              <span>{{ a.event_type }} · {{ a.actor_name }}</span>
-              <span class="uppercase font-bold text-[10px] px-1.5 py-0.5 rounded bg-amber-200/70 text-amber-900">{{ a.severity }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Movimientos con filtro Multicanal RPC (SDD-021 CHK-305) -->
-        <div class="space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Movimientos del Turno ({{ filteredMovementsCount ?? report.movements.length }})
-            </h3>
-            <div class="flex flex-wrap gap-1.5" data-test="shift-channel-filters">
-              <button
-                v-for="cf in channelFilters"
-                :key="cf.value"
-                type="button"
-                :data-channel="cf.value"
-                @click="filterByChannel(cf.value)"
-                class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors"
-                :class="
-                  selectedChannel === cf.value
-                    ? 'bg-primary text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-                "
-              >
-                {{ cf.label }}
-              </button>
-            </div>
-          </div>
-
-          <div v-if="isLoadingMovements" class="py-4 text-center text-xs text-slate-400">
-            Consultando movimientos multicanal...
-          </div>
-          <div v-else-if="movementsError" class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 p-3 text-xs text-rose-700 dark:text-rose-300">
-            {{ movementsError }}
-          </div>
-          <div v-else-if="displayedMovements.length === 0" class="text-xs text-slate-400 py-4 text-center flex items-center justify-center gap-1.5">
-            <CheckCircle2 :size="15" /> Sin movimientos registrados para este canal.
-          </div>
-          <div v-else class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-            <div
-              v-for="m in displayedMovements"
-              :key="m.id"
-              class="p-3 flex items-center justify-between gap-3 text-xs bg-white dark:bg-slate-900"
+          <div class="flex items-center justify-between px-4 py-3 min-h-[48px]">
+            <span class="text-sm font-bold text-[#1c1c13] dark:text-slate-100">Diferencia</span>
+            <span
+              data-testid="shift-difference-value"
+              class="font-mono tabular-nums text-sm font-bold text-right"
+              :class="
+                differenceValue === 0
+                  ? 'text-[#0f766e] dark:text-[#14b8a6]'
+                  : differenceValue !== null && differenceValue < 0
+                    ? 'text-[#ba1a1a] dark:text-rose-400'
+                    : 'text-[#9a3412] dark:text-amber-400'
+              "
             >
-              <div class="min-w-0">
-                <p class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ m.description }}</p>
-                <p class="text-[11px] text-slate-400">
-                  {{ channelLabel(m.payment_method) }} · {{ m.actor_name }} ({{ m.actor_role }})
-                </p>
-              </div>
-              <span
-                class="font-bold font-mono tabular-nums shrink-0"
-                :class="m.movement_type === 'ingreso' ? 'text-emerald-600' : 'text-rose-600'"
-              >
-                {{ m.movement_type === 'ingreso' ? '+' : '-' }}{{ formatWithSign(m.amount) }}
+              {{ differenceValue !== null ? formatWithSign(differenceValue) : 'Pendiente' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Divulgación progresiva -->
+        <div>
+          <button
+            type="button"
+            data-testid="shift-toggle-breakdown"
+            @click="showFullBreakdown = !showFullBreakdown"
+            class="min-h-[48px] inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f766e] dark:text-[#14b8a6] hover:underline"
+          >
+            <span>{{ showFullBreakdown ? 'Ocultar desglose completo' : 'Ver desglose completo' }}</span>
+            <ChevronDown
+              :size="18"
+              class="transition-transform duration-200"
+              :class="showFullBreakdown ? 'rotate-180' : ''"
+            />
+          </button>
+        </div>
+
+        <!-- Desglose completo -->
+        <div v-if="showFullBreakdown" class="space-y-4">
+          <div class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl divide-y divide-[#e6e3d3] dark:divide-[#333c48]">
+            <div class="flex items-center justify-between px-4 py-3 min-h-[48px]">
+              <span class="text-sm text-[#525c5a] dark:text-slate-400">Base inicial</span>
+              <span class="font-mono tabular-nums text-sm text-[#1c1c13] dark:text-slate-100">
+                {{ formatWithSign(report.session.opening_balance) }}
               </span>
+            </div>
+            <div class="flex items-center justify-between px-4 py-3 min-h-[48px]">
+              <span class="text-sm text-[#525c5a] dark:text-slate-400">Ingresos en efectivo</span>
+              <span class="font-mono tabular-nums text-sm text-[#1c1c13] dark:text-slate-100">
+                {{ formatWithSign(cashIncomeTotal) }}
+              </span>
+            </div>
+            <div
+              v-if="report.financial_summary.total_opex_expenses > 0"
+              data-testid="shift-forensic-opex"
+              class="flex items-center justify-between px-4 py-3 min-h-[48px]"
+            >
+              <span class="text-sm text-[#525c5a] dark:text-slate-400">Gastos de caja</span>
+              <span class="font-mono tabular-nums text-sm text-[#ba1a1a] dark:text-rose-400">
+                -{{ formatWithSign(report.financial_summary.total_opex_expenses) }}
+              </span>
+            </div>
+            <div
+              v-if="report.financial_summary.total_refunds > 0"
+              data-testid="shift-forensic-refunds"
+              class="flex items-center justify-between px-4 py-3 min-h-[48px]"
+            >
+              <span class="text-sm text-[#525c5a] dark:text-slate-400">Reembolsos</span>
+              <span class="font-mono tabular-nums text-sm text-[#ba1a1a] dark:text-rose-400">
+                -{{ formatWithSign(report.financial_summary.total_refunds) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="px-2 space-y-2">
+            <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Otros canales del turno</p>
+            <div class="flex flex-col space-y-2 text-sm text-[#1c1c13] dark:text-slate-100">
+              <div class="flex items-center justify-between">
+                <span class="text-[#525c5a] dark:text-slate-400">Transferencias:</span>
+                <span class="font-mono tabular-nums font-semibold whitespace-nowrap">
+                  {{ formatWithSign(transferTotal) }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#525c5a] dark:text-slate-400">Fiado:</span>
+                <span class="font-mono tabular-nums font-semibold whitespace-nowrap">
+                  {{ formatWithSign(creditTotal) }}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -314,8 +299,15 @@ const channelLabel = (channel: string) => {
     </div>
 
     <template #footer>
-      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
-        <BaseButton variant="outline" size="sm" @click="close">Cerrar</BaseButton>
+      <div class="p-4 border-t border-[#e6e3d3] dark:border-[#333c48] bg-[#fdf9e9] dark:bg-[#12161a]">
+        <button
+          type="button"
+          data-testid="shift-close-btn"
+          @click="close"
+          class="w-full min-h-[48px] bg-[#0f766e] text-white font-bold text-sm rounded-xl flex items-center justify-center active:scale-[0.99] transition-transform"
+        >
+          Cerrar
+        </button>
       </div>
     </template>
   </BaseModal>

@@ -930,7 +930,7 @@ isOneToOne: false
                            },
 "get_history_creditos":
 { Args: { "p_end_date"?: string,"p_start_date"?: string,"p_store_id": string }; Returns: {
-              "amount": number,"client_name": string,"created_at": string,"description": string,"employee_name": string,"id": string,"new_balance": number,"previous_balance": number,"transaction_type": string
+              "amount": number,"client_id": string,"client_name": string,"created_at": string,"description": string,"employee_name": string,"id": string,"new_balance": number,"payment_method": string,"previous_balance": number,"transaction_type": string
             }[]
                            },
 "get_history_ventas":
@@ -946,8 +946,8 @@ isOneToOne: false
 { Args: { "p_sale_id": string }; Returns: Json
                            },
 "get_smart_supply_report":
-{ Args: { "p_store_id": string }; Returns: {
-              "current_stock": number,"doi": number,"product_id": string,"product_name": string,"revenue_at_risk": number,"status": string,"suggestion": string,"velocity": number
+{ Args: { "p_coverage_days"?: number,"p_store_id": string,"p_supplier_id"?: string }; Returns: {
+              "calculated_at": string,"current_stock": number,"days_remaining": number,"doi": number,"lead_time_days": number,"measurement_unit": string,"product_id": string,"product_name": string,"revenue_at_risk": number,"status": string,"suggested_qty": number,"suggestion": string,"supplier_id": string | null,"supplier_name": string | null,"velocity": number
             }[]
                            },
 "get_stagnant_products":
@@ -1033,6 +1033,9 @@ isOneToOne: false
                            },
 "rpc_get_comprehensive_shift_report":
 { Args: { "p_session_id": string }; Returns: Json
+                           },
+"rpc_get_product_performance":
+{ Args: { "p_end_date"?: string,"p_start_date"?: string,"p_store_id": string }; Returns: Json
                            },
 "rpc_get_system_config":
 { Args: Record<PropertyKey, never>; Returns: Json
