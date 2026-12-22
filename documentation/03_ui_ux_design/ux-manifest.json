@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "adrVersion": "UX-ADR-009",
+  "adrVersion": "UX-ADR-010",
   "authorizedToastEngine": "frontend/src/components/ToastNotification.vue",
   "bottomNavRoutes": [
     "/",
@@ -107,6 +107,7 @@
       "name": "reports",
       "path": "/reports",
       "aliases": ["/admin/financial-dashboard", "/history"],
+      "tabs": ["summary", "products", "buy", "history"],
       "view": "frontend/src/views/ReportsHubView.vue",
       "context": "C6",
       "archetype": "E",

@@ -1,7 +1,7 @@
 # Contexto C6 — Inteligencia y Auditoría (Solo Lectura)
 
-> **Estado:** Consolidado Ola 2 (`UX-ADR-008` — 2026-11-25)  
-> **Marco rector:** [`UX_ARQUITECTURA_SISTEMA.md`](../UX_ARQUITECTURA_SISTEMA.md) · [`ux-manifest.json`](../ux-manifest.json) (`UX-ADR-008`)  
+> **Estado:** Rediseñado 4 Pestañas (`UX-ADR-010` — 2026-12-21)  
+> **Marco rector:** [`UX_ARQUITECTURA_SISTEMA.md`](../UX_ARQUITECTURA_SISTEMA.md) · [`ux-manifest.json`](../ux-manifest.json) (`UX-ADR-010`)  
 > **Restricción de conectividad y rol:** **Online obligatorio** y **100% exclusivo para `Admin`** (`isAdmin`, [`router/index.ts`](../../../frontend/src/router/index.ts#L316-L318)).
 
 ---
@@ -15,7 +15,7 @@ Proveer visibilidad gerencial y auditoría inmutable: rentabilidad financiera (`
 
 | Ruta *(Aliases)* | Vista (`.vue`) | Estado en `ux-manifest.json` | Arquetipo | Consolidación Aplicada (`UX-ADR-008`) |
 |---|---|---|---|---|
-| `/reports` *(aliases `/admin/financial-dashboard`, `/history`)* | [`ReportsHubView.vue`](../../../frontend/src/views/ReportsHubView.vue) | `canonica` | `E` (Inteligencia) | **Único Hogar Canónico** con montaje lazy `v-if` / `v-else` en `?tab=dashboard \| history`. Rutas duplicadas retiradas; [`FinancialDashboardTab.vue`](../../../frontend/src/components/reports/FinancialDashboardTab.vue) y [`AuditHistoryTab.vue`](../../../frontend/src/components/reports/AuditHistoryTab.vue) viven como subcomponentes de pestaña. |
+| `/reports` *(aliases `/admin/financial-dashboard`, `/history`)* | [`ReportsHubView.vue`](../../../frontend/src/views/ReportsHubView.vue) | `canonica` | `E` (Inteligencia) | **Único Hogar Canónico** con montaje lazy `v-if`/`v-else-if` en `?tab=summary \| products \| buy \| history` (compatibilidad `dashboard → summary`). |
 
 ### 1.3 Matriz de Permisos (`SDD-003-01`)
 

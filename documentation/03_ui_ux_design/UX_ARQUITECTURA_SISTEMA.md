@@ -1,7 +1,7 @@
 # Arquitectura del Sistema UX — Tienda Barrio Pro
 
-> **Estado:** Vigente (`UX-ADR-009`)  
-> **Última actualización:** 2026-11-25  
+> **Estado:** Vigente (`UX-ADR-010`)  
+> **Última actualización:** 2026-12-21  
 > **Fuente de verdad ejecutable:** [`ux-manifest.json`](./ux-manifest.json)  
 > **Bitácora de decisiones:** [`UX_ADR_LOG.md`](./UX_ADR_LOG.md)  
 > **Invariante de seguridad:** Regla 11 de [`.agent/AGENTS.md`](../../.agent/AGENTS.md) — El contexto `C8` (Acceso, Correo/Auth y `GatekeeperPending.vue`) permanece **blindado** y solo se registra a nivel cartográfico.
@@ -29,7 +29,7 @@ Toda pantalla, subvista y flujo pertenece a un único Contexto Delimitado con fr
 | **C3** | **Catálogo e Inventario (Stock & FIFO)** | Definición de productos, capas de lotes FIFO, recepción masiva, conteo físico, salidas/mermas y Kardex | `InventoryView.vue`, `StockEntryView.vue`, `InventoryCountView.vue` |
 | **C4** | **Cartera (Clientes & Fiado)** | Clientes, historial de deuda/fiado, abonos y política de cupo | `ClientListView.vue`, `ClientDetailView.vue` |
 | **C5** | **Abastecimiento (Proveedores & CxP)** | Proveedores, facturas por pagar (`CxP`), abonos a proveedor y entregas | `SuppliersView.vue` (`/suppliers?tab=suppliers\|payables`, alias `/payables`) |
-| **C6** | **Inteligencia y Auditoría (Solo Lectura)** | Rentabilidad, reportes financieros y trazabilidad histórica transversal | `ReportsHubView.vue` (`/reports?tab=dashboard\|history`, aliases `/admin/financial-dashboard`, `/history`) |
+| **C6** | **Inteligencia y Auditoría (Solo Lectura)** | Rentabilidad, rendimiento de productos, lista de compras sugerida y trazabilidad histórica transversal | `ReportsHubView.vue` (`/reports?tab=summary\|products\|buy\|history`, aliases `/admin/financial-dashboard`, `/history`) |
 | **C7** | **Gobierno de Tienda** | Personal y permisos (`SDD-003-01`), sala diaria, notificaciones (`N4`), administración legal y hub de gobierno | `AdminHubView.vue`, `EmployeeManagerView.vue`, `NotificationCenterView.vue`, `DailyWaitingRoom.vue`, `PrivacyPolicyView.vue`, `PlatformLegalAdminView.vue` |
 | **C8** | **Acceso y Ciclo de Cuenta (Blindado — Regla 11)** | Login, registro atómico de tienda, verificación de correo, recuperación de contraseña y espera de dispositivo | `LoginView.vue`, `GatekeeperPending.vue` *(embebida)*, `RegisterStoreView.vue`, `ForgotPasswordView.vue`, `CheckEmailView.vue`, `auth/WaitingRoomView.vue`, `auth/UpdatePasswordView.vue`, `auth/AuthCallbackView.vue` |
 

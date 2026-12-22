@@ -224,3 +224,23 @@ Implementa el **Árbitro Único de Prioridad N5** (`activeN5Overlay`) en `App.vu
 Elimina por completo la deuda fuera de `C8` en [`ux-manifest.json`](./ux-manifest.json): `nativeDialogsAllowed` (`2 → 0`, erradicando los `alert()` de `App.vue` y `ConflictResolver.vue`), `materialIconsAllowed` (`2 → 0`, migrando `OfflineBanner.vue` y `ConflictResolver.vue` a `lucide-vue-next`) y `legacyToastImportsAllowed` (`4 → 3`, retirando `useSessionGuard.ts`). Retira `useSalesStore` sin uso de `AdminHubView.vue`, emojis residuales en Shell/C7 y `border-l-4` en `NotificationCenterView.vue`.
 
 > **Trade-off documentado (Regla 7 — `main.ts` y vistas `C8`):** Se mantiene `app.use(Toast)` en `frontend/src/main.ts` junto con los 2 imports restantes de `vue-toastification` en `CheckEmailView.vue` y `auth/WaitingRoomView.vue` (`legacyToastImportsAllowed = 3`, **0 fuera de `C8`**). **Razón:** Ambas vistas pertenecen al Contexto `C8` blindado por **Regla 11** de `.agent/AGENTS.md` y dependen de `app.use(Toast)` en tiempo de ejecución. **Condición de revisión:** Cuando se autorice explícitamente intervenir `C8`, migrar `CheckEmailView.vue` y `auth/WaitingRoomView.vue` a `ToastNotification.vue` (`useNotifications`) y retirar `app.use(Toast)` de `main.ts` junto con la dependencia `vue-toastification` dejando `legacyToastImportsAllowed: []`.
+
+---
+
+## UX-ADR-010: Rediseño del Contexto C6 en 4 Pestañas Hermanas y Modales Contenidos (Stitch 1:1)
+- **Fecha:** 2026-12-21
+- **Estado:** Aprobado
+- **Contexto(s) / Rutas afectadas:** `C6` (`/reports?tab=summary|products|buy|history`, aliases `/admin/financial-dashboard` y `/history` conservados; alias de compatibilidad `tab=dashboard → summary`)
+- **Aprobación:** `[UX-ARCH-APPROVED]`
+
+### 1. Contexto y Objeto (ORCA)
+Evoluciona el Hogar Canónico único `/reports` (`ReportsHubView.vue`) del Contexto `C6` (Inteligencia y Auditoría, exclusivo `Admin`) desde 2 pestañas (`dashboard|history`) hacia **4 pestañas hermanas de 1 palabra** (`Resumen` `summary`, `Productos` `products`, `Comprar` `buy`, `Historial` `history`) con montaje lazy `v-if`/`v-else-if`. Conserva intactos los aliases `/admin/financial-dashboard` y `/history`, sin crear rutas nuevas ni tocar `BottomNav.vue` ni `App.vue`, manteniendo enlaces heterárquicos hacia `C3` (`/inventory?productId=:id` y `/inventory?productId=:id&tab=batches`) y `C4` (`/clients/:id` y `/clients?debt=with_debt`).
+
+### 2. Verdad Contable (Read Model / Invariante)
+Cero aritmética financiera o clasificación de productos en cliente: (a) `rpc_get_comprehensive_financial_report` expone `calculated_at`, `previous_revenue` y `revenue_delta` del período equivalente anterior y soporta rango personalizado (`setCustomDateRange`); (b) `rpc_get_product_performance` (`assert_store_access` + `assert_store_admin`) clasifica en servidor las bandas `rinde_bien`, `normal`, `rinde_poco`, `band_share_pct` y lista de `excluded` (`agotado`, `nuevo`, `sin_ventas`); (c) `get_smart_supply_report(p_store_id, p_coverage_days, p_supplier_id)` entrega `suggested_qty` numérico (decimales para `kg`/`lb`) y filtra `suggested_qty <= 0` en PostgreSQL; y (d) `get_history_compras`, `get_history_creditos` y `get_history_caja` exponen IDs de salto (`product_id`, `supplier_id`, `client_id`) y canales del turno (`transfer_total`, `credit_total`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Instancia Arquetipo `E` (`Centro de Inteligencia y Auditoría`) alineado 1:1 a las 7 pantallas aprobadas en Stitch (`Mostrador Cálido`, `.dark` global, controles `>= 48px`, tipografía `>= 12px`, `Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })`). Todas las hojas de detalle (`Detalle de Gastos`, `Productos excluidos`, `Filtros de Comprar`, `+ Agregar`, `Seleccionar período`, `Filtrar historial`, `HistoryMovementDetailModal` y `ShiftForensicDetailModal`) usan `BaseModal variant="sheet"` contenido en `max-w-md`. Mantiene `N1` inline para fechas inválidas, `N2` con barra `Deshacer` y `ToastNotification.vue`, `N3` persistente con **Reintentar** ante error u offline, y `N5` en anulación de venta (`SaleDetailModal.vue`), sin añadir toques a las 5 Top Tasks.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Consolida en las 4 pestañas de `/reports` las métricas que antes vivían apiladas en un reporte largo de `FinancialDashboardTab.vue`, reemplaza el expediente saturado de `ShiftForensicDetailModal.vue` por el formato escalonado con divulgación progresiva (`Ver desglose completo`), introduce `HistoryMovementDetailModal.vue` para eliminar huecos de detalle en `Compras`, `Gastos`, `Fiado`, `Precios` y `Seguridad`, y mantiene congelado `baselineDebt` en `ux-manifest.json` sin deuda nueva.
