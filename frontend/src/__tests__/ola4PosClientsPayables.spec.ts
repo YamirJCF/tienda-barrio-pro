@@ -132,6 +132,7 @@ vi.mock('../stores/cashRegister', () => ({
     },
     currentSession: { id: '11111111-1111-4111-8111-111111111111', openingBalance: new Decimal(50000) },
     transactions: [],
+    syncFromBackend: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 
@@ -271,7 +272,7 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
 
     const confirmBtn = wrapperEmp.get('[data-testid="personal-withdrawal-confirm-btn"]');
     await confirmBtn.trigger('click');
-    const emittedEmp = wrapperEmp.emitted('complete');
+    const emittedEmp = wrapperEmp.emitted('complete') as Array<[Array<{ method: string }>, unknown, unknown, unknown]> | undefined;
     expect(emittedEmp).toBeTruthy();
     expect(emittedEmp![0][0][0].method).toBe('consumo_personal');
     expect(emittedEmp![0][2]).toBeUndefined();
@@ -298,8 +299,11 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
         stubs: { UIBaseModal: { template: '<div><slot /></div>' } },
       },
     });
-    const selectEl = wrapperAdmin.get('[data-testid="beneficiary-employee-select"]');
-    await selectEl.setValue(EMP_UUID);
+    const dropdownContainer = wrapperAdmin.get('[data-testid="beneficiary-employee-select"]');
+    await dropdownContainer.get('button[aria-haspopup="listbox"]').trigger('click');
+    const optionEl = dropdownContainer.findAll('[role="option"]').find((el) => el.text().includes('Laura Cajera'));
+    expect(optionEl).toBeTruthy();
+    await optionEl!.trigger('click');
 
     const confirmAdminBtn = wrapperAdmin.get('[data-testid="personal-withdrawal-confirm-btn"]');
     await confirmAdminBtn.trigger('click');
@@ -412,7 +416,8 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
     });
     await flushPromises();
     expect(adminWrapper.find('[data-testid="global-credit-limit-input"]').exists()).toBe(false);
-    expect(adminWrapper.find('[data-testid="admin-hub-clients-launcher"]').exists()).toBe(true);
+    // UX-ADR-011: Clientes vive en DashboardView; AdminHubView es Hub editorial sin input incrustado
+    expect(adminWrapper.text()).toContain('Empleados y Permisos');
 
     mockFrom.mockReturnValue({
       select: vi.fn().mockReturnThis(),
@@ -543,6 +548,7 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
       },
     });
 
+    await flushPromises();
     expect(modal.text()).toContain('Fuera de caja');
     // Canal Nequi solo tiene $5,000 aunque Efectivo tenga $100,000 -> pagar $20,000 debe mostrar bloqueo de liquidez
     await modal.get('[data-testid="pay-method-nequi"]').trigger('click');

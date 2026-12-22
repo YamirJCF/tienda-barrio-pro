@@ -337,14 +337,14 @@ describe('FASE 3 · OLA 5 — Inventario canManageInventory, Salidas $0, Reembol
     await flushPromises();
 
     expect(refundWrapper.text()).toContain('Leche Agotada');
-    const refundBtn = refundWrapper.findAll('button').find((b) => b.text().trim() === 'Reembolsar');
-    expect(refundBtn).toBeDefined();
-    await refundBtn!.trigger('click');
+    const refundBtn = refundWrapper.find('[data-testid="refund-item-action-btn"]');
+    expect(refundBtn.exists()).toBe(true);
+    await refundBtn.trigger('click');
 
-    // Activar etiqueta "merma" + ingresar motivo
-    const mermaCheckbox = refundWrapper.find('input[type="checkbox"]');
-    await mermaCheckbox.setValue(true);
-    await refundWrapper.find('textarea').setValue('Bolsa rota entregada por cliente');
+    // Switch "¿Vuelve al inventario?" desactivado = merma (CHK-509) + motivo por píldora
+    const restockSwitch = refundWrapper.get('[data-testid="refund-restock-switch"]');
+    await restockSwitch.setValue(false);
+    await refundWrapper.findAll('button').find((b) => b.text() === 'Empaque dañado')!.trigger('click');
 
     const confirmBtn = refundWrapper.findAll('button').find((b) => b.text().includes('Confirmar Reembolso'));
     await confirmBtn!.trigger('click');
@@ -479,15 +479,26 @@ describe('FASE 3 · OLA 5 — Inventario canManageInventory, Salidas $0, Reembol
         stubs: {
           InventoryHealthWidget: true,
           ClientLedgerWidget: true,
+          BaseModal: {
+            props: ['modelValue'],
+            template: '<div v-if="modelValue"><slot /></div>',
+          },
         },
       },
     });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Desglose de Gastos del Período');
-    expect(wrapper.text()).toContain('Consumos / Retiros Personales');
-    expect(wrapper.text()).toContain('Carlos Cajero');
-    expect(wrapper.text()).toContain('Ref: $ 2.200');
+    // C6 UX-ADR-010: el desglose de gastos vive en hoja modal activada por "Ver detalle"
+    const verDetalleBtn = wrapper.findAll('button').find((b) => b.text().includes('Ver detalle'));
+    expect(verDetalleBtn).toBeDefined();
+    await verDetalleBtn!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Servicios');
+    expect(wrapper.text()).toContain('Mermas');
+    expect(wrapper.text()).toContain('Consumo negocio');
+    expect(wrapper.text()).toContain('Retiro personal');
+    expect(wrapper.text()).toContain('Total gastos');
   });
 
   it('CHK-506 (B5-3): addProduct con cost y stock > 0 invoca rpc_registrar_entrada con purchasePrice = cost (no 0)', async () => {

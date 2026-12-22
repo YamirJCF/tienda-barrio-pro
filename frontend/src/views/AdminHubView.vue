@@ -1,418 +1,365 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useCashRegisterStore } from '../stores/cashRegister';
-import { useAuthStore } from '../stores/auth'; // Import auth store
-import { usePresenceStore } from '../stores/presence'; // New Presence Store import
-import { useCurrencyFormat } from '../composables/useCurrencyFormat';
-import { 
-  ArrowLeft, 
-  Store, 
-  Receipt, 
-  Wallet, 
-  Eye, 
-  WifiOff, 
-  Clock, 
-  Users, 
-  ChevronRight, 
-  AlertTriangle,
-  Truck,
-  CreditCard,
+import { useAuthStore } from '../stores/auth';
+import { useDevicesStore } from '../stores/devices';
+import {
+  ArrowLeft,
+  Users,
+  Banknote,
+  ReceiptText,
+  PackagePlus,
   ClipboardCheck,
-  Activity,
-  Package,
-  BarChart3
+  Store,
+  ShieldCheck,
+  Lock,
+  ChevronRight,
 } from 'lucide-vue-next';
 import BottomNav from '../components/BottomNav.vue';
-
-// A-02: UserProfileSidebar para icono de perfil
 import UserProfileSidebar from '../components/UserProfileSidebar.vue';
 
 const router = useRouter();
 const cashRegisterStore = useCashRegisterStore();
-const authStore = useAuthStore(); // Use auth store
-const presenceStore = usePresenceStore(); // Initialize
-const { formatWithSign } = useCurrencyFormat();
+const authStore = useAuthStore();
+const devicesStore = useDevicesStore();
 
+const showProfileSidebar = ref(false);
+const isInitialLoading = ref(false);
 
+const isAdmin = computed(() => authStore.isAdmin);
+const isCashOpen = computed(() => cashRegisterStore.isOpen);
+const pendingDevicesCount = computed(() => devicesStore.pendingRequests.length);
 
+const userInitials = computed(() => {
+  const name = authStore.currentUser?.name?.trim() || authStore.currentStore?.storeName?.trim() || 'YL';
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase() || 'YL';
+});
 
-// Methods
+onMounted(async () => {
+  const activeStoreId = authStore.currentStore?.id || authStore.currentUser?.storeId;
+  if (!activeStoreId) return;
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    await cashRegisterStore.syncFromBackend(activeStoreId);
+    isInitialLoading.value = false;
+    return;
+  }
+
+  isInitialLoading.value = true;
+  try {
+    await Promise.all([
+      cashRegisterStore.syncFromBackend(activeStoreId),
+      isAdmin.value ? devicesStore.fetchPendingRequests() : Promise.resolve(),
+    ]);
+  } finally {
+    isInitialLoading.value = false;
+  }
+});
+
 const goBack = () => {
-    router.push('/');
+  router.push('/');
 };
-
 
 const navigateTo = (route: string) => {
-    router.push(route);
+  router.push(route);
 };
-
-// Computed Properties & Refs (Fixing missing definitions)
-const isAdmin = computed(() => authStore.isAdmin);
-const showProfileSidebar = ref(false);
-
-
 </script>
 
 <template>
   <div
-    class="relative flex min-h-screen w-full flex-col overflow-x-hidden pb-20 bg-background-light dark:bg-background-dark"
+    class="h-[100dvh] w-full flex flex-col overflow-hidden pb-16 bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#e2e8f0]"
   >
-    <!-- Header -->
-    <header
-      class="sticky top-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800"
-    >
-      <div class="flex items-center justify-between px-4 py-3 gap-3">
+    <!-- TopAppBar -->
+    <header class="w-full max-w-md mx-auto flex items-center justify-between px-4 pt-3.5 pb-2.5 bg-[#fdf9e9] dark:bg-[#12161a] shadow-[0_2px_8px_rgba(28,28,19,0.05)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.25)] shrink-0 z-10">
+      <div class="flex items-center gap-3">
         <button
+          type="button"
           @click="goBack"
-          aria-label="Volver atrás"
-          class="flex items-center justify-center -ml-2 p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          aria-label="Volver al inicio"
+          class="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#e2e8f0] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
         >
-          <ArrowLeft :size="24" :stroke-width="1.5" />
+          <ArrowLeft :size="22" :stroke-width="2" />
         </button>
-        <h2 class="text-xl font-bold leading-tight tracking-tight flex-1 dark:text-white">
+        <h1 class="text-xl font-bold tracking-tight text-[#1c1c13] dark:text-[#e2e8f0]">
           Administración
-        </h2>
-        <div class="flex items-center justify-end gap-2">
-          <button
-            @click="showProfileSidebar = true"
-            aria-label="Perfil de usuario"
-            class="relative flex items-center justify-center overflow-hidden rounded-[10px] h-9 w-9 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
-          >
-             <span class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ authStore.currentUser?.name?.substring(0,2).toUpperCase() || '??' }}</span>
-          </button>
-        </div>
+        </h1>
       </div>
+
+      <button
+        type="button"
+        @click="showProfileSidebar = true"
+        aria-label="Perfil de usuario"
+        class="w-9 h-9 rounded-full bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#12161a] flex items-center justify-center text-xs font-bold tracking-wide hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+      >
+        {{ userInitials }}
+      </button>
     </header>
 
-    <!-- No Tabs anymore -->
-
-    <!-- Main Content -->
-    <main class="flex flex-col gap-6 px-4 pt-4">
-      <!-- Control de Dinero -->
+    <!-- Estado de Carga / Skeleton (Contrato Stitch c42df4fc) -->
+    <main
+      v-if="isInitialLoading"
+      aria-busy="true"
+      aria-label="Cargando opciones de administración"
+      class="flex-1 w-full max-w-md mx-auto px-4 flex flex-col justify-between overflow-hidden gap-6 pt-4 pb-6 animate-pulse"
+    >
       <section>
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">
-          Control de Dinero
-        </h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Caja Abierta -->
-          <div
-            class="relative flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-800 p-5 shadow-sm border border-slate-100 dark:border-slate-700"
-          >
-            <div class="flex items-start justify-between mb-4">
-              <div
-                class="flex h-12 w-12 items-center justify-center rounded-2xl bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-              >
-                <Store :size="24" />
-              </div>
-              <span
-                class="px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wide"
-                :class="
-                  cashRegisterStore.isOpen
-                    ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                "
-              >
-                {{ cashRegisterStore.isOpen ? 'ACTIVA' : 'CERRADA' }}
-              </span>
-            </div>
-            <div class="mb-5">
-              <h4 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                {{ cashRegisterStore.isOpen ? 'Caja Abierta' : 'Caja Cerrada' }}
-              </h4>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                Base inicial:
-                <span class="font-mono tabular-nums text-slate-900 dark:text-slate-200 font-bold">
-                  {{ formatWithSign(cashRegisterStore.currentSession?.openingBalance.toNumber() || 0) }}
-                </span>
-              </p>
-            </div>
-            <button
-              @click="navigateTo('/cash-control')"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 px-4 text-sm font-bold text-white shadow-md shadow-primary/20 transition-transform active:scale-[0.98] hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-background-dark"
-            >
-              <Receipt :size="18" :stroke-width="1.5" />
-              Ver Control de Caja
-            </button>
-          </div>
-
-          <!-- Gastos del Día -->
-          <div
-            class="relative flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-800 p-5 shadow-sm border border-slate-100 dark:border-slate-700"
-          >
-            <div class="flex items-start justify-between mb-4">
-              <div
-                class="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400"
-              >
-                <Wallet :size="24" />
-              </div>
-            </div>
-            <div class="mb-5">
-              <h4 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                Gastos de Caja
-              </h4>
-            </div>
-            <button
-              @click="navigateTo('/cash-control?tab=expenses')"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 dark:bg-slate-700 py-3 px-4 text-sm font-bold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-200 dark:hover:bg-slate-600 active:bg-slate-300"
-            >
-              <Eye :size="18" :stroke-width="1.5" />
-              Ver Gastos
-            </button>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- Widget: Personal en Vivo (Presence Monitor) -->
-      <section>
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1 flex items-center gap-2">
-          <Activity :size="18" class="text-emerald-600 dark:text-emerald-400" />
-          <span>Equipo en Vivo</span>
-        </h3>
-        
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden mb-6">
-          <div class="p-4 border-b border-slate-50 dark:border-slate-700/50 flex justify-between items-center">
-            <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-300">Actividad</h4>
-            <div class="flex gap-2">
-              <span class="flex items-center gap-1 text-[10px] text-slate-500">
-                <span class="w-2 h-2 rounded-full bg-green-500"></span> Activo
-              </span>
-              <span class="flex items-center gap-1 text-[10px] text-slate-500">
-                <span class="w-2 h-2 rounded-full bg-slate-300"></span> Inactivo
-              </span>
-              <span class="flex items-center gap-1 text-[10px] text-slate-500">
-                 <span class="w-2 h-2 rounded-full bg-blue-400"></span> Pausa
-              </span>
+        <div class="h-3 w-32 rounded-full bg-[#e6e3d3] dark:bg-[#29303a] mb-3 mx-1"></div>
+        <div class="py-3 px-1 flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+            <div class="space-y-2">
+              <div class="h-3.5 w-40 rounded-full bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+              <div class="h-2.5 w-28 rounded-full bg-[#e6e3d3]/70 dark:bg-[#29303a]/70"></div>
             </div>
           </div>
-          
-          <div class="divide-y divide-slate-50 dark:divide-slate-700/50">
-            <!-- Empty State -->
-            <div v-if="presenceStore.activeSessions.size === 0" class="p-6 text-center flex flex-col items-center">
-               <WifiOff :size="28" class="text-slate-300 mb-1.5" />
-               <p class="text-xs text-slate-400">Sin empleados conectados ahora.</p>
-            </div>
+          <div class="w-5 h-5 rounded-full bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+        </div>
+      </section>
 
-            <!-- Listado de Empleados Detectados -->
-            <div 
-              v-for="[id, session] in presenceStore.activeSessions" 
-              :key="id"
-              class="p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
-            >
-               <div class="flex items-center gap-3">
-                 <div class="relative">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
-                      {{ session.name.substring(0,2).toUpperCase() }}
-                    </div>
-                    <!-- Status Indicator -->
-                    <div 
-                      class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center"
-                      :class="{
-                        'bg-green-500': presenceStore.getEmployeeStatus(session.employeeId) === 'online',
-                        'bg-blue-400': presenceStore.getEmployeeStatus(session.employeeId) === 'paused',
-                        'bg-slate-300': presenceStore.getEmployeeStatus(session.employeeId) === 'offline',
-                        'bg-red-500 animate-pulse': presenceStore.getEmployeeStatus(session.employeeId) === 'ghost'
-                      }"
-                    >
-                      <!-- Ghost Icon -->
-                      <span 
-                        v-if="presenceStore.getEmployeeStatus(session.employeeId) === 'ghost'"
-                      >
-                         <AlertTriangle :size="10" class="text-white" />
-                      </span>
-                    </div>
-                 </div>
-                 
-                 <div>
-                   <p class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ session.name }}</p>
-                   <p class="text-[10px] text-slate-500 flex items-center gap-1">
-                     <Clock :size="10" />
-                     {{ new Date(session.lastSeen).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) }}
-                     
-                     <span v-if="presenceStore.getEmployeeStatus(session.employeeId) === 'ghost'" class="text-red-500 font-bold ml-1 inline-flex items-center gap-1">
-                        <AlertTriangle :size="10" /> CAJA ABIERTA SIN SEÑAL
-                     </span>
-                   </p>
-                 </div>
-               </div>
-
-               <!-- Actions -->
-               <div class="text-right">
-                 <span 
-                    class="text-xs font-mono font-medium"
-                    :class="session.isRegisterOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"
-                 >
-                    {{ session.isRegisterOpen ? 'CAJA ABIERTA' : 'Caja Cerrada' }}
-                 </span>
-               </div>
+      <section>
+        <div class="h-3 w-36 rounded-full bg-[#e6e3d3] dark:bg-[#29303a] mb-3 mx-1"></div>
+        <div v-for="i in 4" :key="i" class="py-3 px-1 flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+            <div class="space-y-2">
+              <div class="h-3.5 w-36 rounded-full bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+              <div class="h-2.5 w-44 rounded-full bg-[#e6e3d3]/70 dark:bg-[#29303a]/70"></div>
             </div>
           </div>
+          <div class="w-3 h-4 rounded bg-[#e6e3d3]/70 dark:bg-[#29303a]/70"></div>
         </div>
       </section>
 
-      <!-- Equipo -->
       <section>
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">Equipo</h3>
-        <div
-          class="flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700"
-        >
-          <!-- Empleados y Permisos -->
-          <button
-            @click="navigateTo('/employees')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group"
-          >
-            <div class="flex items-center gap-4">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-900/20 text-primary"
-              >
-                <Users :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Empleados y Permisos
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Administrar accesos del equipo
-                </p>
-              </div>
+        <div class="h-3 w-28 rounded-full bg-[#e6e3d3] dark:bg-[#29303a] mb-3 mx-1"></div>
+        <div v-for="i in 2" :key="i" class="py-3 px-1 flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+            <div class="space-y-2">
+              <div class="h-3.5 w-40 rounded-full bg-[#e6e3d3] dark:bg-[#29303a]"></div>
+              <div class="h-2.5 w-32 rounded-full bg-[#e6e3d3]/70 dark:bg-[#29303a]/70"></div>
             </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
+          </div>
+          <div class="w-3 h-4 rounded bg-[#e6e3d3]/70 dark:bg-[#29303a]/70"></div>
         </div>
       </section>
-
-      <!-- Reportes (C6 — Admin Only) -->
-      <section v-if="isAdmin">
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">Reportes</h3>
-        <div
-          class="flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700"
-        >
-          <button
-            type="button"
-            data-testid="admin-hub-reports-launcher"
-            @click="navigateTo('/reports?from=admin')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group cursor-pointer"
-          >
-            <div class="flex items-center gap-4">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
-                <BarChart3 :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Resumen e Historial
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Ganancias, ventas y movimientos
-                </p>
-              </div>
-            </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
-        </div>
-      </section>
-
-      <!-- Cartera y Fiados (UX-ADR-006: Hub lanzador hacia C4 /clients) -->
-      <section v-if="isAdmin">
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">Clientes</h3>
-        <div
-          class="flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700"
-        >
-          <button
-            type="button"
-            data-testid="admin-hub-clients-launcher"
-            @click="navigateTo('/clients')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group cursor-pointer"
-          >
-            <div class="flex items-center gap-4">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                <CreditCard :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Fiados y Cupo Inicial
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Saldos pendientes y abonos
-                </p>
-              </div>
-            </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
-        </div>
-      </section>
-
-      <!-- Abastecimiento (C5 — Proveedores y Cuentas por Pagar) -->
-      <section v-if="isAdmin">
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">Proveedores</h3>
-        <div
-          class="flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700"
-        >
-          <button
-            type="button"
-            data-testid="admin-hub-suppliers-launcher"
-            @click="navigateTo('/suppliers')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group cursor-pointer"
-          >
-            <div class="flex items-center gap-4">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
-              >
-                <Truck :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Proveedores y Facturas
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Cuentas por pagar y abonos
-                </p>
-              </div>
-            </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
-        </div>
-      </section>
-
-      <!-- Inventario (C3) -->
-      <section>
-        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-3 px-1">Inventario</h3>
-        <div
-          class="flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700"
-        >
-          <!-- Catálogo e Inventario -->
-          <button
-            type="button"
-            data-testid="admin-hub-inventory-launcher"
-            @click="navigateTo('/inventory')"
-            class="flex w-full items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 text-left group"
-          >
-            <div class="flex items-center gap-4">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-              >
-                <Package :size="20" />
-              </div>
-              <div>
-                <p class="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Productos y Entradas
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Precios, lotes y compras
-                </p>
-              </div>
-            </div>
-            <ChevronRight :size="20" class="text-slate-300 group-hover:text-primary transition-colors" />
-          </button>
-        </div>
-      </section>
-
-
-
-      <div class="h-10"></div>
     </main>
 
+    <!-- Main Flat Editorial Content (Contrato Stitch 52830aca + d8c13638) -->
+    <main
+      v-else
+      class="flex-1 w-full max-w-md mx-auto px-4 flex flex-col justify-evenly overflow-y-auto no-scrollbar gap-2 pt-3 pb-3"
+    >
+      <!-- Banner compacto cuando Caja/Tienda está Cerrada (Contrato Stitch d8c13638) -->
+      <div
+        v-if="!isCashOpen"
+        class="bg-[#f8f4e4] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-4 py-3 flex items-center justify-between gap-3 shrink-0"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <Lock :size="18" class="text-[#6e7977] dark:text-[#94a3b8] shrink-0" />
+          <p class="text-xs text-[#3e4947] dark:text-[#94a3b8] font-medium truncate">
+            Caja cerrada · Turno en pausa
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="navigateTo('/cash-control')"
+          class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] hover:underline shrink-0 flex items-center gap-0.5"
+        >
+          Abrir Caja
+          <ChevronRight :size="14" />
+        </button>
+      </div>
 
+      <!-- 1. EQUIPO Y SEGURIDAD -->
+      <section v-if="isAdmin">
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8] mb-1 px-1">
+          EQUIPO Y SEGURIDAD
+        </h2>
+        <button
+          type="button"
+          @click="navigateTo('/employees')"
+          class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+        >
+          <div class="flex items-center gap-3.5 min-w-0">
+            <Users :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+            <div class="min-w-0">
+              <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                Empleados y Permisos
+              </p>
+              <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                Accesos, roles y dispositivos
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 ml-2">
+            <span
+              v-if="pendingDevicesCount > 0"
+              class="font-mono text-[11px] font-semibold bg-[#ba1a1a] text-white px-2 py-0.5 rounded-full leading-none tabular-nums"
+            >
+              {{ pendingDevicesCount }}
+            </span>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] group-hover:translate-x-0.5 transition-transform"
+            />
+          </div>
+        </button>
+      </section>
+
+      <!-- 2. CAJA E INVENTARIO -->
+      <section>
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8] mb-1 px-1">
+          CAJA E INVENTARIO
+        </h2>
+        <div class="space-y-0.5">
+          <button
+            type="button"
+            @click="navigateTo('/cash-control?tab=expenses')"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <Banknote :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Gastos de Caja
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Salidas operativas del turno
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+
+          <button
+            type="button"
+            @click="navigateTo('/cash-control')"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <ReceiptText :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Historial y Arqueos
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Turnos y cierres de caja
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+
+          <button
+            type="button"
+            @click="navigateTo('/stock-entry')"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <PackagePlus :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Entrada de Mercancía
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Compras y registro de lotes
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+
+          <button
+            type="button"
+            @click="navigateTo('/inventory-count')"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <ClipboardCheck :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Conteo Físico
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Auditoría de stock
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. TIENDA Y CUENTA -->
+      <section>
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8] mb-1 px-1">
+          TIENDA Y CUENTA
+        </h2>
+        <div class="space-y-0.5">
+          <button
+            type="button"
+            @click="showProfileSidebar = true"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <Store :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Datos de Tienda y Tema
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Perfil, tienda y modo oscuro
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+
+          <button
+            type="button"
+            @click="navigateTo('/legal/privacy')"
+            class="w-full py-2.5 px-1 flex items-center justify-between text-left hover:bg-[#f2eede]/60 dark:hover:bg-[#1e232a]/60 rounded-xl transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <ShieldCheck :size="21" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#1c1c13] dark:text-[#e2e8f0] leading-snug truncate">
+                  Privacidad y Términos
+                </p>
+                <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] truncate">
+                  Políticas de la tienda
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              :size="18"
+              class="text-[#6e7977] dark:text-[#94a3b8] ml-2 shrink-0 group-hover:translate-x-0.5 transition-transform"
+            />
+          </button>
+        </div>
+      </section>
+    </main>
 
     <UserProfileSidebar
       :isOpen="showProfileSidebar"
@@ -423,6 +370,3 @@ const showProfileSidebar = ref(false);
     <BottomNav />
   </div>
 </template>
-
-<style scoped>
-</style>

@@ -197,143 +197,150 @@ const clear = () => {
   <BaseModal
     :model-value="modelValue"
     @update:model-value="close"
-    content-class="flex flex-col overflow-y-auto"
+    content-class="flex flex-col overflow-y-auto bg-[#fdf9e9] dark:bg-[#12161a]"
     max-height="100dvh"
     :show-drag-handle="false"
   >
     <template #header>
-        <div class="bg-gradient-to-r from-primary to-blue-600 text-white p-4 w-full">
-            <div class="flex justify-center mb-2">
-              <div class="h-1.5 w-12 rounded-full bg-white/30" @click="close"></div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-lg font-bold">{{ product?.name }}</h2>
-                <p class="text-sm opacity-90">{{ formattedPrice }} / {{ sellUnitLabel }}</p>
-              </div>
-              <Scale :size="30" class="opacity-70" />
-            </div>
+      <div class="bg-[#0f766e] text-white px-5 pt-2.5 pb-4 w-full">
+        <div class="flex justify-center mb-2">
+          <div class="w-10 h-1 rounded-full bg-white/35 cursor-pointer" @click="close"></div>
         </div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-lg font-bold leading-tight truncate">{{ product?.name }}</h2>
+            <p class="text-sm text-[#a3faef] font-mono tabular-nums mt-0.5">{{ formattedPrice }} / {{ sellUnitLabel }}</p>
+          </div>
+          <div class="size-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+            <Scale :size="24" class="text-white" />
+          </div>
+        </div>
+      </div>
     </template>
 
-          <!-- Mode Toggle -->
-          <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-800">
-            <div class="bg-gray-100 dark:bg-gray-800 p-1 rounded-lg flex h-9">
-              <button
-                type="button"
-                class="flex-1 flex items-center justify-center gap-2 rounded-md text-xs font-bold transition-all"
-                :class="
-                  inputMode === 'weight'
-                    ? 'bg-white dark:bg-gray-700 text-primary shadow-sm'
-                    : 'text-gray-500 dark:text-gray-400'
-                "
-                @click="
-                  inputMode = 'weight';
-                  clear();
-                "
-              >
-                <Scale :size="14" />
-                Por Peso
-              </button>
-              <button
-                type="button"
-                class="flex-1 flex items-center justify-center gap-2 rounded-md text-xs font-bold transition-all"
-                :class="
-                  inputMode === 'value'
-                    ? 'bg-white dark:bg-gray-700 text-primary shadow-sm'
-                    : 'text-gray-500 dark:text-gray-400'
-                "
-                @click="
-                  inputMode = 'value';
-                  if (product) sellUnit = product.measurementUnit;
-                  clear();
-                "
-              >
-                <Banknote :size="14" />
-                Por Valor
-              </button>
-            </div>
-          </div>
+    <div class="px-4 py-3 space-y-3 bg-[#fdf9e9] dark:bg-[#12161a]">
+      <!-- Mode Toggle -->
+      <div class="bg-[#f2eede] dark:bg-[#29303a] p-1 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
+          :class="
+            inputMode === 'weight'
+              ? 'bg-white dark:bg-[#1e232a] text-[#0f766e] dark:text-[#14b8a6] shadow-sm'
+              : 'text-[#6e7977] dark:text-[#94a3b8]'
+          "
+          @click="
+            inputMode = 'weight';
+            clear();
+          "
+        >
+          <Scale :size="14" />
+          Por Peso
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
+          :class="
+            inputMode === 'value'
+              ? 'bg-white dark:bg-[#1e232a] text-[#0f766e] dark:text-[#14b8a6] shadow-sm'
+              : 'text-[#6e7977] dark:text-[#94a3b8]'
+          "
+          @click="
+            inputMode = 'value';
+            if (product) sellUnit = product.measurementUnit;
+            clear();
+          "
+        >
+          <Banknote :size="14" />
+          Por Valor
+        </button>
+      </div>
 
-          <!-- Sell Unit Selector (solo visible en modo Por Peso - Opción A) -->
-          <div
-            v-if="inputMode === 'weight'"
-            class="p-3 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900"
+      <!-- Sell Unit Selector (solo visible en modo Por Peso) -->
+      <div
+        v-if="inputMode === 'weight'"
+        class="flex items-center justify-between gap-2"
+      >
+        <span class="text-xs font-bold text-[#6e7977] dark:text-[#94a3b8] shrink-0">
+          Vender en:
+        </span>
+        <div class="flex gap-1.5 flex-1 justify-end">
+          <button
+            v-for="unit in (['kg', 'lb', 'g'] as const)"
+            :key="unit"
+            type="button"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer"
+            :class="sellUnit === unit
+              ? 'bg-[#0f766e] border-[#0f766e] text-white shadow-sm'
+              : 'bg-[#f2eede] dark:bg-[#29303a] border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#e2e8f0] hover:border-[#0f766e]/50'"
+            @click="sellUnit = unit; clear();"
           >
-            <div
-              class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 text-center"
-            >
-              Vender en:
-            </div>
-            <div class="flex gap-2">
-              <BaseButton
-                v-for="unit in (['kg', 'lb', 'g'] as const)"
-                :key="unit"
-                :variant="sellUnit === unit ? 'primary' : 'outline'"
-                size="sm"
-                class="flex-1"
-                @click="sellUnit = unit; clear();"
-              >
-                {{ unit === 'lb' ? 'Libras' : unit === 'g' ? 'Gramos' : 'kg' }}
-              </BaseButton>
-            </div>
-          </div>
+            {{ unit === 'lb' ? 'Libras' : unit === 'g' ? 'Gramos' : 'kg' }}
+          </button>
+        </div>
+      </div>
 
-          <!-- Input Display -->
-          <div class="px-4 py-3 text-center">
-            <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-              {{ inputMode === 'value' ? 'Valor a cobrar' : `Cantidad (${sellUnit})` }}
-            </div>
-            <div
-              class="text-3xl font-bold text-gray-900 dark:text-white mb-1 min-h-[40px] tabular-nums"
-            >
-              {{ inputMode === 'value' ? '$ ' : '' }}{{ inputValue || '0'
-              }}{{ inputMode === 'weight' ? ` ${sellUnit}` : '' }}
-            </div>
-            <div v-if="inputValue" class="text-base text-primary font-medium">
-              {{ formattedResult }}
-            </div>
-          </div>
+      <!-- Input Display -->
+      <div class="px-4 py-3 text-center bg-white dark:bg-[#1e232a] rounded-2xl border border-[#e6e3d3] dark:border-[#333c48]">
+        <div class="text-[11px] font-bold text-[#6e7977] dark:text-[#94a3b8] uppercase tracking-wider mb-1">
+          {{ inputMode === 'value' ? 'Valor a cobrar' : `Cantidad (${sellUnit})` }}
+        </div>
+        <div
+          class="text-3xl font-black font-mono text-[#1c1c13] dark:text-[#e2e8f0] min-h-[38px] tabular-nums"
+        >
+          {{ inputMode === 'value' ? '$ ' : '' }}{{ inputValue || '0'
+          }}{{ inputMode === 'weight' ? ` ${sellUnit}` : '' }}
+        </div>
+        <div v-if="inputValue" class="text-sm font-mono tabular-nums text-[#0f766e] dark:text-[#14b8a6] font-bold mt-0.5">
+          {{ formattedResult }}
+        </div>
+      </div>
 
-          <!-- Numpad -->
-          <div class="grid grid-cols-3 gap-1.5 px-3 py-2 bg-gray-50 dark:bg-gray-900">
-            <BaseButton
-              v-for="num in ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '00']"
-              :key="num"
-              @click="handleNumpad(num)"
-              :disabled="num === '.' && (inputMode === 'value' || sellUnit === 'g')"
-              variant="secondary"
-              class="h-11 text-lg font-bold bg-white dark:bg-gray-800"
-              :class="{ 'opacity-30 cursor-not-allowed': num === '.' && (inputMode === 'value' || sellUnit === 'g') }"
-            >
-              {{ num }}
-            </BaseButton>
-            <BaseButton
-                @click="handleNumpad('backspace')"
-                variant="danger"
-                class="bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border-none col-span-3 h-10"
-            >
-                <Delete :size="18" />
-            </BaseButton>
-          </div>
+      <!-- Numpad 3x4 + Borrar -->
+      <div class="space-y-2">
+        <div class="grid grid-cols-3 gap-2">
+          <BaseButton
+            v-for="num in ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '00']"
+            :key="num"
+            @click="handleNumpad(num)"
+            :disabled="num === '.' && (inputMode === 'value' || sellUnit === 'g')"
+            variant="secondary"
+            class="h-12 text-xl font-bold font-mono !bg-white dark:!bg-[#1e232a] !border-[#e6e3d3] dark:!border-[#333c48] !text-[#1c1c13] dark:!text-[#e2e8f0] rounded-xl shadow-sm active:!bg-[#f2eede] dark:active:!bg-[#29303a]"
+            :class="{ 'opacity-30 cursor-not-allowed': num === '.' && (inputMode === 'value' || sellUnit === 'g') }"
+          >
+            {{ num }}
+          </BaseButton>
+        </div>
+        <button
+          type="button"
+          @click="handleNumpad('backspace')"
+          class="w-full h-11 rounded-xl bg-[#FFF1F2] dark:bg-rose-950/40 border border-[#FECDD3] dark:border-rose-800 text-[#F97066] dark:text-rose-400 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
+        >
+          <Delete :size="18" />
+          <span>Borrar</span>
+        </button>
+      </div>
+    </div>
 
     <template #footer>
-          <div class="grid grid-cols-2 gap-3 px-4 py-3 bg-white dark:bg-background-dark border-t border-gray-100 dark:border-gray-800 pb-safe">
-            <BaseButton
-              @click="close"
-              variant="secondary"
-            >
-              Cancelar
-            </BaseButton>
-            <BaseButton
-              @click="confirm"
-              :disabled="!isValid"
-              variant="primary"
-              :icon="ShoppingCart"
-            >
-              Agregar {{ formatCurrency(calculatedValue) }}
-            </BaseButton>
-          </div>
+      <div class="grid grid-cols-2 gap-2.5 px-4 py-3 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#333c48] pb-safe">
+        <BaseButton
+          @click="close"
+          variant="secondary"
+          class="h-12 rounded-xl !bg-[#f2eede] dark:!bg-[#29303a] !border-[#e6e3d3] dark:!border-[#333c48] !text-[#1c1c13] dark:!text-[#e2e8f0] font-bold"
+        >
+          Cancelar
+        </BaseButton>
+        <BaseButton
+          @click="confirm"
+          :disabled="!isValid"
+          variant="primary"
+          class="h-12 rounded-xl !bg-[#0f766e] hover:!bg-[#0d655e] !border-[#0f766e] !text-white font-bold font-mono tabular-nums"
+          :icon="ShoppingCart"
+        >
+          Agregar {{ formatCurrency(calculatedValue) }}
+        </BaseButton>
+      </div>
     </template>
   </BaseModal>
 </template>

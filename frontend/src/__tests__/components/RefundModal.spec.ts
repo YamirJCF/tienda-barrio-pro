@@ -75,7 +75,6 @@ describe('RefundModal.vue — Read Model FIFO y Resiliencia N1/N3 (C1-H4)', () =
       type: 'admin',
       storeId,
     } as any;
-    authStore.currentStore = { id: storeId, name: 'Tienda Test' } as any;
 
     const cashStore = useCashRegisterStore();
     cashStore.currentSession = {
@@ -101,32 +100,109 @@ describe('RefundModal.vue — Read Model FIFO y Resiliencia N1/N3 (C1-H4)', () =
       },
     });
 
-  it('muestra Read Model FIFO (fifo_batches) y cambia política entre reingreso vendible y merma', async () => {
+  it('muestra el switch "¿Vuelve al inventario?" (reingreso vendible vs merma) y el total a devolver', async () => {
     vi.spyOn(saleRepository, 'searchRefundCandidates').mockResolvedValueOnce(makeCandidates());
 
     const wrapper = mountRefundModal();
     await flushPromises();
 
-    const refundBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Reembolsar');
-    expect(refundBtn).toBeDefined();
-    await refundBtn!.trigger('click');
+    const refundBtn = wrapper.find('[data-testid="refund-item-action-btn"]');
+    expect(refundBtn.exists()).toBe(true);
+    await refundBtn.trigger('click');
 
-    const fifoCard = wrapper.find('[data-testid="refund-fifo-read-model"]');
-    expect(fifoCard.exists()).toBe(true);
-    expect(fifoCard.text()).toContain('Producto dañado (Merma)');
-    expect(fifoCard.text()).toContain('Lote #99999999');
-    expect(fifoCard.text()).toContain('2 un');
-    expect(fifoCard.text()).toContain('$ 1.850');
-    expect(fifoCard.text()).toContain('Vuelve al estante');
+    // Header Paso 2 con subtítulo Ticket · Producto (Stitch b9aa)
+    expect(wrapper.text()).toContain('Ticket #501 · Leche Entera 1L');
 
     const authorityCard = wrapper.find('[data-testid="refund-server-authority-card"]');
     expect(authorityCard.exists()).toBe(true);
     expect(authorityCard.text()).toContain('$ 3.000');
-    expect(authorityCard.text()).toContain('$ 6.000');
     expect(wrapper.text()).not.toContain('~est.');
 
-    await wrapper.find('input[type="checkbox"]').setValue(true);
-    expect(fifoCard.text()).toContain('No vuelve al estante');
+    // Switch de reingreso activo por defecto (reingreso vendible)
+    const restockSwitch = wrapper.get('[data-testid="refund-restock-switch"]');
+    expect((restockSwitch.element as HTMLInputElement).checked).toBe(true);
+
+    // Total a devolver (preview qty × precio); al subir cantidad se recalcula
+    expect(wrapper.get('[data-testid="refund-total-preview"]').text()).toContain('$ 3.000');
+    await wrapper.get('[aria-label="Aumentar cantidad"]').trigger('click');
+    expect(wrapper.get('[data-testid="refund-total-preview"]').text()).toContain('$ 6.000');
+
+    // Desactivar el reingreso conmuta a merma
+    await restockSwitch.setValue(false);
+    expect((restockSwitch.element as HTMLInputElement).checked).toBe(false);
+    expect(wrapper.text()).toContain('Se asentará como merma');
+  });
+
+  const makeWeighableCandidates = (): RefundCandidateSale[] => [
+    {
+      sale_id: 'sale-300',
+      ticket_number: 41,
+      created_at: '2026-11-28T02:39:50Z',
+      total: 2000,
+      payment_method: 'efectivo',
+      actor_name: 'Carlos Cajero',
+      items: [
+        {
+          sale_item_id: 'si-300',
+          product_id: 'prod-lb',
+          product_name: 'prueba7',
+          plu: '2001',
+          current_stock: 3.27,
+          is_weighable: true,
+          measurement_unit: 'lb',
+          quantity: 1.54,
+          refunded_quantity: 0,
+          remaining_quantity: 1.54,
+          unit_price: 1300,
+          subtotal: 2000,
+          fifo_batches: [],
+        },
+      ],
+    },
+  ];
+
+  it('bloquea la cantidad en productos Valor/Peso (is_weighable): solo lectura con remanente exacto', async () => {
+    vi.spyOn(saleRepository, 'searchRefundCandidates').mockResolvedValueOnce(makeWeighableCandidates());
+    const processSpy = vi.spyOn(saleRepository, 'processItemRefund').mockResolvedValueOnce({
+      cash_movement_id: 'cm-1',
+      inventory_movement_id: 'im-1',
+      sale_id: 'sale-300',
+      sale_item_id: 'si-300',
+      ticket_number: 41,
+      amount_refunded: 2000,
+      quantity_refunded: 1.54,
+      refund_channel: 'efectivo',
+      original_channel: 'efectivo',
+      is_merma: false,
+      new_stock: 4.81,
+      actor_name: 'Carlos Cajero',
+      actor_role: 'employee',
+    });
+
+    const wrapper = mountRefundModal();
+    await flushPromises();
+
+    await wrapper.get('[data-testid="refund-item-action-btn"]').trigger('click');
+
+    // Sin stepper ni "Devolver todo": bloque de solo lectura con remanente + unidad exactos
+    expect(wrapper.find('[aria-label="Disminuir cantidad"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-label="Aumentar cantidad"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Devolver todo');
+    const readOnly = wrapper.get('[data-testid="refund-weight-readonly"]');
+    expect(readOnly.text()).toContain('1.54');
+    expect(readOnly.text()).toContain('lb');
+    expect(readOnly.text()).toContain('Devolución total');
+
+    // Total a devolver = subtotal exacto del servidor (sin recalcular en frontend)
+    expect(wrapper.get('[data-testid="refund-total-preview"]').text()).toContain('$ 2.000');
+
+    // Confirmar envía el remanente completo al RPC
+    await wrapper.findAll('button').find((b) => b.text() === 'Cambio de opinión')!.trigger('click');
+    await wrapper.get('[data-testid="refund-confirm-btn"]').trigger('click');
+    await flushPromises();
+
+    expect(processSpy).toHaveBeenCalledTimes(1);
+    expect(processSpy.mock.calls[0][0].quantity).toBe(1.54);
   });
 
   it('muestra banner N3 con Reintentar si falla la búsqueda sin falsos vacíos ni toast de error', async () => {
@@ -161,8 +237,8 @@ describe('RefundModal.vue — Read Model FIFO y Resiliencia N1/N3 (C1-H4)', () =
     const wrapper = mountRefundModal();
     await flushPromises();
 
-    await wrapper.findAll('button').find((b) => b.text().trim() === 'Reembolsar')!.trigger('click');
-    await wrapper.find('textarea').setValue('Producto devuelto en caja');
+    await wrapper.get('[data-testid="refund-item-action-btn"]').trigger('click');
+    await wrapper.findAll('button').find((b) => b.text() === 'Cambio de opinión')!.trigger('click');
     await wrapper.get('[data-testid="refund-confirm-btn"]').trigger('click');
     await flushPromises();
 
@@ -180,8 +256,8 @@ describe('RefundModal.vue — Read Model FIFO y Resiliencia N1/N3 (C1-H4)', () =
     const wrapperClosed = mountRefundModal();
     await flushPromises();
     expect(wrapperClosed.find('[data-testid="refund-cash-closed-alert"]').exists()).toBe(true);
-    await wrapperClosed.findAll('button').find((b) => b.text().trim() === 'Reembolsar')!.trigger('click');
-    await wrapperClosed.find('textarea').setValue('Motivo válido reembolso');
+    await wrapperClosed.get('[data-testid="refund-item-action-btn"]').trigger('click');
+    await wrapperClosed.findAll('button').find((b) => b.text() === 'Cambio de opinión')!.trigger('click');
     expect((wrapperClosed.get('[data-testid="refund-confirm-btn"]').element as HTMLButtonElement).disabled).toBe(true);
 
     // Offline
@@ -213,8 +289,8 @@ describe('RefundModal.vue — Read Model FIFO y Resiliencia N1/N3 (C1-H4)', () =
     expect(alert.exists()).toBe(true);
     expect(alert.text()).toContain('superó las 24 horas');
 
-    await wrapperStale.findAll('button').find((b) => b.text().trim() === 'Reembolsar')!.trigger('click');
-    await wrapperStale.find('textarea').setValue('Motivo válido reembolso');
+    await wrapperStale.get('[data-testid="refund-item-action-btn"]').trigger('click');
+    await wrapperStale.findAll('button').find((b) => b.text() === 'Cambio de opinión')!.trigger('click');
     expect((wrapperStale.get('[data-testid="refund-confirm-btn"]').element as HTMLButtonElement).disabled).toBe(true);
   });
 });
