@@ -244,3 +244,23 @@ Instancia Arquetipo `E` (`Centro de Inteligencia y Auditoría`) alineado 1:1 a l
 
 ### 4. Higiene de Crecimiento (Qué se consolida o elimina)
 Consolida en las 4 pestañas de `/reports` las métricas que antes vivían apiladas en un reporte largo de `FinancialDashboardTab.vue`, reemplaza el expediente saturado de `ShiftForensicDetailModal.vue` por el formato escalonado con divulgación progresiva (`Ver desglose completo`), introduce `HistoryMovementDetailModal.vue` para eliminar huecos de detalle en `Compras`, `Gastos`, `Fiado`, `Precios` y `Seguridad`, y mantiene congelado `baselineDebt` en `ux-manifest.json` sin deuda nueva.
+
+---
+
+## UX-ADR-011 — Rediseño Editorial de Inicio (`DashboardView.vue`) y Consolidación de `BottomNav.vue` a 4 Destinos
+- **Fecha:** 2026-12-21 *(renumerado desde `UX-ADR-010` en `fix/offline-sync-remediation` al integrarse sobre C6)*
+- **Estado:** Aprobado
+- **Contexto(s) / Rutas afectadas:** `Shell` (`/`, `DashboardView.vue`, `BottomNav.vue`)
+- **Aprobación:** `[UX-ARCH-APPROVED]` (Contrato Stitch `73b6312173ad42d082cf01e932561eb1`)
+
+### 1. Contexto y Objeto (ORCA)
+Consolida la navegación global de `BottomNav.vue` en los **4 destinos operativos diarios** (`/` Inicio, `/pos` Vender, `/inventory` Productos, `/reports` Reportes), trasladando los accesos directos a **`Clientes`** (`/clients`) y **`Admin`** (`/admin`) hacia una tira plana dentro de `DashboardView.vue` junto con el acceso a **`Proveedores y Facturas`** (`/suppliers`).
+
+### 2. Verdad Contable (Read Model / Invariante)
+En `DashboardView.vue` (solo `isAdmin`), el pulso financiero `VENTAS HOY` (total, conteo, semáforo y desglose proporcional Efectivo / Digital / Fiado) proviene exclusivamente de `get_daily_summary` (`reportsStore.summary`), el bloque de `PROVEEDORES Y FACTURAS` muestra únicamente el conteo real de facturas pendientes y vencidas desde `rpc_obtener_cuentas_por_pagar` (`payablesStore.summary`, sin montos ni cálculos en cliente), y `ATENCIÓN INMEDIATA` refleja solicitudes reales de dispositivos (`devicesStore.pendingRequests`) y alertas de stock crítico (`reportsStore.summary.alerts`). Los colaboradores (`isEmployee`) mantienen su vista operativa acotada sin exposición a KPIs financieros ni Proveedores (`SDD-008 CHK-307`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Mantiene `DashboardView.vue` como `Hub` editorial plano (`Mostrador Cálido`) sin tarjetas redundantes debajo del bloque sólido de Caja (`#0f766e`), evitando duplicar accesos con el `BottomNav` de 4 columnas (`Inicio`, `Vender`, `Productos`, `Reportes`). Conserva alertas `N1`/`N3` explícitas con acción **Reintentar** ante fallos de servidor y estado calmo `"Todo al día"` cuando no hay alertas.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Elimina la cuadrícula de 4 `StatCard` redundantes en `DashboardView.vue`, retira 2 pestañas de `BottomNav.vue` (`/clients` y `/admin`, pasando de 6 a 4 rutas en `bottomNavRoutes`), elimina tarjetas anidadas debajo de Caja y mantiene `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json) sin incremento.

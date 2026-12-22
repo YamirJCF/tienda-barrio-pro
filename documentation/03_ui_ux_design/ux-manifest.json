@@ -1,14 +1,12 @@
 {
   "schemaVersion": "1.0.0",
-  "adrVersion": "UX-ADR-010",
+  "adrVersion": "UX-ADR-011",
   "authorizedToastEngine": "frontend/src/components/ToastNotification.vue",
   "bottomNavRoutes": [
     "/",
     "/pos",
     "/inventory",
-    "/reports",
-    "/clients",
-    "/admin"
+    "/reports"
   ],
   "globalOverlaysInAppVue": [
     "GlobalNetworkHandler",
