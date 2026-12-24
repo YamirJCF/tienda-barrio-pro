@@ -148,7 +148,7 @@ PVS-A) se amplía a **tres dimensiones**, no dos:
 | 🟢 | 🔴 | cualquiera | 🟡 Implementación Bloqueada (ver PVS-A) |
 | 🔴 | cualquiera | cualquiera | 🔴 Rechazado |
 
-El documento maestro (`AUDITORIA_EJECUCION_PLAN_SDD.md`) recibe las tres
+El documento maestro (`documentation/archive/AUDITORIA_EJECUCION_PLAN_SDD.md`) recibe las tres
 dimensiones por separado, nunca fusionadas en un solo color.
 
 ---

@@ -49,3 +49,6 @@ dist-ssr
 # Playwright E2E artifacts
 frontend/test-results/
 frontend/playwright-report/
+
+# Instrucciones privadas locales del agente (contienen credenciales de prueba; no versionar)
+/AGENTS.md

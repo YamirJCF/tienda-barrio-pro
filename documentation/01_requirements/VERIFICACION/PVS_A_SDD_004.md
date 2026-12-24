@@ -14,7 +14,7 @@
 #### SDD_004.1 — Nombre y Ruta Exacta del SDD
 
 - **Nombre:** SDD-004: Control Operativo de Caja (Sesiones Multicanal)
-- **Ruta Absoluta:** `c:\Users\Windows 11\OneDrive\Desktop\prueba\documentation\01_requirements\SDD\SDD_004_CONTROL_DE_CAJA.md`
+- **Ruta:** `documentation/01_requirements/SDD/SDD_004_CONTROL_DE_CAJA.md`
 
 #### SDD_004.2 — Lista Textual de Tablas Declaradas
 
@@ -339,6 +339,6 @@ El documento `SDD_004_CONTROL_DE_CAJA.md` presenta **cuatro (4) hallazgos de tip
 
 ### SDD_004.25 — EJECUCIÓN DE BIFURCACIÓN §6 (MANEJO DE HALT)
 - **Protocolo Detenido:** Se bloquea la Fase C (Corrección) para este documento de forma indefinida.
-- **Registro en Maestro:** Se ha actualizado `AUDITORIA_EJECUCION_PLAN_SDD.md`, marcando a `SDD_004_CAJA` como `🔴 Detenido por Halt` con el detalle de los bloqueantes estructurales (H-1, H-2, H-3, H-4).
+- **Registro en Maestro:** Se ha actualizado `documentation/archive/AUDITORIA_EJECUCION_PLAN_SDD.md`, marcando a `SDD_004_CAJA` como `🔴 Detenido por Halt` con el detalle de los bloqueantes estructurales (H-1, H-2, H-3, H-4).
 - **Impacto Sistémico:** La resolución de este Halt excede el alcance del PVS de un solo documento. Requiere una intervención de Arquitectura de Datos para consolidar el diseño de la sesión de caja, las políticas RLS y la unificación de los triggers/RPCs (particularmente la expiración de pases).
 - **Estado Final:** 🔴 **BLOQUEADO.** A la espera de resolución de arquitectura.

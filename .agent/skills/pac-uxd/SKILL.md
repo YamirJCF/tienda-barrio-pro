@@ -29,7 +29,7 @@ Invocar este workflow cuando se desee auditar un componente Vue construido contr
 
 ```
 /pac-uxd [RUTA_DEL_COMPONENTE_VUE] [NUMERO_SDD]
-Ejemplo: /pac-uxd frontend/src/views/PayablesView.vue 019
+Ejemplo: /pac-uxd frontend/src/views/SuppliersView.vue 019
 ```
 
 ---

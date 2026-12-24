@@ -69,7 +69,7 @@ style: mejorar diseño de botones en POS
 ## Regla de Oro
 
 **Hacer commit después de:**
-- Completar una fase del task.md
+- Completar una fase aprobada del plan de implementación
 - Corregir un bug importante
 - Antes de una refactorización grande
 - Al final de una sesión de trabajo
