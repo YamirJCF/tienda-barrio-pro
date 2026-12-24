@@ -61,7 +61,7 @@ Se incorpora el arreglo explícito `bottomNavRoutes` (`["/pos", "/inventory", "/
 Se refuerza la verificación AST de las guardias de permiso (`isAdmin`, `canManageInventory`, `canFiar`, `canOpenCloseCash`) sobre `router.beforeEach` de `frontend/src/router/index.ts` alineadas a `SDD-003-01` y se protege la integridad histórica de `UX_ADR_LOG.md` impidiendo la eliminación de decisiones previas, sin tocar lógica contable, SQL ni rutas blindadas (`C8` / Regla 11).
 
 ### 3. Arquetipo, Señalización y Top Tasks
-Se protegen los 5 accesos directos de `BottomNav.vue` (Top Tasks de mostrador) exigiendo paridad 1:1 contra `bottomNavRoutes` y rutas canónicas registradas; además se acota el chequeo de overlays globales `N5` en `App.vue` exclusivamente a hijos directos del contenedor raíz importados desde `./components/` para evitar falsos positivos con íconos Lucide o `BaseButton` dentro de `errorDetected`.
+Se protegen los 5 accesos directos de `BottomNav.vue` (Top Tasks de mostrador) exigiendo paridad 1:1 contra `bottomNavRoutes` y rutas canónicas registradas; además se acota el chequeo de overlays globales `N5` en `App.vue` exclusivamente a hijos directos del contenedor raíz importados desde `frontend/src/components/` para evitar falsos positivos con íconos Lucide o `BaseButton` dentro de `errorDetected`.
 
 ### 4. Higiene de Crecimiento (Qué se consolida o elimina)
 Se cierran 4 vectores de bypass detectados tras el despliegue inicial de Ola 0: reutilizar un `adrVersion` obsoleto en `ux-manifest.json`, dejar secciones vacías en nuevos `UX-ADR-XXX`, reducir silenciosamente bloques `it(` en `ux-fitness.spec.ts` y eliminar encabezados `## UX-ADR-XXX` históricos en `UX_ADR_LOG.md`, manteniendo congelado el `baselineDebt` sin agregar deuda nueva.
@@ -264,3 +264,22 @@ Mantiene `DashboardView.vue` como `Hub` editorial plano (`Mostrador Cálido`) si
 
 ### 4. Higiene de Crecimiento (Qué se consolida o elimina)
 Elimina la cuadrícula de 4 `StatCard` redundantes en `DashboardView.vue`, retira 2 pestañas de `BottomNav.vue` (`/clients` y `/admin`, pasando de 6 a 4 rutas en `bottomNavRoutes`), elimina tarjetas anidadas debajo de Caja y mantiene `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json) sin incremento.
+
+---
+
+## UX-ADR-012: Privacidad de Saldo de Caja en Inicio y Detalle Forense Condicional del Turno
+- **Fecha:** 2026-12-24
+- **Estado:** Aprobado (`[UX-ARCH-APPROVED]` `[LOCKFILE-APPROVED]`)
+- **Contexto(s) / Rutas afectadas:** `Shell` (`/`, `frontend/src/views/DashboardView.vue`) y `C6` (`/reports?tab=history`, `frontend/src/components/history/ShiftForensicDetailModal.vue`)
+
+### 1. Contexto y Objeto (ORCA)
+Refina dos superficies ya existentes sin crear rutas ni modales nuevos: en `frontend/src/views/DashboardView.vue` restringe el encabezado con el monto de caja (`Caja: ...`) exclusivamente a `Admin`, mostrando al empleado únicamente el estado de la tienda (`Tienda Abierta` / `Tienda Cerrada`); y en `frontend/src/components/history/ShiftForensicDetailModal.vue` expone dentro del desglose los bloques forenses del turno únicamente cuando existen datos reales.
+
+### 2. Verdad Contable (Read Model / Invariante)
+Conserva el backend como única fuente de verdad (`rpc_get_comprehensive_shift_report` y `cashRegisterStore.currentBalance`). El empleado no visualiza el monto de caja en Inicio, y el detalle del turno presenta `Pagos a proveedores` solo cuando `total_supplier_payments > 0`, `Intentos de conteo (N/3)` solo cuando `closing_attempts > 1`, `Novedades del turno` solo cuando existen `voided_sales` o `security_alerts`, y usa `total_credit_sales` como respaldo de `Fiado` cuando no llega `sessionSummary`.
+
+### 3. Arquetipo, Señalización y Top Tasks
+Mantiene intactos el arquetipo editorial de Inicio y la divulgación progresiva (`Ver desglose completo`) en `ShiftForensicDetailModal.vue`, sin restaurar filtros por canal dentro del modal ni alterar las 5 Top Tasks ni la matriz `N1`–`N5`.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Evita mostrar bloques vacíos en turnos sin incidencias o sin pagos a proveedores, cierra la fuga visual del saldo de caja hacia empleados en Inicio, corrige la ruta de componentes citada en `UX-ADR-001`, y mantiene congelado `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json).
