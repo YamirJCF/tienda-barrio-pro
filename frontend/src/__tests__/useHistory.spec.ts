@@ -142,12 +142,12 @@ describe('useHistory — Historial de Caja (get_history_caja)', () => {
     expect(history.items.value.some((i) => i.id === 'session-open-1')).toBe(false);
 
     const [forcedRecItem, closedOkItem] = history.items.value;
-    expect(forcedRecItem.id).toBe('session-forced-rec');
+    expect(forcedRecItem.id).toBe('session-forced-rec-1');
     expect(forcedRecItem.title).toBe('Turno Cerrado (Reconciliado)');
     expect(forcedRecItem.subtitle).toContain('Faltante:');
     expect(forcedRecItem.badge?.text).toBe('Forzado · Reconciliado');
 
-    expect(closedOkItem.id).toBe('session-closed-ok');
+    expect(closedOkItem.id).toBe('session-closed-ok-1');
     expect(closedOkItem.title).toBe('Turno Cerrado');
     expect(closedOkItem.subtitle).toContain('Cuadrada');
     expect(closedOkItem.badge?.text).toBe('Cerrado');
@@ -158,8 +158,8 @@ describe('useHistory — Historial de Caja (get_history_caja)', () => {
     history.eventTypeFilter.value = 'CIERRE';
     expect(history.filteredItems.value).toHaveLength(2);
     expect(history.filteredItems.value.map((i) => i.id)).toEqual([
-      'session-forced-rec',
-      'session-closed-ok',
+      'session-forced-rec-1',
+      'session-closed-ok-1',
     ]);
   });
 });
