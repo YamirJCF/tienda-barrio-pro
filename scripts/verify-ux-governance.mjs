@@ -24,11 +24,13 @@ const MANIFEST_PATH = 'documentation/03_ui_ux_design/ux-manifest.json';
 const ARCH_DOC_PATH = 'documentation/03_ui_ux_design/UX_ARQUITECTURA_SISTEMA.md';
 const ADR_LOG_PATH = 'documentation/03_ui_ux_design/UX_ADR_LOG.md';
 const FITNESS_TEST_PATH = 'frontend/src/__tests__/architecture/ux-fitness.spec.ts';
+const AGENT_DOCS_FITNESS_TEST_PATH = 'frontend/src/__tests__/architecture/agent-docs-fitness.spec.ts';
 
 const GOVERNANCE_UX_FILES = new Set([MANIFEST_PATH, ARCH_DOC_PATH, ADR_LOG_PATH]);
 
 const GUARDRAIL_EXACT_FILES = new Set([
   FITNESS_TEST_PATH,
+  AGENT_DOCS_FITNESS_TEST_PATH,
   'frontend/src/__tests__/architecture/code-walls-fitness.spec.ts',
   'frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts',
   'scripts/verify-ux-governance.mjs',
@@ -289,15 +291,15 @@ function countItBlocks(code) {
   return matches ? matches.length : 0;
 }
 
-function checkFitnessNotWeakened(content, status, baseContent = null) {
+function checkFitnessNotWeakened(content, status, baseContent = null, targetPath = FITNESS_TEST_PATH) {
   if (status === 'D' || content === null) {
-    return [`Prohibido eliminar ${FITNESS_TEST_PATH}.`];
+    return [`Prohibido eliminar ${targetPath}.`];
   }
   const errors = [];
   for (const pattern of WEAKENING_TEST_PATTERNS) {
     if (pattern.test(content)) {
       errors.push(
-        `Prohibido debilitar ${FITNESS_TEST_PATH} con ${pattern.toString()} (.skip/.only/.todo/xit/xdescribe).`
+        `Prohibido debilitar ${targetPath} con ${pattern.toString()} (.skip/.only/.todo/xit/xdescribe).`
       );
     }
   }
@@ -306,7 +308,7 @@ function checkFitnessNotWeakened(content, status, baseContent = null) {
     const newCount = countItBlocks(content);
     if (newCount < baseCount) {
       errors.push(
-        `Prohibido reducir la cantidad de bloques it() en ${FITNESS_TEST_PATH} (base=${baseCount}, nuevo=${newCount}).`
+        `Prohibido reducir la cantidad de bloques it() en ${targetPath} (base=${baseCount}, nuevo=${newCount}).`
       );
     }
   }
@@ -328,6 +330,26 @@ function runFitnessSuite() {
   );
 }
 
+function runAgentDocsFitnessSuite() {
+  const vitestEntry = path.join(ROOT_DIR, 'frontend', 'node_modules', 'vitest', 'vitest.mjs');
+  if (!fs.existsSync(vitestEntry)) {
+    throw new Error(`No se encontró Vitest en ${vitestEntry}. Ejecuta npm ci en frontend/.`);
+  }
+  execFileSync(
+    process.execPath,
+    [vitestEntry, 'run', 'src/__tests__/architecture/agent-docs-fitness.spec.ts'],
+    {
+      cwd: path.join(ROOT_DIR, 'frontend'),
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        AGENT_DOCS_STAGED: '1',
+        AGENT_DOCS_LOCAL: process.env.CI === 'true' ? '0' : '1',
+      },
+    }
+  );
+}
+
 function evaluateChangeSet({
   entries,
   commitMessage = null,
@@ -342,6 +364,9 @@ function evaluateChangeSet({
   fitnessContent = null,
   baseFitnessContent = null,
   fitnessStatus = 'M',
+  agentDocsFitnessContent = null,
+  baseAgentDocsFitnessContent = null,
+  agentDocsFitnessStatus = 'M',
 }) {
   const errors = [];
   const warnings = [];
@@ -451,6 +476,17 @@ function evaluateChangeSet({
     for (const fe of fitErrors) errors.push(`REGLA 3: ${fe}`);
   }
 
+  const agentDocsFitnessTouched = entries.some((e) => e.file === AGENT_DOCS_FITNESS_TEST_PATH);
+  if (agentDocsFitnessTouched && (agentDocsFitnessContent !== null || agentDocsFitnessStatus === 'D')) {
+    const adfErrors = checkFitnessNotWeakened(
+      agentDocsFitnessContent,
+      agentDocsFitnessStatus,
+      baseAgentDocsFitnessContent,
+      AGENT_DOCS_FITNESS_TEST_PATH
+    );
+    for (const fe of adfErrors) errors.push(`REGLA 3: ${fe}`);
+  }
+
   // Regla 4: Aviso en Zona de Alta Fricción de Producto
   if (highFrictionProduct.length > 0) {
     warnings.push(
@@ -497,6 +533,15 @@ function handlePreCommit() {
       ? gitReadFileAtRef('HEAD', FITNESS_TEST_PATH)
       : null;
 
+  const agentDocsFitnessEntry = entries.find((e) => e.file === AGENT_DOCS_FITNESS_TEST_PATH);
+  const agentDocsFitnessContent = agentDocsFitnessEntry && agentDocsFitnessEntry.status !== 'D'
+    ? gitReadStagedFile(AGENT_DOCS_FITNESS_TEST_PATH)
+    : null;
+  const baseAgentDocsFitnessContent =
+    agentDocsFitnessEntry && headExists && gitFileExistsAtRef('HEAD', AGENT_DOCS_FITNESS_TEST_PATH)
+      ? gitReadFileAtRef('HEAD', AGENT_DOCS_FITNESS_TEST_PATH)
+      : null;
+
   const result = evaluateChangeSet({
     entries,
     checkCommitMsg: false,
@@ -510,6 +555,9 @@ function handlePreCommit() {
     fitnessContent,
     baseFitnessContent,
     fitnessStatus: fitnessEntry?.status || 'M',
+    agentDocsFitnessContent,
+    baseAgentDocsFitnessContent,
+    agentDocsFitnessStatus: agentDocsFitnessEntry?.status || 'M',
   });
 
   for (const w of result.warnings) console.warn(`⚠️  ${w}`);
@@ -538,6 +586,30 @@ function handlePreCommit() {
     console.log(
       'ℹ️  [UX-Gov pre-commit] Commit exclusivo de Gobernanza UX (Commit 1). La paridad 1:1 completa se validará en Commit 2 y en GitHub CI.'
     );
+  }
+
+  // Si toca gobernanza de docs de agentes y el guardián existe, ejecutar agent-docs-fitness.spec.ts
+  const isRootGovernanceMd = (file) => /^[^/]+\.md$/.test(file);
+  const touchesAgentDocsGovernance = entries.some(
+    (e) =>
+      e.file.startsWith('.agent/') ||
+      e.file.startsWith('.githooks/') ||
+      e.file === AGENT_DOCS_FITNESS_TEST_PATH ||
+      isRootGovernanceMd(e.file) ||
+      e.file.startsWith('documentation/')
+  );
+  const agentDocsFitnessSpecExists =
+    Boolean(agentDocsFitnessEntry) ||
+    (headExists && gitFileExistsAtRef('HEAD', AGENT_DOCS_FITNESS_TEST_PATH)) ||
+    fs.existsSync(path.join(ROOT_DIR, AGENT_DOCS_FITNESS_TEST_PATH));
+  if (touchesAgentDocsGovernance && agentDocsFitnessSpecExists) {
+    console.log('🧪 [UX-Gov pre-commit] Ejecutando Guardián de Docs de Agentes (agent-docs-fitness.spec.ts)...');
+    try {
+      runAgentDocsFitnessSuite();
+    } catch {
+      console.error('❌ [UX-Gov pre-commit] Falló el Guardián de Docs de Agentes.');
+      process.exit(1);
+    }
   }
 
   console.log('✅ [UX-Gov pre-commit] Validación de gobernanza UX aprobada.');
@@ -652,6 +724,15 @@ function handleCi(baseRef) {
         ? gitReadFileAtRef(parentRef, FITNESS_TEST_PATH)
         : null;
 
+    const agentDocsFitnessEntry = entries.find((e) => e.file === AGENT_DOCS_FITNESS_TEST_PATH);
+    const agentDocsFitnessContent = agentDocsFitnessEntry && agentDocsFitnessEntry.status !== 'D'
+      ? gitReadFileAtRef(sha, AGENT_DOCS_FITNESS_TEST_PATH)
+      : null;
+    const baseAgentDocsFitnessContent =
+      agentDocsFitnessEntry && parentCheck && gitFileExistsAtRef(parentRef, AGENT_DOCS_FITNESS_TEST_PATH)
+        ? gitReadFileAtRef(parentRef, AGENT_DOCS_FITNESS_TEST_PATH)
+        : null;
+
     const res = evaluateChangeSet({
       entries,
       commitMessage,
@@ -666,6 +747,9 @@ function handleCi(baseRef) {
       fitnessContent,
       baseFitnessContent,
       fitnessStatus: fitnessEntry?.status || 'M',
+      agentDocsFitnessContent,
+      baseAgentDocsFitnessContent,
+      agentDocsFitnessStatus: agentDocsFitnessEntry?.status || 'M',
     });
 
     for (const w of res.warnings) console.warn(`⚠️  [${sha.slice(0, 7)}] ${w}`);
@@ -684,6 +768,26 @@ function handleCi(baseRef) {
     allErrors.push(`[PR Agregado] ${FITNESS_TEST_PATH} debe existir en HEAD.`);
   } else {
     for (const fe of checkFitnessNotWeakened(headFitnessContent, 'M', baseFitnessAggregate)) {
+      allErrors.push(`[PR Agregado] ${fe}`);
+    }
+  }
+
+  // Validación agregada <base>..HEAD sobre integridad de agent-docs-fitness.spec.ts (cuando exista en la base o en HEAD)
+  const headAgentDocsFitnessExists = gitFileExistsAtRef('HEAD', AGENT_DOCS_FITNESS_TEST_PATH);
+  const baseAgentDocsFitnessExists = gitFileExistsAtRef(resolvedBase, AGENT_DOCS_FITNESS_TEST_PATH);
+  if (headAgentDocsFitnessExists || baseAgentDocsFitnessExists) {
+    const headAgentDocsFitnessContent = headAgentDocsFitnessExists
+      ? gitReadFileAtRef('HEAD', AGENT_DOCS_FITNESS_TEST_PATH)
+      : null;
+    const baseAgentDocsFitnessAggregate = baseAgentDocsFitnessExists
+      ? gitReadFileAtRef(resolvedBase, AGENT_DOCS_FITNESS_TEST_PATH)
+      : null;
+    for (const fe of checkFitnessNotWeakened(
+      headAgentDocsFitnessContent,
+      headAgentDocsFitnessExists ? 'M' : 'D',
+      baseAgentDocsFitnessAggregate,
+      AGENT_DOCS_FITNESS_TEST_PATH
+    )) {
       allErrors.push(`[PR Agregado] ${fe}`);
     }
   }
