@@ -51,10 +51,10 @@ Ejemplo: /pac-sdd 008 REPORTES
 - Leer `implementation_plan.md` y citar el ítem exacto que corresponde a este SDD.
 
 **B0.3** — Declarar SDDs vecinos conocidos:
-- Listar los SDDs ya completados que tienen relación directa con el módulo (consultando `task.md`).
+- Listar los SDDs ya completados que tienen relación directa con el módulo (consultando `documentation/01_requirements/SDD/` y `documentation/01_requirements/STANDARDS/ARQ_003_MATRIZ_TRAZABILIDAD_POLITICAS.md`).
 
 **B0.4 [VERIFICACIÓN INDEPENDIENTE]** — Invocar subagente:
-- El Orquestador lanza un subagente para que lea el `implementation_plan.md` y `task.md` y confirme que el SDD objetivo y sus vecinos son correctos y que la fase corresponde.
+- El Orquestador lanza un subagente para que lea el `implementation_plan.md` y `documentation/01_requirements/SDD/` y confirme que el SDD objetivo y sus vecinos son correctos y que la fase corresponde.
 - Si el subagente rechaza, el Orquestador se auto-corrige.
 
 ### 📋 DECLARACIÓN DE CIERRE BLOQUE 0:

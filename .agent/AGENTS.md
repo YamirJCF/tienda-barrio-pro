@@ -57,26 +57,14 @@ Toda tabla nueva creada vía migración SQL debe incluir explícitamente `GRANT 
 
 ## 9. Principios Anti-Sesgo (Verificación y Auditoría)
 
-Estos principios son operaciones obligatorias que el verificador debe ejecutar sobre su propio trabajo antes de cerrar cualquier conclusión, en cualquier bloque o fase de verificación.
-
 ### 9.1 Invariante de Reconciliación por Conteo
-Antes de escribir cualquier conclusión, veredicto o resumen, ejecuta este conteo mecánico:
-`N = número total de hallazgos, discrepancias, ausencias, contradicciones o resultados negativos producidos`
-La conclusión DEBE contener exactamente N referencias explícitas — una por cada hallazgo contado. Si el número de referencias es menor a N, la conclusión está incompleta y debe reescribirse.
-
+Calcula `N = total de hallazgos, discrepancias, ausencias, contradicciones o resultados negativos producidos`; toda conclusión debe incluir exactamente `N` referencias explícitas (una por hallazgo).
 ### 9.2 Principio de No-Fusión de Dimensiones
-Cuando una tarea evalúa más de una pregunta distinta (ej. ¿existe en producción? vs ¿cumple la regla de negocio?), una respuesta positiva a una pregunta NUNCA se usa como justificación, evidencia o mitigante de una respuesta negativa a otra.
-**Ejemplo prohibido:** Que un documento admita una carencia ("deuda técnica") es una propiedad del documento, no una resolución. "El documento admite que X no existe" y "X ya funciona" no deben fundirse en una sola conclusión optimista que silencie el hallazgo negativo.
-
+Al evaluar preguntas distintas (ej. *¿existe en producción?* vs *¿cumple la regla de negocio?*), una respuesta positiva a una dimensión nunca justifica, mitiga ni silencia una negativa en otra.
 ### 9.3 Prohibición de Citar la Fuente Auditada Como Evidencia Propia
-Si la tarea es auditar un documento X, y X contiene una afirmación (ej. "la base de datos no tiene la columna Y"), esa afirmación es **material a verificar**, nunca **evidencia ya verificada**. Solo cuenta como verificado lo que se confirmó ejecutando una consulta o prueba propia en el proceso.
-
+Si auditas un artefacto `X`, toda afirmación escrita dentro de `X` es material a verificar, nunca evidencia verificada; solo cuenta lo confirmado por consulta, lectura o ejecución propia.
 ### 9.4 Auto-Chequeo Obligatorio Antes de Cualquier Cierre
-Como último paso antes de entregar una conclusión:
-1. Aplicar 9.1 (contar N hallazgos y confirmar su inclusión).
-2. Aplicar 9.2 (verificar que ninguna dimensión positiva silencie una negativa).
-3. Aplicar 9.3 (confirmar que los "hallazgos verificados" no repiten lo que el documento auditado ya decía de sí mismo sin consulta propia).
-4. Si cualquiera de los tres falla: DETENER. Reescribir la conclusión antes de presentarla.
+Antes de entregar cualquier conclusión, verifica mecánicamente `9.1`, `9.2` y `9.3`; si cualquiera falla, detén y reescribe la conclusión antes de presentarla.
 
 ## 10. Ecógrafo Estructural de Resolución (Diagnóstico Mecánico vs. Solución Creativa)
 
@@ -94,7 +82,7 @@ Con el output real de consola (y la consulta de la Regla 6 si toca SQL), imprime
 4. **Semáforo de Frontera (Muros Inviolables):**
    - 🚫 **Muro 1 (Autoridad):** Si el fallo es de dato o cálculo financiero/stock → Prohibido parchar en `.vue`/`.ts` (ir a SQL).
    - 🚫 **Muro 2 (Acoplamiento):** Si el cambio altera firma o payload compartido → Obligatorio actualizar todos los consumidores del punto 3.
-   - 🚫 **Muro 3 (Visibilidad):** Prohibido usar valores por defecto (`0`, `null`, `[]`, `catch` vacío) para silenciar el error (Regla 3).
+   - 🚫 **Muro 3 (Visibilidad):** Cumplimiento estricto de la Regla 3 (cero silenciamiento de errores).
 
 ### 10.2 Fase B — Solución Creativa dentro de la Cancha
 Una vez fijados los muros de la Fase A, aplica creatividad técnica para resolver la causa raíz sin efectos secundarios. Cuando el problema admita más de un camino arquitectónico o de experiencia de usuario, **propón 2 o 3 opciones creativas viables** que respeten estrictamente los contratos del punto 2 y la integridad de los vecinos del punto 3.
@@ -123,7 +111,7 @@ Toda modificación o adición en la interfaz, rutas, modales globales o alertas 
 - Ninguna ruta, vista nueva, overlay global en `App.vue` ni cambio a `BottomNav.vue` puede implementarse sin superar antes el **Gate UX-0** (4 preguntas obligatorias: `Contexto y Objeto ORCA`, `Verdad Contable / Read Model`, `Arquetipo A–F + Matriz N1–N5 + Top Tasks`, `Higiene de Crecimiento`) registrado en `documentation/03_ui_ux_design/UX_ADR_LOG.md`.
 
 ### 12.2 Regla de 2 Commits Separados y Prohibiciones Mecánicas
-- **Separación obligatoria:** Prohibido mezclar cambios a `ux-manifest.json`, `UX_ARQUITECTURA_SISTEMA.md`, `ux-fitness.spec.ts`, `.githooks/`, `scripts/verify-*.mjs` o `.agent/` con cambios de código de producto (`frontend/src/views/**`, `components/**`, `stores/**`, `composables/**`, `data/**`, `router/**`, `App.vue`) en el mismo commit.
+- **Separación obligatoria:** Prohibido mezclar cambios a la Zona de Gobernanza UX (`documentation/03_ui_ux_design/ux-manifest.json`, `documentation/03_ui_ux_design/UX_ARQUITECTURA_SISTEMA.md`, `documentation/03_ui_ux_design/UX_ADR_LOG.md`) o a `.agent/**` (documentos de gobernanza y skills), `.githooks/**`, `scripts/verify-*.mjs`, `scripts/render-contract-summary.mjs`, `scripts/run-blind-verifier.mjs`, `scripts/run-contract-sql-tests.mjs`, `scripts/audit/run-readonly-db-audit.mjs`, `scripts/e2e/seed-e2e-local.mjs`, `contracts/baseline-walls.json`, `contracts/approved-contracts.json`, `supabase/tests/fixtures/shared_test_tenants.sql`, `frontend/src/__tests__/architecture/ux-fitness.spec.ts`, `frontend/src/__tests__/architecture/code-walls-fitness.spec.ts`, `frontend/src/__tests__/architecture/contract-harness-fitness.spec.ts`, `frontend/src/__tests__/architecture/agent-docs-fitness.spec.ts`, `frontend/playwright.config.ts`, `frontend/e2e/fixtures/walls.ts`, `.github/workflows/architecture-guard.yml`, `.github/workflows/e2e-browser-guard.yml`, `.github/CODEOWNERS`) con cambios de código de producto (`frontend/src/views/**`, `components/**`, `stores/**`, `composables/**`, `data/**`, `router/**`, `App.vue`) en el mismo commit. La lista fuente de verdad es `GUARDRAIL_EXACT_FILES` y `GOVERNANCE_UX_FILES` en `scripts/verify-ux-governance.mjs`.
 - **Protocolo para cambios estructurales UX:** (1) Commit arquitectónico exclusivo con nueva entrada `UX-ADR-XXX` y marcador `[UX-ARCH-APPROVED]`; (2) Commit de implementación alineado 1:1 con `ux-manifest.json`.
 - **Prohibiciones absolutas:**
   - Prohibido usar `git commit --no-verify` o evadir `.githooks/pre-commit` / `.githooks/commit-msg`.
@@ -150,5 +138,18 @@ Toda pantalla o modal aprobado en Stitch (`projects/2378715863058578270`) consti
    - **Sheet (`variant="sheet"` — Formularios, Fichas y Subflujos):** Siempre acotado al chasis móvil centrado `w-full max-w-md mx-auto rounded-t-3xl` sobre backdrop con `backdrop-blur`, fondo `#fdf9e9` (`dark:#12161a`) y borde `#e6e3d3` (`dark:#333c48`). Prohibido renderizar modales a `100vw` sin restricción `max-w-md` o usar `max-w-lg/xl/2xl...`.
    - **Dialog (`variant="dialog"` — Confirmaciones, Eliminaciones y Alertas Puntuales):** Siempre centrado vertical y horizontalmente (`items-center justify-center p-4`), ancho `max-w-[340px]` (`dialogSize="sm"`) o `max-w-md` (`dialogSize="md"` únicamente cuando porta un Read Model), `rounded-3xl`, superficie `#ffffff` (`dark:#1e232a`). Prohibido abrir una ficha `sheet` detrás para montar encima un diálogo de confirmación.
 3. **Gobierno Único del Modo Oscuro (`.dark`):** Prohibido usar `@media (prefers-color-scheme: dark)` en componentes `.vue`. Todo componente obedece exclusivamente al motor global de tema (`Mostrador Cálido` Claro/Oscuro) mediante la clase `.dark` en `<html>`.
+
+## 14. Arnés Determinista, Contratos y LOCKFILE
+
+El repositorio se protege con un arnés determinista de 6 verificadores ejecutados en `.githooks/pre-commit` (prohibido evadirlos con `git commit --no-verify`):
+
+1. `scripts/verify-impact-hook.mjs` — Ecógrafo de impacto (Regla 10): sello de scan-impact en capas compartidas.
+2. `scripts/verify-aduana.mjs` — Aduana Inmutable: Patrón A (verificador confiable vs diff candidato), anti-testwashing (Regla 6) e inmutabilidad de gobernanza (Regla 0).
+3. `scripts/verify-ux-governance.mjs` — Gobernanza UX en 5 anillos: Reglas 1–4, monotonicidad de `baselineDebt` y fitness anti-debilitamiento.
+4. `scripts/verify-code-walls.mjs` — Muros 1–3 y monotonicidad de `contracts/baseline-walls.json`.
+5. `scripts/verify-contract-governance.mjs` — Candado de 3 commits e integridad SHA-256 de contratos.
+6. `scripts/verify-contract-coverage.mjs` — Cobertura estructural de contratos (0% IA).
+
+`.agent/LOCKFILE.md` registra los elementos bloqueados (`LF-001`..`LF-016`): tocarlos exige `[LOCKFILE-APPROVED]` en el mensaje de commit y, para cambios estructurales UX, `[UX-ARCH-APPROVED]` en commit separado. El Guardián de Docs de Agentes (`frontend/src/__tests__/architecture/agent-docs-fitness.spec.ts`) valida rutas, anclas de reglas y paridad de hooks de este documento y de los skills, y corre en `pre-commit` y en CI.
 
 

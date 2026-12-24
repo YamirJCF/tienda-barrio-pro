@@ -66,7 +66,7 @@ Editar `documentation/04_dev_orchestration/MAPA_LOGICA_GLOBAL.md`:
 
 - Si el nuevo documento afecta a otros, agregar referencias cruzadas
 - Actualizar `SECURITY_PROTOCOLS.md` si es tema de seguridad
-- Actualizar `TODO_DASHBOARD.md` con tareas pendientes
+- Actualizar el plan de implementación vigente del módulo con tareas pendientes (el antiguo tablero de tareas está archivado en `documentation/04_dev_orchestration/archive/`)
 
 ---
 
