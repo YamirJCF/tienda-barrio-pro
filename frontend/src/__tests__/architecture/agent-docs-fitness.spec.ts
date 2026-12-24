@@ -176,7 +176,11 @@ function isPlaceholderRef(ref: string): boolean {
   return false;
 }
 
-export function extractDocPathReferences(filePath: string, content: string): DocPathRef[] {
+export function extractDocPathReferences(
+  filePath: string,
+  content: string,
+  options: { allowEmpty?: boolean } = {}
+): DocPathRef[] {
   const noFences = stripFencedBlocks(content);
   const lines = noFences.split(/\r?\n/);
   const refs: DocPathRef[] = [];
@@ -192,7 +196,7 @@ export function extractDocPathReferences(filePath: string, content: string): Doc
       refs.push({ ref: r, line: idx + 1 });
     }
   });
-  if (refs.length === 0) {
+  if (!options.allowEmpty && refs.length === 0) {
     throw new GuardianInternalError(
       `extractDocPathReferences: 0 rutas extraídas de ${filePath} (esperadas >= 1).`
     );
@@ -421,23 +425,28 @@ export function resolveDiffBase(): string {
   return baseRef;
 }
 
+export function filterDiffDocPaths(rawGitDiffOutput: string): string[] {
+  return rawGitDiffOutput
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((f) => Boolean(f) && f.endsWith('.md') && !f.includes('/archive/'));
+}
+
 export function getDiffDocs(staged: boolean): Array<{ file: string; content: string }> {
   const docs: Array<{ file: string; content: string }> = [];
   if (staged) {
-    const names = runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', 'documentation/'])
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter((f) => f && !f.includes('/archive/'));
+    const names = filterDiffDocPaths(
+      runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', 'documentation/'])
+    );
     for (const file of names) {
       docs.push({ file, content: runGit(['show', `:${file}`]) });
     }
     return docs;
   }
   const base = resolveDiffBase();
-  const names = runGit(['diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`, '--', 'documentation/'])
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter((f) => f && !f.includes('/archive/'));
+  const names = filterDiffDocPaths(
+    runGit(['diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`, '--', 'documentation/'])
+  );
   for (const file of names) {
     docs.push({ file, content: readRepoFile(file) });
   }
@@ -640,6 +649,37 @@ describe('agent-docs-fitness: trampas (7)', () => {
     expect(() => extractPreCommitHooks('set -e\n')).toThrow(GuardianInternalError);
   });
 
+  it('filterDiffDocPaths incluye solo *.md activos en documentation/ y excluye json y archive (staged y CI)', () => {
+    const raw = [
+      'documentation/03_ui_ux_design/ux-manifest.json',
+      'documentation/03_ui_ux_design/UX_ADR_LOG.md',
+      'documentation/archive/old.md',
+      'documentation/02_architecture/diagrama.png',
+      'documentation/02_architecture/plan.md',
+      '',
+    ].join('\n');
+    expect(filterDiffDocPaths(raw)).toEqual([
+      'documentation/03_ui_ux_design/UX_ADR_LOG.md',
+      'documentation/02_architecture/plan.md',
+    ]);
+  });
+
+  it('extractDocPathReferences permite 0 rutas solo con allowEmpty: true (diff de documentation/)', () => {
+    expect(
+      extractDocPathReferences(
+        'documentation/02_architecture/nota_conceptual.md',
+        '# Nota conceptual\n\nTexto sin rutas ni backticks.',
+        { allowEmpty: true }
+      )
+    ).toEqual([]);
+    expect(() =>
+      extractDocPathReferences(
+        'documentation/02_architecture/nota_conceptual.md',
+        '# Nota conceptual\n\nTexto sin rutas ni backticks.'
+      )
+    ).toThrow(GuardianInternalError);
+  });
+
   it('Trampa 7 — base irresoluble en CI lanza GuardianInternalError; diff vacío con base resuelta NO es error', () => {
     const savedBase = process.env.BASE_REF;
     const savedCi = process.env.CI;
@@ -676,7 +716,7 @@ describe('agent-docs-fitness: auditoría del repositorio', () => {
 
     const staged = process.env.AGENT_DOCS_STAGED === '1';
     for (const { file, content } of getDiffDocs(staged)) {
-      const refs = extractDocPathReferences(file, content);
+      const refs = extractDocPathReferences(file, content, { allowEmpty: true });
       violations.push(...checkPathReferences(file, refs, repo));
     }
 
