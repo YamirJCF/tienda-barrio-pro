@@ -74,8 +74,8 @@ async function runFifoTest() {
 
     // Check Total Stock Sync Trigger
     const { data: prodRefreshed } = await supabase.from('products').select('current_stock').eq('id', product.id).single();
-    console.log(`   -> Current Stock in Product Table: ${prodRefreshed.current_stock} (Expected 20)`);
-    if (prodRefreshed.current_stock !== 20) throw new Error('Trigger Sync Failed');
+    console.log(`   -> Current Stock in Product Table: ${prodRefreshed?.current_stock} (Expected 20)`);
+    if (!prodRefreshed || prodRefreshed.current_stock !== 20) throw new Error('Trigger Sync Failed');
 
     // Step 4: Consume FIFO (Sale of 15 units)
     // Expected: 10 from Batch #1 ($500) + 5 from Batch #2 ($800)

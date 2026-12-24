@@ -263,8 +263,17 @@ const navigateToNotifications = () => {
       <!-- Bloque sólido Caja (#0f766e -> #0a4f49) intacto como único contenedor sólido -->
       <section class="bg-gradient-to-br from-[#0f766e] to-[#0a4f49] text-white rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-md shadow-[#0f766e]/20 shrink-0">
         <div class="min-w-0">
-          <p class="font-mono text-xl font-bold tabular-nums tracking-tight leading-tight">
+          <p
+            v-if="authStore.isAdmin"
+            class="font-mono text-xl font-bold tabular-nums tracking-tight leading-tight"
+          >
             Caja: {{ formattedCajaBalance }}
+          </p>
+          <p
+            v-else
+            class="text-xl font-bold tracking-tight leading-tight"
+          >
+            {{ isStoreOpen ? 'Tienda Abierta' : 'Tienda Cerrada' }}
           </p>
           <p class="text-xs text-[#a3faef] mt-0.5">
             {{ isOnline ? 'En línea' : 'Sin conexión' }} · {{ isStoreOpen ? 'Abierta' : 'Cerrada' }}

@@ -49,8 +49,6 @@ watch(
   { immediate: true }
 );
 
-const close = () => emit('update:modelValue', false);
-
 const formatShiftDate = (iso?: string | null): string => {
   if (!iso) return '—';
   return new Intl.DateTimeFormat('es-CO', {
@@ -102,22 +100,21 @@ const statusBadge = computed(() => {
   };
 });
 
-const transferTotal = computed(() => {
-  const fromSummary = props.sessionSummary?.transfer_total;
-  if (fromSummary !== undefined && fromSummary !== null) {
-    return Number(fromSummary);
-  }
-  const nequi = Number(report.value?.financial_summary.total_sales_nequi ?? 0);
-  const breb = Number(report.value?.financial_summary.total_sales_llave_bre ?? 0);
-  return nequi + breb;
-});
+const nequiTotal = computed(() => Number(report.value?.financial_summary.total_sales_nequi ?? 0));
+const brebTotal = computed(() => Number(report.value?.financial_summary.total_sales_llave_bre ?? 0));
 
 const creditTotal = computed(() => {
   const fromSummary = props.sessionSummary?.credit_total;
   if (fromSummary !== undefined && fromSummary !== null) {
     return Number(fromSummary);
   }
-  return 0;
+  return Number(report.value?.financial_summary.total_credit_sales ?? 0);
+});
+
+const hasNovelties = computed(() => {
+  const noise = report.value?.operational_noise;
+  if (!noise) return false;
+  return (noise.voided_sales?.length ?? 0) > 0 || (noise.security_alerts?.length ?? 0) > 0;
 });
 
 const cashIncomeTotal = computed(() => {
@@ -186,6 +183,9 @@ const cashIncomeTotal = computed(() => {
           </p>
           <p v-if="isClosed">
             Cerró: {{ report.session.closed_by_name || (report.session.forced_close ? 'Sistema (24h)' : 'Sin registro') }} · {{ formatShiftDate(report.session.closed_at) }}
+          </p>
+          <p v-if="report.session.closing_attempts > 1" data-testid="shift-closing-attempts">
+            Intentos de conteo ({{ report.session.closing_attempts }}/3)
           </p>
         </div>
 
@@ -275,15 +275,72 @@ const cashIncomeTotal = computed(() => {
                 -{{ formatWithSign(report.financial_summary.total_refunds) }}
               </span>
             </div>
+            <div
+              v-if="report.financial_summary.total_supplier_payments > 0"
+              data-testid="shift-forensic-supplier-payments"
+              class="flex items-center justify-between px-4 py-3 min-h-[48px]"
+            >
+              <span class="text-sm text-[#525c5a] dark:text-slate-400">Pagos a proveedores</span>
+              <span class="font-mono tabular-nums text-sm text-[#ba1a1a] dark:text-rose-400">
+                -{{ formatWithSign(report.financial_summary.total_supplier_payments) }}
+              </span>
+            </div>
+          </div>
+
+          <div
+            v-if="hasNovelties"
+            data-testid="shift-forensic-novelties"
+            class="px-2 space-y-2"
+          >
+            <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Novedades del turno</p>
+            <div class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl divide-y divide-[#e6e3d3] dark:divide-[#333c48]">
+              <div
+                v-for="sale in report.operational_noise.voided_sales"
+                :key="sale.sale_id"
+                class="px-4 py-3 space-y-0.5 text-sm"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[#1c1c13] dark:text-slate-100">
+                    Anulación Ticket #{{ sale.ticket_number }}
+                  </span>
+                  <span class="font-mono tabular-nums font-semibold text-[#ba1a1a] dark:text-rose-400 whitespace-nowrap">
+                    {{ formatWithSign(sale.total) }}
+                  </span>
+                </div>
+                <p class="text-xs text-[#525c5a] dark:text-slate-400">
+                  {{ sale.void_reason || 'Sin motivo' }} · {{ sale.voided_by_name }}
+                </p>
+              </div>
+              <div
+                v-for="alert in report.operational_noise.security_alerts"
+                :key="alert.id"
+                class="px-4 py-3 space-y-0.5 text-sm"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[#9a3412] dark:text-amber-300">
+                    {{ alert.event_type }}
+                  </span>
+                  <span class="text-xs text-[#525c5a] dark:text-slate-400">
+                    {{ alert.actor_name }}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="px-2 space-y-2">
             <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Otros canales del turno</p>
             <div class="flex flex-col space-y-2 text-sm text-[#1c1c13] dark:text-slate-100">
               <div class="flex items-center justify-between">
-                <span class="text-[#525c5a] dark:text-slate-400">Transferencias:</span>
+                <span class="text-[#525c5a] dark:text-slate-400">Nequi:</span>
                 <span class="font-mono tabular-nums font-semibold whitespace-nowrap">
-                  {{ formatWithSign(transferTotal) }}
+                  {{ formatWithSign(nequiTotal) }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#525c5a] dark:text-slate-400">Llave Bre-B:</span>
+                <span class="font-mono tabular-nums font-semibold whitespace-nowrap">
+                  {{ formatWithSign(brebTotal) }}
                 </span>
               </div>
               <div class="flex items-center justify-between">
@@ -297,18 +354,5 @@ const cashIncomeTotal = computed(() => {
         </div>
       </template>
     </div>
-
-    <template #footer>
-      <div class="p-4 border-t border-[#e6e3d3] dark:border-[#333c48] bg-[#fdf9e9] dark:bg-[#12161a]">
-        <button
-          type="button"
-          data-testid="shift-close-btn"
-          @click="close"
-          class="w-full min-h-[48px] bg-[#0f766e] text-white font-bold text-sm rounded-xl flex items-center justify-center active:scale-[0.99] transition-transform"
-        >
-          Cerrar
-        </button>
-      </div>
-    </template>
   </BaseModal>
 </template>

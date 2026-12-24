@@ -302,6 +302,8 @@ export interface CashRepository {
         offset?: number;
     }): Promise<{ data: MultichannelCashHistoryItem[]; count: number }>;
     getShiftForensicReport(sessionId: string): Promise<ShiftForensicReport>;
+    isAvailable(): boolean;
+    checkAndForceCloseShifts(): Promise<void>;
 }
 
 export const cashRepository: CashRepository = {

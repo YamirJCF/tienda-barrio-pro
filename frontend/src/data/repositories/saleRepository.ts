@@ -457,8 +457,8 @@ export const saleRepository: SaleRepository = {
                                 id: payloadData.sale_id, 
                                 ticketNumber: payloadData.ticket_number,
                                 total: payloadData.total,
-                                roundingDifference: payloadData.rounding_difference,
-                                changeGiven: payloadData.change_given
+                                roundingDifference: payloadData.rounding_difference ?? undefined,
+                                changeGiven: payloadData.change_given ?? undefined
                             };
                         } else {
                             const mapped = mapSaleRpcError(rawResult?.error);
@@ -727,10 +727,10 @@ export const saleRepository: SaleRepository = {
                         amountReceived: row.amount_received ? new Decimal(row.amount_received) : undefined,
                         change: row.change_given ? new Decimal(row.change_given) : undefined,
                         clientId: row.client_id || undefined,
-                        employeeId: row.employee_id,
+                        employeeId: row.employee_id ?? undefined,
                         // Explicit storeId so the IndexedDB 'by_store' index works
                         storeId,
-                        syncStatus: row.sync_status
+                        syncStatus: row.sync_status as Sale['syncStatus']
                     }));
 
                     // Persist confirmed sales into the offline cache (upsert

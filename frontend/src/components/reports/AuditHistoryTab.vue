@@ -68,6 +68,7 @@ const {
   searchQuery,
   activeDateLabel,
   fetchHistory,
+  fetchAllHistory,
   setCustomDateRange,
   resetFilters,
 } = useHistory();
@@ -101,11 +102,20 @@ const selectedSessionSummary = ref<Record<string, unknown> | null>(null);
 const showMovementDetail = ref(false);
 const selectedMovementItem = ref<HistoryItem | null>(null);
 
-// Modales de filtro y fecha
+// Modales de filtro y fecha (limpio por defecto: sin dominio seleccionado)
+const selectedDomain = ref<HistoryType | null>(null);
 const showFiltersSheet = ref(false);
-const draftDomain = ref<HistoryType>(currentType.value);
-const draftEmployee = ref<string>(employeeFilter.value);
+const draftDomain = ref<HistoryType | null>(null);
+const draftEmployee = ref<string>(employeeFilter.value || 'all');
 const draftSeverity = ref<'all' | AuditSeverity>(auditSeverityFilter.value);
+
+const reloadHistory = async () => {
+  if (selectedDomain.value) {
+    await fetchHistory(selectedDomain.value);
+  } else {
+    await fetchAllHistory();
+  }
+};
 
 const showDateSheet = ref(false);
 const todayBogota = computed(() =>
@@ -188,7 +198,7 @@ const applyDateShortcut = async (preset: Exclude<DatePreset, 'custom'>) => {
   dateError.value = null;
   dateFilter.value = preset;
   showDateSheet.value = false;
-  await fetchHistory(currentType.value);
+  await reloadHistory();
 };
 
 const applyCustomDate = async () => {
@@ -210,59 +220,65 @@ const applyCustomDate = async () => {
   dateError.value = null;
   showDateSheet.value = false;
   setCustomDateRange(draftDateFrom.value, draftDateTo.value);
-  await fetchHistory(currentType.value);
+  await reloadHistory();
 };
 
-// Filtros (selección única de dominio + sub-filtros)
+// Filtros (selección única de dominio opcional + sub-filtros)
 const openFiltersSheet = () => {
-  draftDomain.value = currentType.value;
-  draftEmployee.value = employeeFilter.value;
+  draftDomain.value = selectedDomain.value;
+  draftEmployee.value = employeeFilter.value || 'all';
   draftSeverity.value = auditSeverityFilter.value;
   showFiltersSheet.value = true;
 };
 
+const toggleDraftDomain = (dom: HistoryType) => {
+  draftDomain.value = draftDomain.value === dom ? null : dom;
+};
+
 const applyFilters = async () => {
-  currentType.value = draftDomain.value;
-  employeeFilter.value = draftDomain.value === 'sales' ? draftEmployee.value : 'all';
+  selectedDomain.value = draftDomain.value;
+  employeeFilter.value = draftDomain.value === 'sales' && draftEmployee.value !== 'all' ? draftEmployee.value : null;
   auditSeverityFilter.value = draftDomain.value === 'audit' ? draftSeverity.value : 'all';
   showFiltersSheet.value = false;
-  await fetchHistory(currentType.value);
+  await reloadHistory();
 };
 
 const activeDomainLabel = computed(
-  () => domainOptions.find((d) => d.value === currentType.value)?.label ?? 'Ventas'
+  () => (selectedDomain.value ? domainOptions.find((d) => d.value === selectedDomain.value)?.label ?? 'Historial' : 'Historial')
 );
 
 const activeFilterChips = computed(() => {
   const chips: Array<{ key: string; label: string; remove: () => void }> = [];
-  if (currentType.value !== 'sales') {
+  if (selectedDomain.value) {
     chips.push({
       key: 'domain',
       label: activeDomainLabel.value,
       remove: async () => {
-        currentType.value = 'sales';
-        await fetchHistory('sales');
+        selectedDomain.value = null;
+        employeeFilter.value = null;
+        auditSeverityFilter.value = 'all';
+        await reloadHistory();
       },
     });
   }
-  if (currentType.value === 'sales' && employeeFilter.value !== 'all') {
+  if (selectedDomain.value === 'sales' && employeeFilter.value) {
     const emp = employees.value.find((e) => e.id === employeeFilter.value);
     chips.push({
       key: 'employee',
       label: emp?.name || 'Empleado',
       remove: async () => {
-        employeeFilter.value = 'all';
-        await fetchHistory('sales');
+        employeeFilter.value = null;
+        await reloadHistory();
       },
     });
   }
-  if (currentType.value === 'audit' && auditSeverityFilter.value !== 'all') {
+  if (selectedDomain.value === 'audit' && auditSeverityFilter.value !== 'all') {
     chips.push({
       key: 'severity',
       label: `Severidad: ${auditSeverityFilter.value}`,
       remove: async () => {
         auditSeverityFilter.value = 'all';
-        await fetchHistory('audit');
+        await reloadHistory();
       },
     });
   }
@@ -271,8 +287,8 @@ const activeFilterChips = computed(() => {
 
 const clearAllFilters = async () => {
   resetFilters();
-  currentType.value = 'sales';
-  await fetchHistory('sales');
+  selectedDomain.value = null;
+  await reloadHistory();
 };
 
 // Agrupación por día
@@ -342,15 +358,15 @@ const handleRowClick = (item: HistoryItem) => {
 };
 
 const handleSaleVoided = async () => {
-  await fetchHistory(currentType.value);
+  await reloadHistory();
 };
 
 watch(
   () => [props.initialDomain, props.initialSaleId, props.initialSessionId],
   ([domain, saleId, sessionId]) => {
     if (domain && VALID_DOMAINS.includes(domain as HistoryType)) {
-      currentType.value = domain as HistoryType;
-      fetchHistory(currentType.value);
+      selectedDomain.value = domain as HistoryType;
+      reloadHistory();
     }
     if (saleId) {
       selectedSaleId.value = saleId;
@@ -368,11 +384,11 @@ onMounted(async () => {
   window.addEventListener('offline', handleOffline);
 
   if (props.initialDomain && VALID_DOMAINS.includes(props.initialDomain as HistoryType)) {
-    currentType.value = props.initialDomain as HistoryType;
+    selectedDomain.value = props.initialDomain as HistoryType;
   }
 
   await loadEmployees();
-  await fetchHistory(currentType.value);
+  await reloadHistory();
 
   if (props.initialSaleId) {
     selectedSaleId.value = props.initialSaleId;
@@ -475,7 +491,7 @@ onUnmounted(() => {
       <button
         type="button"
         data-testid="history-retry-btn"
-        @click="fetchHistory(currentType)"
+        @click="reloadHistory"
         class="min-h-[48px] px-3 rounded-lg bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
       >
         <RefreshCw :size="14" />
@@ -497,7 +513,7 @@ onUnmounted(() => {
       <button
         type="button"
         data-testid="history-retry-btn"
-        @click="fetchHistory(currentType)"
+        @click="reloadHistory"
         class="min-h-[48px] px-3 rounded-lg bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
       >
         <RefreshCw :size="14" />
@@ -513,7 +529,7 @@ onUnmounted(() => {
       class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl p-6 text-center space-y-1"
     >
       <p class="text-sm font-semibold text-[#1c1c13] dark:text-slate-100">
-        Sin movimientos en {{ activeDomainLabel.toLowerCase() }}
+        {{ selectedDomain ? `Sin movimientos en ${activeDomainLabel.toLowerCase()}` : 'Sin movimientos en este período' }}
       </p>
       <p class="text-xs text-[#525c5a] dark:text-slate-400">
         Prueba cambiar el período o los filtros.
@@ -582,7 +598,7 @@ onUnmounted(() => {
             role="radio"
             :aria-checked="draftDomain === dom.value"
             :data-testid="`history-domain-${dom.value}`"
-            @click="draftDomain = dom.value"
+            @click="toggleDraftDomain(dom.value)"
             class="min-h-[44px] px-3.5 rounded-full text-xs font-semibold transition-colors"
             :class="
               draftDomain === dom.value

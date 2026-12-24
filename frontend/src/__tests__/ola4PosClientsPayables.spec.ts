@@ -407,6 +407,7 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
     });
     await flushPromises();
     expect(detailEmpFiar.find('[data-testid="register-payment-btn"]').exists()).toBe(true);
+    await detailEmpFiar.get('button[aria-label="Más opciones"]').trigger('click');
     expect(detailEmpFiar.find('[data-testid="export-client-csv-btn"]').exists()).toBe(true);
 
     // CHK-406 / UX-ADR-006: AdminHubView es Hub lanzador (sin input incrustado) y ClientListView guarda cupo global
@@ -460,7 +461,13 @@ describe('Fase 3 Ola 4 — POS, Retiro Personal $0, Clientes canFiar y CxP Admin
 
     const modalWrapper = mount(ClientFormModal, {
       props: { modelValue: true },
-      global: { stubs: { Teleport: true, BaseModal: true, BaseButton: true } },
+      global: {
+        stubs: {
+          Teleport: true,
+          BaseModal: { template: '<div><slot /><slot name="footer" /></div>' },
+          BaseButton: true,
+        },
+      },
     });
     await flushPromises();
     const limitInput = modalWrapper.find('input[type="number"]');

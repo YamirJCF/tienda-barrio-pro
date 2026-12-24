@@ -148,6 +148,6 @@ export const useConfigStore = defineStore('config', () => {
     // preferencias escalares — se prohíbe persistir loading/error.
     persist: {
         key: 'tienda-config',
-        paths: ['paymentMethods', 'transactionTypes', 'lastSync'],
+        pick: ['paymentMethods', 'transactionTypes', 'lastSync'],
     },
 });

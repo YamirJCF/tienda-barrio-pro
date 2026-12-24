@@ -56,16 +56,6 @@ const periodButtonLabel = computed(() => {
   return start === end ? formatShortDate(start) : `${formatShortDate(start)}–${formatShortDate(end)}`;
 });
 
-const updatedTimeLabel = computed(() => {
-  const ts = store.summary?.calculated_at ? new Date(store.summary.calculated_at) : new Date();
-  return new Intl.DateTimeFormat('es-CO', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'America/Bogota',
-  }).format(ts);
-});
-
 const revenueDelta = computed(() => Number(store.summary?.revenue_delta ?? 0));
 const isDeltaPositive = computed(() => revenueDelta.value >= 0);
 
@@ -281,9 +271,6 @@ onMounted(async () => {
             {{ isDeltaPositive ? 'arriba' : 'abajo' }} {{ comparativeScopeLabel }}
           </p>
         </div>
-        <span class="text-xs text-[#525c5a] dark:text-slate-400 shrink-0">
-          Actualizado {{ updatedTimeLabel }}
-        </span>
       </div>
 
       <!-- Bloque único de 3 cifras clave -->

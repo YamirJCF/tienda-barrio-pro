@@ -38,15 +38,6 @@ const resolveTabFromRoute = (): ReportTab => {
 
 const activeTab = ref<ReportTab>(resolveTabFromRoute());
 
-const headerTime = computed(() =>
-  new Intl.DateTimeFormat('es-CO', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'America/Bogota',
-  }).format(new Date())
-);
-
 const initialHistoryDomain = computed(() =>
   typeof route.query.domain === 'string' ? route.query.domain : undefined
 );
@@ -122,9 +113,6 @@ onMounted(() => {
             Reportes
           </h1>
         </div>
-        <span class="pr-3 text-xs font-medium font-mono tabular-nums text-[#525c5a] dark:text-slate-400">
-          {{ headerTime }}
-        </span>
       </div>
 
       <nav

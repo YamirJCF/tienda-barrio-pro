@@ -21,7 +21,12 @@ const mockProductDB = {
     image_url: null,
     is_active: true,
     low_stock_alerted: false,
-    tax_rate: 0
+    tax_rate: 0,
+    brand: null,
+    category: null,
+    is_weighable: false,
+    plu: null,
+    supplier_id: null
 };
 
 // Mock Domain Object (Camel Case, Decimals)

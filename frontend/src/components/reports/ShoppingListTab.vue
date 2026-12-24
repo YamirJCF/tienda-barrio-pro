@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { SlidersHorizontal, X, AlertCircle, RefreshCw, Search } from 'lucide-vue-next';
+import { SlidersHorizontal, X, AlertCircle, RefreshCw, Search, ChevronDown, Check } from 'lucide-vue-next';
 import { useFinancialStore, type SmartSupplyItem } from '../../stores/financial';
 import { useInventoryStore } from '../../stores/inventory';
 import { useAuthStore } from '../../stores/auth';
-import suppliersRepository, { type SupplierSummaryRow } from '../../data/repositories/suppliersRepository';
+import suppliersRepository, { type Supplier } from '../../data/repositories/suppliersRepository';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
 import { useNotifications } from '../../composables/useNotifications';
 import BaseModal from '../ui/BaseModal.vue';
@@ -28,9 +28,11 @@ const authStore = useAuthStore();
 const { formatQuantity, formatDecimal } = useCurrencyFormat();
 const { showSuccess } = useNotifications();
 
-const coverageDays = ref(7);
+const coverageDays = ref<number | null>(null);
 const selectedSupplierId = ref<string | null>(null);
-const suppliers = ref<SupplierSummaryRow[]>([]);
+const suppliers = ref<Supplier[]>([]);
+const suppliersError = ref<string | null>(null);
+const isLoadingSuppliers = ref(false);
 
 const rows = ref<ShoppingRow[]>([]);
 const removedStack = ref<Array<{ row: ShoppingRow; index: number }>>([]);
@@ -39,8 +41,77 @@ let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
 const showFiltersSheet = ref(false);
 const showAddSheet = ref(false);
+const showSupplierMenu = ref(false);
+const filterDateFrom = ref('');
+const filterDateTo = ref('');
 const addSearch = ref('');
 const copiedFeedback = ref(false);
+
+const dateRangeValidation = computed(() => {
+  const from = filterDateFrom.value.trim();
+  const to = filterDateTo.value.trim();
+  if (!from && !to) {
+    return { active: false, valid: true, days: null as number | null, error: null as string | null };
+  }
+  if (!from || !to) {
+    return {
+      active: true,
+      valid: false,
+      days: null as number | null,
+      error: 'Selecciona ambas fechas (Desde y Hasta).',
+    };
+  }
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  const diffDays = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  if (Number.isNaN(diffDays) || diffDays < 1) {
+    return {
+      active: true,
+      valid: false,
+      days: null as number | null,
+      error: 'La fecha "Hasta" debe ser igual o posterior a "Desde".',
+    };
+  }
+  if (diffDays > 365) {
+    return {
+      active: true,
+      valid: false,
+      days: null as number | null,
+      error: 'El rango máximo permitido es de 365 días.',
+    };
+  }
+  return { active: true, valid: true, days: diffDays, error: null as string | null };
+});
+
+const canApplyFilters = computed(() => dateRangeValidation.value.valid);
+
+const selectCoveragePreset = (days: number) => {
+  coverageDays.value = coverageDays.value === days ? null : days;
+  filterDateFrom.value = '';
+  filterDateTo.value = '';
+};
+
+const selectedSupplierLabel = computed(() => {
+  if (!selectedSupplierId.value) return 'Todos';
+  return suppliers.value.find((s) => s.id === selectedSupplierId.value)?.name ?? 'Todos';
+});
+
+const openFiltersSheet = () => {
+  showSupplierMenu.value = false;
+  showFiltersSheet.value = true;
+};
+
+const selectSupplierOption = (id: string | null) => {
+  selectedSupplierId.value = id;
+  showSupplierMenu.value = false;
+};
+
+const openDatePicker = (event: MouseEvent) => {
+  const input = event.currentTarget as HTMLInputElement | null;
+  if (input && typeof input.showPicker === 'function') {
+    input.showPicker();
+  }
+};
 
 const decimalUnits = new Set(['kg', 'lb', 'g', 'l', 'ml']);
 const coverageOptions = [3, 7, 15, 30];
@@ -68,17 +139,6 @@ const syncRowsFromStore = (items: SmartSupplyItem[]) => {
       };
     });
 };
-
-const calculatedTimeLabel = computed(() => {
-  const firstTs = financialStore.smartSupply[0]?.calculated_at;
-  const d = firstTs ? new Date(firstTs) : new Date();
-  return new Intl.DateTimeFormat('es-CO', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'America/Bogota',
-  }).format(d);
-});
 
 const daysLabel = (days: number | null): string => {
   if (days === null || days >= 999) return 'Pedido manual';
@@ -140,15 +200,21 @@ const addManualProduct = (p: { id: string | number; name: string; stock: number;
 };
 
 const applyFilters = async () => {
+  if (!canApplyFilters.value) return;
+  if (dateRangeValidation.value.active && dateRangeValidation.value.days !== null) {
+    coverageDays.value = dateRangeValidation.value.days;
+  }
+  showSupplierMenu.value = false;
   showFiltersSheet.value = false;
-  await financialStore.loadSmartSupply(coverageDays.value, selectedSupplierId.value);
+  await financialStore.loadSmartSupply(coverageDays.value ?? undefined, selectedSupplierId.value);
   syncRowsFromStore(financialStore.smartSupply);
 };
 
 const copyList = async () => {
   if (rows.value.length === 0) return;
   const lines = rows.value.map((r) => `• ${r.productName}: ${r.qtyInput} ${r.unit}`);
-  const text = `Lista de compras (para ${coverageDays.value} días):\n${lines.join('\n')}`;
+  const header = coverageDays.value ? `Lista de compras (para ${coverageDays.value} días):` : 'Lista de compras:';
+  const text = `${header}\n${lines.join('\n')}`;
   try {
     await navigator.clipboard.writeText(text);
     copiedFeedback.value = true;
@@ -161,17 +227,29 @@ const copyList = async () => {
   }
 };
 
-const loadInitial = async () => {
-  await financialStore.loadSmartSupply(coverageDays.value, selectedSupplierId.value);
-  syncRowsFromStore(financialStore.smartSupply);
-
-  if (authStore.currentUser?.storeId) {
-    try {
-      suppliers.value = await suppliersRepository.getSuppliersWithPayables(authStore.currentUser.storeId);
-    } catch {
-      suppliers.value = [];
-    }
+const loadSuppliers = async () => {
+  const storeId = authStore.currentStore?.id || authStore.currentUser?.storeId;
+  if (!storeId) {
+    suppliers.value = [];
+    suppliersError.value = null;
+    return;
   }
+  isLoadingSuppliers.value = true;
+  suppliersError.value = null;
+  try {
+    suppliers.value = await suppliersRepository.listByStore(storeId);
+  } catch (err) {
+    suppliers.value = [];
+    suppliersError.value = err instanceof Error ? err.message : 'No se pudieron cargar los proveedores';
+  } finally {
+    isLoadingSuppliers.value = false;
+  }
+};
+
+const loadInitial = async () => {
+  await financialStore.loadSmartSupply(coverageDays.value ?? undefined, selectedSupplierId.value);
+  syncRowsFromStore(financialStore.smartSupply);
+  await loadSuppliers();
 };
 
 onMounted(async () => {
@@ -191,13 +269,13 @@ onMounted(async () => {
           {{ rows.length }} productos por pedir
         </h2>
         <p class="text-xs mt-0.5 text-[#525c5a] dark:text-slate-400">
-          Para {{ coverageDays }} días · Calculado {{ calculatedTimeLabel }}
+          {{ coverageDays ? `Para ${coverageDays} días` : 'Sin filtro' }}
         </p>
       </div>
       <button
         type="button"
         data-testid="buy-filters-btn"
-        @click="showFiltersSheet = true"
+        @click="openFiltersSheet"
         class="min-h-[48px] px-3 rounded-lg flex items-center gap-2 text-sm font-semibold text-[#1c1c13] dark:text-slate-100 hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-transform shrink-0"
       >
         <SlidersHorizontal :size="18" class="text-[#525c5a] dark:text-slate-400" />
@@ -233,19 +311,19 @@ onMounted(async () => {
       class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl p-6 text-center space-y-2"
     >
       <p class="text-sm font-semibold text-[#1c1c13] dark:text-slate-100">
-        Todo surtido para {{ coverageDays }} días
+        {{ coverageDays ? `Todo surtido para ${coverageDays} días` : 'Todo surtido' }}
       </p>
       <p class="text-xs text-[#525c5a] dark:text-slate-400">
         Puedes agregar productos manualmente con "+ Agregar".
       </p>
     </div>
 
-    <!-- Lista editorial sin tarjetas anidadas -->
-    <section v-else aria-label="Lista de compras sugerida" class="space-y-5">
+    <!-- Lista editorial sin tarjetas ni divisores (Stitch f343680e actualizado) -->
+    <section v-else aria-label="Lista de compras sugerida" class="space-y-4">
       <article
         v-for="(item, idx) in rows"
         :key="item.productId"
-        class="flex items-center justify-between gap-2 w-full"
+        class="flex items-center justify-between gap-3 w-full"
       >
         <button
           type="button"
@@ -255,7 +333,7 @@ onMounted(async () => {
           <h3 class="text-base font-semibold text-[#1c1c13] dark:text-slate-100 truncate">
             {{ item.productName }}
           </h3>
-          <p class="text-xs truncate text-[#525c5a] dark:text-slate-400">
+          <p class="text-xs truncate text-[#57534e] dark:text-slate-400">
             <span class="font-mono tabular-nums">{{ formatQuantity(item.currentStock, item.unit) }}</span>
             ·
             <span
@@ -270,28 +348,29 @@ onMounted(async () => {
           </p>
         </button>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <div class="inline-flex items-center bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-lg h-10 px-2 focus-within:ring-2 focus-within:ring-[#0f766e]">
+        <div class="flex items-center shrink-0 gap-2">
+          <div class="inline-flex items-center bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-lg h-9 px-2 focus-within:ring-2 focus-within:ring-[#0f766e] focus-within:border-[#0f766e]">
             <label :for="`qty-${item.productId}`" class="sr-only">
-              Cantidad {{ item.productName }}
+              Cantidad {{ item.productName }} en {{ item.unit }}
             </label>
             <input
               :id="`qty-${item.productId}`"
               v-model="item.qtyInput"
+              :aria-label="`Cantidad ${item.productName}`"
               type="text"
               inputmode="decimal"
               class="w-12 bg-transparent border-0 p-0 text-right font-mono tabular-nums font-semibold text-xs text-[#1c1c13] dark:text-slate-100 focus:ring-0 focus:outline-none"
             />
-            <span class="text-xs text-[#525c5a] dark:text-slate-400 ml-1 select-none">
-              {{ item.unit }}
-            </span>
           </div>
+          <span class="text-xs text-[#525c5a] dark:text-slate-400 select-none w-7">
+            {{ item.unit }}
+          </span>
 
           <button
             type="button"
             :aria-label="`Quitar ${item.productName} de la lista`"
             @click="removeRow(idx)"
-            class="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg text-[#525c5a] dark:text-slate-400 hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-transform"
+            class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[#525c5a] dark:text-slate-400 hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
           >
             <X :size="18" />
           </button>
@@ -337,27 +416,27 @@ onMounted(async () => {
       </button>
     </div>
 
-    <!-- Sheet: Filtros de Comprar -->
+    <!-- Sheet: Filtros de Comprar (Stitch f343680e actualizado) -->
     <BaseModal
       v-model="showFiltersSheet"
       variant="sheet"
       title="Filtrar lista"
       showCloseButton
     >
-      <div class="p-4 space-y-5">
-        <div class="space-y-2">
-          <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Días de cobertura</p>
+      <div class="p-5 space-y-5 overflow-visible">
+        <div class="space-y-2.5">
+          <p class="text-xs font-semibold text-[#57534e] dark:text-slate-400">Días de cobertura</p>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="d in coverageOptions"
               :key="d"
               type="button"
-              @click="coverageDays = d"
-              class="min-h-[48px] rounded-xl text-sm font-semibold transition-colors"
+              @click="selectCoveragePreset(d)"
+              class="min-h-[44px] rounded-2xl text-sm font-semibold border transition-all active:scale-95"
               :class="
-                coverageDays === d
-                  ? 'bg-[#0f766e] text-white'
-                  : 'bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-slate-200'
+                coverageDays === d && !filterDateFrom && !filterDateTo
+                  ? 'bg-[#0f766e] border-[#0f766e] text-white'
+                  : 'bg-white dark:bg-[#1e232a] border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-slate-200 hover:bg-[#f8f4e4] dark:hover:bg-[#29303a]'
               "
             >
               {{ d }}d
@@ -365,42 +444,109 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="space-y-2">
-          <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Proveedor</p>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              @click="selectedSupplierId = null"
-              class="min-h-[44px] px-3.5 rounded-full text-xs font-semibold"
-              :class="
-                selectedSupplierId === null
-                  ? 'bg-[#0f766e] text-white'
-                  : 'bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-slate-200'
-              "
-            >
-              Todos
-            </button>
-            <button
-              v-for="sup in suppliers"
-              :key="sup.id"
-              type="button"
-              @click="selectedSupplierId = sup.id"
-              class="min-h-[44px] px-3.5 rounded-full text-xs font-semibold"
-              :class="
-                selectedSupplierId === sup.id
-                  ? 'bg-[#0f766e] text-white'
-                  : 'bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-slate-200'
-              "
-            >
-              {{ sup.name }}
-            </button>
+        <div class="space-y-2.5">
+          <p class="text-xs font-semibold text-[#57534e] dark:text-slate-400">Rango de fechas</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="filter-date-from" class="block text-xs text-[#57534e] dark:text-slate-400">Desde</label>
+              <input
+                id="filter-date-from"
+                v-model="filterDateFrom"
+                type="date"
+                @click="openDatePicker"
+                class="w-full min-h-[44px] cursor-pointer bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-3 py-2 text-sm text-[#1c1c13] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+              />
+            </div>
+            <div class="space-y-1">
+              <label for="filter-date-to" class="block text-xs text-[#57534e] dark:text-slate-400">Hasta</label>
+              <input
+                id="filter-date-to"
+                v-model="filterDateTo"
+                type="date"
+                @click="openDatePicker"
+                class="w-full min-h-[44px] cursor-pointer bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-3 py-2 text-sm text-[#1c1c13] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+              />
+            </div>
+          </div>
+          <p
+            v-if="dateRangeValidation.error"
+            role="alert"
+            class="text-xs font-medium text-[#ba1a1a] dark:text-rose-400"
+          >
+            {{ dateRangeValidation.error }}
+          </p>
+        </div>
+
+        <div class="space-y-2.5 relative">
+          <p class="text-xs font-semibold text-[#57534e] dark:text-slate-400">Proveedor</p>
+          <button
+            type="button"
+            data-testid="buy-supplier-dropdown-trigger"
+            :aria-expanded="showSupplierMenu"
+            aria-haspopup="listbox"
+            @click="showSupplierMenu = !showSupplierMenu"
+            class="w-full min-h-[44px] bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-3.5 py-2 text-sm font-semibold text-[#1c1c13] dark:text-slate-100 flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+          >
+            <span class="truncate">{{ selectedSupplierLabel }}</span>
+            <ChevronDown
+              :size="18"
+              class="text-[#525c5a] dark:text-slate-400 shrink-0 transition-transform"
+              :class="{ 'rotate-180': showSupplierMenu }"
+            />
+          </button>
+
+          <p
+            v-if="suppliersError"
+            role="alert"
+            class="text-xs font-medium text-[#ba1a1a] dark:text-rose-400 flex items-center justify-between gap-2"
+          >
+            <span>{{ suppliersError }}</span>
+            <button type="button" @click="loadSuppliers" class="underline shrink-0">Reintentar</button>
+          </p>
+
+          <!-- Menú superpuesto hacia arriba (no empuja "Aplicar" ni se corta) -->
+          <div
+            v-if="showSupplierMenu"
+            role="listbox"
+            aria-label="Seleccionar proveedor"
+            class="absolute left-0 right-0 bottom-full mb-1.5 z-50 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-2xl shadow-xl max-h-60 overflow-y-auto py-1 divide-y divide-[#e6e3d3]/60 dark:divide-[#333c48]/60"
+          >
+            <div v-if="isLoadingSuppliers" class="px-4 py-3 text-xs text-[#57534e] dark:text-slate-400">
+              Cargando proveedores...
+            </div>
+            <template v-else>
+              <button
+                type="button"
+                role="option"
+                :aria-selected="selectedSupplierId === null"
+                @click="selectSupplierOption(null)"
+                class="w-full px-4 py-2.5 min-h-[44px] text-sm flex items-center justify-between text-left hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a] text-[#1c1c13] dark:text-slate-200"
+              >
+                <span>Todos</span>
+              </button>
+              <button
+                v-for="sup in suppliers"
+                :key="sup.id"
+                type="button"
+                role="option"
+                :aria-selected="selectedSupplierId === sup.id"
+                @click="selectSupplierOption(sup.id)"
+                class="w-full px-4 py-2.5 min-h-[44px] text-sm flex items-center justify-between text-left hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]"
+                :class="selectedSupplierId === sup.id ? 'font-bold text-[#0f766e] dark:text-[#14b8a6] bg-[#e6f4f2] dark:bg-[#0f766e]/20' : 'text-[#1c1c13] dark:text-slate-200'"
+              >
+                <span class="truncate">{{ sup.name }}</span>
+                <Check v-if="selectedSupplierId === sup.id" :size="16" class="shrink-0 ml-2" />
+              </button>
+            </template>
           </div>
         </div>
 
         <button
           type="button"
+          data-testid="buy-filters-apply-btn"
+          :disabled="!canApplyFilters"
           @click="applyFilters"
-          class="w-full min-h-[48px] rounded-xl bg-[#0f766e] text-white text-sm font-bold active:scale-[0.99]"
+          class="w-full min-h-[48px] rounded-2xl bg-[#0f766e] hover:bg-[#005c55] text-white text-sm font-bold flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Aplicar
         </button>

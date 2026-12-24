@@ -63,6 +63,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       const product1 = await store.addProduct({
+        storeId: 'store-1',
         name: 'Arroz',
         price: new Decimal(3500),
         isWeighable: false,
@@ -72,6 +73,7 @@ describe('Inventory Store', () => {
       });
 
       const product2 = await store.addProduct({
+        storeId: 'store-1',
         name: 'Azúcar',
         price: new Decimal(2500),
         isWeighable: false,
@@ -90,6 +92,7 @@ describe('Inventory Store', () => {
 
       // 3523 debería redondearse a 3500 (resto 23 <= 25)
       const product = await store.addProduct({
+        storeId: 'store-1',
         name: 'Papa',
         price: new Decimal(3523),
         isWeighable: true,
@@ -105,6 +108,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       const product = await store.addProduct({
+        storeId: 'store-1',
         name: 'Leche',
         price: new Decimal(5000),
         isWeighable: false,
@@ -124,6 +128,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       const product = await store.addProduct({
+        storeId: 'store-1',
         name: 'Aceite',
         price: new Decimal(10000),
         isWeighable: false,
@@ -142,6 +147,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       const product = await store.addProduct({
+        storeId: 'store-1',
         name: 'Huevos',
         price: new Decimal(15000),
         isWeighable: false,
@@ -163,6 +169,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       const product = await store.addProduct({
+        storeId: 'store-1',
         name: 'Pan',
         price: new Decimal(3000),
         isWeighable: false,
@@ -192,6 +199,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       await store.addProduct({
+        storeId: 'store-1',
         name: 'Coca Cola',
         plu: '7702004001',
         price: new Decimal(3500),
@@ -219,6 +227,7 @@ describe('Inventory Store', () => {
       const store = useInventoryStore();
 
       await store.addProduct({
+        storeId: 'store-1',
         name: 'Producto Test',
         plu: '12345',
         price: new Decimal(1000),

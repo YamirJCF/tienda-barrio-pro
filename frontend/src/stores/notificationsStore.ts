@@ -43,7 +43,7 @@ export interface SystemNotification {
     employeeName?: string;
     actorName?: string;
     deviceInfo?: string;
-    status?: 'pending' | 'approved' | 'rejected';
+    status?: 'pending' | 'approved' | 'rejected' | 'expired';
     eventType?: string;
     fromDatabase?: boolean;
   };

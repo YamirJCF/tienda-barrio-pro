@@ -219,13 +219,13 @@ export const productMapper: RepositoryMappers<ProductDB, Product> = {
             plu: row.plu || undefined, // CRITICAL: Map PLU for POS search functionality
             price: new Decimal(row.price),
             // Map current_stock (DB) to stock (Domain)
-            stock: new Decimal(row.current_stock),
+            stock: new Decimal(row.current_stock ?? 0),
             // QA-FIX-001: Translate DB 'unidad' -> Domain 'un'
             measurementUnit: (row.measurement_unit === 'unidad' ? 'un' : (row.measurement_unit || 'un')) as Product['measurementUnit'],
             // Handle Category: Now properly mapped to text column
             category: row.category || undefined,
             brand: row.brand || undefined,
-            minStock: row.min_stock,
+            minStock: row.min_stock ?? 0,
             // Map cost_price (DB) to cost (Domain)
             cost: row.cost_price ? new Decimal(row.cost_price) : undefined,
             // Extra fields
@@ -474,6 +474,13 @@ export interface ProductRepository extends EntityRepository<Product> {
         brand?: string;
         expectedOldCost?: number;
     }): Promise<{ success: boolean; data?: unknown; error?: string; code?: string }>;
+    registerBulkEntry(params: BulkStockEntryParams): Promise<BulkStockEntryResult>;
+    getStoreActiveBatchesStatus(storeId: string): Promise<StoreActiveBatchesStatus>;
+    applyPhysicalInventoryCount(params: {
+        storeId: string;
+        items: PhysicalInventoryCountItem[];
+        notes?: string | null;
+    }): Promise<PhysicalInventoryCountResult>;
 }
 
 // Create base repository with Mappers
@@ -798,7 +805,7 @@ export const productRepository: ProductRepository = {
                                 id: m.id,
                                 type: m.movement_type,
                                 quantity: Number(m.quantity),
-                                reason: m.reason,
+                                reason: m.reason ?? undefined,
                                 date: m.created_at,
                                 user: m.actor_name || 'Administrador',
                                 actorName: m.actor_name || 'Administrador',
@@ -886,7 +893,7 @@ export const productRepository: ProductRepository = {
             id: m.id,
             type: m.movement_type,
             quantity: Number(m.quantity),
-            reason: m.reason,
+            reason: m.reason ?? undefined,
             date: m.created_at,
             user: m.actor_name || 'Administrador',
             actorName: m.actor_name || 'Administrador',
@@ -1106,8 +1113,8 @@ export const productRepository: ProductRepository = {
             totalUnits: Number(d.total_units ?? 0),
             totalEntryCost: Number(d.total_entry_cost ?? 0),
             createdBatchIds: Array.isArray(d.created_batch_ids) ? d.created_batch_ids : [],
-            actorName: d.actor_name,
-            timestamp: d.timestamp
+            actorName: d.actor_name ?? undefined,
+            timestamp: d.timestamp ?? undefined
         };
     },
 
@@ -1200,7 +1207,7 @@ export const productRepository: ProductRepository = {
             adjustedCount: Number(d.adjusted_count ?? 0),
             shortagesCount: Number(d.shortages_count ?? 0),
             surplusesCount: Number(d.surpluses_count ?? 0),
-            timestamp: d.timestamp
+            timestamp: d.timestamp ?? undefined
         };
     },
 

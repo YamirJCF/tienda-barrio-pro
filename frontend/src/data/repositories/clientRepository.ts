@@ -286,6 +286,12 @@ export interface ClientRepository extends EntityRepository<Client> {
     updateGlobalCreditLimit(storeId: string, limit: number): Promise<number>;
     addTransaction(tx: ClientTransactionInput): Promise<boolean>;
     updatePendingTransactionSaleId(description: string, saleId: string): Promise<boolean>;
+    registerPayment(params: {
+        clientId: string;
+        amount: number;
+        paymentMethod: string;
+        notes: string;
+    }): Promise<{ newBalance?: number }>;
 }
 
 function mapMovementDescription(txType: string, ticketNumber?: number | null): string {

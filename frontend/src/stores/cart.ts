@@ -387,7 +387,7 @@ export const useCartStore = defineStore(
     persist: {
       key: getStorageKey('tienda-cart'),
       storage: localStorage,
-      serializer: cartSerializer,
+      serializer: cartSerializer as unknown as import('pinia-plugin-persistedstate').Serializer,
     },
   },
 );

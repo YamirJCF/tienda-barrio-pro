@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { ClipboardList, Lock, RefreshCw, AlertTriangle, User } from 'lucide-vue-next';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { Lock, AlertTriangle, ChevronDown } from 'lucide-vue-next';
 import { useAuthStore } from '../../stores/auth';
 import cashRepository, {
   type OwnShiftMovement,
@@ -9,6 +9,10 @@ import cashRepository, {
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseListSkeleton from '../ui/BaseListSkeleton.vue';
+
+const emit = defineEmits<{
+  (e: 'scroll-collapse', collapsed: boolean): void;
+}>();
 
 const authStore = useAuthStore();
 const { formatCurrency } = useCurrencyFormat();
@@ -20,6 +24,43 @@ const shiftOpenedAt = ref<string | null>(null);
 const selectedMethod = ref<OwnShiftPaymentMethodFilter>('all');
 const isLoading = ref(false);
 const error = ref<string | null>(null);
+const expandedIds = ref<Set<string>>(new Set());
+const isStickyCollapsed = ref(false);
+const isFiltersExpanded = ref(false);
+
+const selectedMethodLabel = computed(
+  () => paymentFilters.find((f) => f.value === selectedMethod.value)?.label || 'Todos'
+);
+
+const toggleExpanded = (id: string) => {
+  const next = new Set(expandedIds.value);
+  if (next.has(id)) {
+    next.delete(id);
+  } else {
+    next.add(id);
+  }
+  expandedIds.value = next;
+};
+
+const isExpanded = (id: string) => expandedIds.value.has(id);
+
+let lastScrollY = 0;
+const handleWindowScroll = () => {
+  const currentY = window.scrollY || 0;
+  let nextCollapsed = isStickyCollapsed.value;
+  if (currentY <= 10) {
+    nextCollapsed = false;
+  } else if (currentY > lastScrollY + 4 && currentY > 24) {
+    nextCollapsed = true;
+  } else if (currentY < lastScrollY - 4) {
+    nextCollapsed = false;
+  }
+  if (nextCollapsed !== isStickyCollapsed.value) {
+    isStickyCollapsed.value = nextCollapsed;
+    emit('scroll-collapse', nextCollapsed);
+  }
+  lastScrollY = currentY <= 0 ? 0 : currentY;
+};
 
 const paymentFilters: Array<{ value: OwnShiftPaymentMethodFilter; label: string }> = [
   { value: 'all', label: 'Todos' },
@@ -85,42 +126,89 @@ const openedAtFormatted = computed(() => {
 
 onMounted(() => {
   loadMovements();
+  if (typeof window !== 'undefined') {
+    lastScrollY = window.scrollY || 0;
+    window.addEventListener('scroll', handleWindowScroll, { passive: true });
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', handleWindowScroll);
+  }
 });
 </script>
 
 <template>
-  <section class="space-y-4">
-    <!-- Filtros por Canal + Refresh -->
-    <div class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-2xl p-2.5 flex items-center gap-2">
-      <div class="flex-1 flex gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+  <section class="flex-1 flex flex-col gap-3">
+    <!-- Smart Sticky: Filtro Desplegable (2 renglones x 3 columnas, sin scroll horizontal) + Metadata Row -->
+    <div
+      class="smart-collapsible flex flex-col gap-2.5"
+      :class="{ 'is-hidden': isStickyCollapsed }"
+    >
+      <div class="w-full">
         <button
-          v-for="f in paymentFilters"
-          :key="f.value"
           type="button"
-          @click="selectFilter(f.value)"
-          class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors"
-          :class="
-            selectedMethod === f.value
-              ? 'bg-primary text-white shadow-sm'
-              : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          "
+          :aria-expanded="isFiltersExpanded"
+          data-test="movements-filter-toggle"
+          @click="isFiltersExpanded = !isFiltersExpanded"
+          class="min-h-[44px] px-3.5 rounded-full bg-[#f2eede] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1] inline-flex items-center gap-1.5 hover:bg-[#ece8d9] dark:hover:bg-[#29303a] transition-colors"
         >
-          {{ f.label }}
+          <span>{{ selectedMethodLabel }}</span>
+          <ChevronDown
+            :size="16"
+            class="text-[#57534e] dark:text-[#a8a29e] transition-transform duration-200 shrink-0"
+            :class="{ 'rotate-180': isFiltersExpanded }"
+          />
         </button>
-      </div>
-      <button
-        type="button"
-        @click="loadMovements"
-        class="p-2 rounded-xl text-slate-500 hover:bg-background-light dark:hover:bg-background-dark shrink-0"
-        title="Actualizar movimientos"
-      >
-        <RefreshCw :size="16" :class="{ 'animate-spin': isLoading }" />
-      </button>
-    </div>
 
-    <p v-if="hasOpenShift && openedAtFormatted" class="px-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-      Turno desde {{ openedAtFormatted }}
-    </p>
+        <div
+          class="grid transition-all duration-200"
+          :class="isFiltersExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+        >
+          <div class="overflow-hidden">
+            <div
+              aria-label="Filtrar por canal de pago"
+              role="group"
+              class="grid grid-cols-3 gap-2 w-full pt-2"
+            >
+              <button
+                v-for="f in paymentFilters"
+                :key="f.value"
+                type="button"
+                :aria-pressed="selectedMethod === f.value"
+                @click="selectFilter(f.value)"
+                class="w-full px-2 py-2 rounded-full text-xs font-semibold min-h-[44px] transition-all active:scale-95 text-center truncate"
+                :class="
+                  selectedMethod === f.value
+                    ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white'
+                    : 'bg-[#fdf9e9] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#3e4947] dark:text-[#cbd5e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'
+                "
+              >
+                {{ f.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            id="movements-count"
+            class="font-mono tabular-nums text-xs font-medium text-[#57534e] dark:text-[#a8a29e]"
+          >
+            {{ totalCount }} {{ totalCount === 1 ? 'movimiento' : 'movimientos' }}
+          </span>
+          <span
+            v-if="hasOpenShift && openedAtFormatted"
+            class="text-[11px] text-[#0f766e] dark:text-[#14b8a6] font-semibold truncate"
+          >
+            · Desde {{ openedAtFormatted }}
+          </span>
+        </div>
+      </div>
+    </div>
 
     <!-- Loading (BaseListSkeleton — sin spinner genérico) -->
     <BaseListSkeleton v-if="isLoading" :count="5" type="simple" />
@@ -129,67 +217,121 @@ onMounted(() => {
     <div
       v-else-if="error"
       data-test="own-movements-error"
-      class="rounded-2xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800 p-5 text-center space-y-3"
+      class="rounded-2xl border border-[#ba1a1a]/30 bg-[#ffdad6]/50 dark:bg-rose-950/30 dark:border-rose-800 p-5 text-center space-y-3"
     >
-      <AlertTriangle :size="28" class="text-rose-500 mx-auto" />
-      <p class="text-sm font-semibold text-rose-700 dark:text-rose-300">{{ error }}</p>
+      <AlertTriangle :size="28" class="text-[#ba1a1a] dark:text-rose-400 mx-auto" />
+      <p class="text-sm font-semibold text-[#93000a] dark:text-rose-300">{{ error }}</p>
       <BaseButton size="sm" variant="outline" @click="loadMovements">Reintentar</BaseButton>
     </div>
 
     <!-- Sin turno abierto -->
     <div
       v-else-if="!hasOpenShift"
-      class="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 p-6 text-center space-y-2"
+      class="rounded-2xl border border-[#9d4300]/30 dark:border-amber-800 bg-[#ffdbca]/60 dark:bg-amber-950/20 p-6 text-center space-y-2"
     >
-      <Lock :size="30" class="text-amber-500 mx-auto" />
-      <h2 class="text-sm font-bold text-slate-900 dark:text-white">Sin turno abierto</h2>
+      <Lock :size="30" class="text-[#9d4300] dark:text-amber-400 mx-auto" />
+      <h2 class="text-sm font-bold text-[#1c1c13] dark:text-[#f5f1e1]">Sin turno abierto</h2>
     </div>
 
-    <!-- Lista vacía -->
+    <!-- Lista vacía (texto libre centrado verticalmente) -->
     <div
       v-else-if="movements.length === 0"
-      class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-surface-light dark:bg-surface-dark p-8 text-center space-y-2"
+      class="flex-1 flex items-center justify-center p-6 text-center"
     >
-      <ClipboardList :size="30" class="text-slate-400 mx-auto" />
-      <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Sin movimientos</h2>
+      <p class="text-sm text-[#6e7977] dark:text-[#94a3b8]">Sin movimientos</p>
     </div>
 
-    <!-- Lista de Movimientos Propios -->
-    <div v-else class="space-y-2.5">
-      <div
+    <!-- Lista de Movimientos Propios en Acordeón (Stitch 1575bc35) -->
+    <div v-else class="flex flex-col gap-1.5 pb-6" aria-label="Lista de movimientos">
+      <article
         v-for="item in movements"
         :key="item.id"
-        class="bg-surface-light dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm flex items-start justify-between gap-3"
+        class="movement-card flex flex-col py-2 px-1 border-b border-[#e6e3d3]/60 dark:border-[#333c48]/60 last:border-b-0"
       >
-        <div class="min-w-0 space-y-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-background-light dark:bg-background-dark text-slate-700 dark:text-slate-300">
-              {{ sourceLabelMap[item.source] || item.source }}
+        <button
+          type="button"
+          :aria-expanded="isExpanded(item.id)"
+          @click="toggleExpanded(item.id)"
+          class="movement-trigger w-full min-h-[44px] flex items-center justify-between gap-3 text-left active:opacity-75 transition-opacity"
+        >
+          <h2 class="min-w-0 flex-1 text-[16px] leading-[22px] font-semibold text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+            {{ item.description }}
+          </h2>
+          <div class="shrink-0 flex items-center gap-1.5">
+            <span
+              class="font-mono tabular-nums text-[16px] leading-[22px] font-bold"
+              :class="
+                item.source === 'expense' || item.source === 'refund'
+                  ? 'text-[#ba1a1a] dark:text-[#f87171]'
+                  : 'text-[#0f766e] dark:text-[#14b8a6]'
+              "
+            >
+              {{ item.source === 'expense' || item.source === 'refund' ? '- ' : '+ ' }}$ {{ formatCurrency(item.amount) }}
             </span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-              {{ channelLabelMap[item.payment_method] || item.payment_method }}
-            </span>
+            <ChevronDown
+              :size="20"
+              class="text-[#6e7977] dark:text-[#94a3b8] transition-transform duration-200"
+              :class="{ 'rotate-180': isExpanded(item.id) }"
+            />
           </div>
-          <p class="text-sm font-semibold text-slate-900 dark:text-white break-words">{{ item.description }}</p>
-          <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
-            <User :size="12" /> {{ item.actor_name }} ·
-            {{ new Date(item.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) }}
-          </p>
-        </div>
-        <div class="text-right shrink-0">
-          <p
-            class="text-sm font-bold font-mono tabular-nums"
-            :class="item.source === 'expense' || item.source === 'refund' ? 'text-rose-600' : 'text-emerald-600'"
-          >
-            {{ item.source === 'expense' || item.source === 'refund' ? '-' : '' }}$ {{ formatCurrency(item.amount) }}
-          </p>
-          <p v-if="item.category" class="text-[10px] text-slate-400 mt-0.5">{{ item.category }}</p>
-        </div>
-      </div>
+        </button>
 
-      <p class="text-center text-xs text-slate-400 pt-2">
-        Total de movimientos propios: <span class="font-mono tabular-nums font-semibold">{{ totalCount }}</span>
-      </p>
+        <div
+          class="grid transition-all duration-200"
+          :class="isExpanded(item.id) ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+        >
+          <div class="overflow-hidden">
+            <div class="pt-2 pb-1 flex flex-col gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span
+                  class="px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase"
+                  :class="
+                    item.source === 'expense' || item.source === 'refund'
+                      ? 'bg-[#ffdad6] text-[#93000a] dark:bg-rose-900/40 dark:text-rose-200'
+                      : 'bg-[#f2eede] text-[#3e4947] dark:bg-[#29303a] dark:text-[#cbd5e1]'
+                  "
+                >
+                  {{ sourceLabelMap[item.source] || item.source }}
+                </span>
+                <span class="px-2 py-0.5 rounded-lg bg-[#9cf2e8]/35 dark:bg-[#0f766e]/30 text-[#0f766e] dark:text-[#80d5cb] text-[11px] font-semibold">
+                  {{ channelLabelMap[item.payment_method] || item.payment_method }}
+                </span>
+                <span
+                  v-if="item.category"
+                  class="px-2 py-0.5 rounded-lg bg-[#f2eede] dark:bg-[#29303a] text-[#57534e] dark:text-[#a8a29e] text-[11px] font-medium"
+                >
+                  {{ item.category }}
+                </span>
+              </div>
+              <p class="text-xs text-[#6e7977] dark:text-[#94a3b8]">
+                {{ item.actor_name }} ·
+                {{ new Date(item.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.smart-collapsible {
+  overflow: hidden;
+  max-height: 220px;
+  opacity: 1;
+  transition: max-height 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.smart-collapsible.is-hidden {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+</style>

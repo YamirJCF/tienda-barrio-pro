@@ -110,16 +110,16 @@ describe('ClientFormModal.vue', () => {
     });
   };
 
-  it('renders "Datos del Cliente" title in create mode (no clientId)', () => {
+  it('renders "Nuevo Cliente" title in create mode (no clientId)', () => {
     const wrapper = createWrapper();
-    expect(wrapper.text()).toContain('Datos del Cliente');
+    expect(wrapper.text()).toContain('Nuevo Cliente');
     
     // Cédula input is not disabled in create mode
     const ccInput = wrapper.find('input[type="tel"]');
     expect(ccInput.attributes('disabled')).toBeUndefined();
   });
 
-  it('renders "Editar Cliente" title and disables Cédula input in edit mode (with clientId)', async () => {
+  it('renders "Editar Cliente" title and allows editing Cédula input in edit mode (with clientId)', async () => {
     const wrapper = createWrapper({ clientId: 'cli-001' });
     
     expect(wrapper.text()).toContain('Editar Cliente');
@@ -129,7 +129,7 @@ describe('ClientFormModal.vue', () => {
     
     const ccInput = wrapper.find('input[type="tel"]');
     expect((ccInput.element as HTMLInputElement).value).toBe('12345678');
-    expect(ccInput.element.hasAttribute('disabled')).toBe(true);
+    expect(ccInput.element.hasAttribute('disabled')).toBe(false);
   });
 
   it('validates fields and disables save button when name or cc is empty', async () => {

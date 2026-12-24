@@ -75,7 +75,16 @@ describe('POSView.vue, PersonalWithdrawalModal y saleRepository — Hardening C1
       type: 'admin',
       storeId,
     } as any;
-    authStore.currentStore = { id: storeId, name: 'Tienda Test' } as any;
+    authStore.stores = [
+      {
+        id: storeId,
+        storeName: 'Tienda Test',
+        ownerName: 'Dueño POS',
+        email: 'owner@test.com',
+        password: '',
+        createdAt: '',
+      },
+    ];
 
     const cashStore = useCashRegisterStore();
     cashStore.currentSession = {
