@@ -52,3 +52,12 @@ frontend/playwright-report/
 
 # Instrucciones privadas locales del agente (contienen credenciales de prueba; no versionar)
 /AGENTS.md
+
+# OpenCode local config (contiene API keys de MCP: Stitch/Supabase)
+opencode.json
+opencode.jsonc
+opencode.json.*
+.opencode/
+
+# Secretos locales de Supabase CLI
+supabase/.temp/start-secrets/
