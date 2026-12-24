@@ -5,8 +5,10 @@
  *   - Rutas citadas en backticks/enlaces Markdown vs `git ls-files` (PHANTOM_PATH)
  *   - Anclas de reglas (`Regla N` / `Regla N.M`) vs encabezados de `.agent/AGENTS.md` (BROKEN_RULE_ANCHOR)
  *   - Paridad de hooks de `.githooks/pre-commit` citados en `.agent/AGENTS.md` (MISSING_HOOK_PARITY)
- *   - Modo local (AGENT_DOCS_LOCAL=1): `GEMINI.md` + `AGENTS.md` raíz (PHANTOM_PATH,
- *     IGNORED_CLAIM_COMMITTED, STALE_PACKAGE_VERSION)
+ *   - Modo local (AGENT_DOCS_LOCAL=1): `GEMINI.md` — solo se verifica su **existencia**
+ *     (`GuardianInternalError` si falta); la auditoría de su contenido está diferida al
+ *     backlog — y `AGENTS.md` raíz (PHANTOM_PATH, IGNORED_CLAIM_COMMITTED,
+ *     STALE_PACKAGE_VERSION)
  *   - Documentos `documentation/` (cualquier `.md` fuera de archive) del diff (staged o contra base estricta)
  *
  * Principios (Regla B.1.1 del plan):
