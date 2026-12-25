@@ -164,6 +164,13 @@ const routes: RouteRecordRaw[] = [
     component: SuppliersView,
     meta: { requiresAuth: true }
   },
+  // Account Settings (Admin only — UX-ADR-013)
+  {
+    path: '/account',
+    name: 'account',
+    component: () => import('../views/AccountSettingsView.vue'),
+    meta: { requiresAuth: true }
+  },
   // Catch-all for Supabase Auth fragments (access_token=...) and 404s
   {
     path: '/:pathMatch(.*)*',
@@ -356,6 +363,11 @@ router.beforeEach(async (to, from, next) => {
 
   // 4. Suppliers & Payables (consolidated UX-ADR-005): Admin only
   if (to.name === 'suppliers' && !authStore.isAdmin) {
+    return next({ name: 'dashboard' });
+  }
+
+  // 5. Account Settings (UX-ADR-013): STRICTLY Admin only
+  if (to.name === 'account' && !authStore.isAdmin) {
     return next({ name: 'dashboard' });
   }
 
