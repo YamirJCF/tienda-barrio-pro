@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "adrVersion": "UX-ADR-011",
+  "adrVersion": "UX-ADR-013",
   "authorizedToastEngine": "frontend/src/components/ToastNotification.vue",
   "bottomNavRoutes": [
     "/",
@@ -125,6 +125,15 @@
       "name": "employees",
       "path": "/employees",
       "view": "frontend/src/views/EmployeeManagerView.vue",
+      "context": "C7",
+      "archetype": "B",
+      "guard": "isAdmin",
+      "status": "canonica"
+    },
+    {
+      "name": "account",
+      "path": "/account",
+      "view": "frontend/src/views/AccountSettingsView.vue",
       "context": "C7",
       "archetype": "B",
       "guard": "isAdmin",

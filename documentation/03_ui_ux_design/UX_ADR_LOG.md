@@ -283,3 +283,22 @@ Mantiene intactos el arquetipo editorial de Inicio y la divulgación progresiva 
 
 ### 4. Higiene de Crecimiento (Qué se consolida o elimina)
 Evita mostrar bloques vacíos en turnos sin incidencias o sin pagos a proveedores, cierra la fuga visual del saldo de caja hacia empleados en Inicio, corrige la ruta de componentes citada en `UX-ADR-001`, y mantiene congelado `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json).
+
+---
+
+## UX-ADR-013: Nueva Vista Canónica Administrar Cuenta (`/account`, Contexto C7)
+- **Fecha:** 2026-12-24
+- **Estado:** Aprobado (`[UX-ARCH-APPROVED]`)
+- **Contexto(s) / Rutas afectadas:** `C7` (`/account` → `AccountSettingsView.vue`)
+
+### 1. Contexto y Objeto (ORCA)
+Incorpora la vista canónica `/account` (`AccountSettingsView.vue`) dentro del Contexto `C7` (`Gobierno de Tienda`) para el objeto `Cuenta y Tienda`, con Arquetipo `B`, guardia estricta `isAdmin` en `router.beforeEach` y acceso directo desde `UserProfileSidebar.vue` (`Administrar Cuenta`). No se incrusta en `/admin` para mantener `AdminHubView.vue` como `Hub` puro.
+
+### 2. Verdad Contable (Read Model / Invariante)
+Lectura y escritura gobernadas exclusivamente en PostgreSQL mediante `rpc_obtener_cuenta_tienda(p_store_id)` y `rpc_actualizar_cuenta_tienda(p_store_id, p_owner_name, p_store_name, p_nit, p_phone, p_address)` (`SECURITY DEFINER`, `assert_store_access` + `assert_store_admin`, cero fallos silenciosos). La cuota de **3 guardados con cambios reales cada 30 días** (sobre el formulario completo) y la fecha del próximo cambio permitido se calculan y validan atómicamente en servidor (`store_account_change_logs`). El correo electrónico es estrictamente solo lectura con indicador `Verificado` (Regla 11, cero intervención en `C8`/`auth.users`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Instancia Arquetipo `B` alineado 1:1 al contrato Stitch `8967ed7f002344599db7793ed706fcb7` (`Mostrador Cálido` Claro + `.dark`, `lucide-vue-next`, chasis `max-w-md`). Aplica `N1` inline para errores de validación o cuota agotada (`0/3`), `N2` vía `ToastNotification.vue` (`useNotifications().showSuccess`) al guardar, y `N3` fail-closed con botón **Reintentar** ante fallo de carga o modo offline (`OFFLINE_NOT_ALLOWED`). Impacto sobre las 5 Top Tasks: `0` toques añadidos (`BottomNav.vue` intacto).
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Consolida en una única pantalla canónica el perfil editable del titular, los datos comerciales de la tienda (`Nombre`, `NIT o Cédula`, `Teléfono`, `Dirección / Barrio`) y la evidencia de versiones legales aceptadas (`Términos y Condiciones` y `Política de Datos`), conectando el enlace `Administrar Cuenta` de `UserProfileSidebar.vue` y manteniendo `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json) sin incremento.
