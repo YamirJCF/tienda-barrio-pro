@@ -713,14 +713,14 @@ isOneToOne: false
                   ]
                 },"store_account_change_logs": {
                   Row: {
-                    "actor_id": string,"created_at": string,"id": string,"new_values": Json,"old_values": Json,"store_id": string
+                    "actor_id": string,"created_at": string,"id": string,"new_values": NonNullable<Json>,"old_values": NonNullable<Json>,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"created_at"?: string,"id"?: string,"new_values": Json,"old_values": Json,"store_id": string
+                    "actor_id": string,"created_at"?: string,"id"?: string,"new_values": NonNullable<Json>,"old_values": NonNullable<Json>,"store_id": string
                   }
                   Update: {
-                    "actor_id"?: string,"created_at"?: string,"id"?: string,"new_values"?: Json,"old_values"?: Json,"store_id"?: string
+                    "actor_id"?: string,"created_at"?: string,"id"?: string,"new_values"?: NonNullable<Json>,"old_values"?: NonNullable<Json>,"store_id"?: string
                   }
                   Relationships: [
                     {
