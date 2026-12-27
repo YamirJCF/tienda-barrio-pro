@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-27
+
+### Added
+- **Rediseño Integral `Mostrador Cálido` (Claro + Oscuro `.dark`, `UX-ADR-010` a `UX-ADR-013`, PR #95):**
+  - **C6 Reportes e Historiales (`UX-ADR-010`):** rediseño en 4 pestañas hermanas (`FinancialDashboardTab`, `ProductPerformanceTab`, `ShoppingListTab`, `AuditHistoryTab`), modales `HistoryMovementDetailModal` y `ShiftForensicDetailModal`, y RPCs SQL (`20261221220000_c6_reports_redesign_rpcs.sql`).
+  - **Shell, Dashboard, BottomNav 4 Destinos, AdminHub y POS (`UX-ADR-011`):** consolidación de `BottomNav` a 4 destinos, rediseño editorial de `DashboardView`, `AdminHubView`, `POSView`, `POSNumpad`, `CheckoutModal`, `WeightCalculatorModal`, `PersonalWithdrawalModal` y `RefundModal` en acordeón con píldoras de motivo y stepper.
+  - **Privacidad de Caja y Modernización Transversal (`UX-ADR-012`):** privacidad de caja y detalle forense condicional, rediseño completo de `CashControlView` (y pestañas de turno/gastos), `ClientListView`, `ClientDetailView`, `ClientFormModal`, `SuppliersView` (directorio, CxP y `PayInvoiceModal`), `EmployeeManagerView`, `EmployeeFormModal` y ecosistema de Notificaciones (`NotificationCenterView`, `NotificationSecurityWidget`, `GlobalAccessRequestModal`).
+  - **C7 Administrar Cuenta (`/account`, `UX-ADR-013`):** nueva vista `AccountSettingsView` accesible desde `UserProfileSidebar`, respaldada por `accountRepository`, bitácora `store_account_change_logs` y RPCs `rpc_obtener_cuenta_tienda` / `rpc_actualizar_cuenta_tienda` con cuota de servidor de 3 cambios cada 30 días (`20261224203000_account_management.sql`).
+- **Guard de Autoridad en Reembolsos Pesables (`20261218195200_guard_weighable_full_refund.sql`):** validación en servidor sobre `rpc_procesar_reembolso_item` exigiendo devolución total del remanente para productos Valor/Peso (`is_weighable = true`) y cantidades enteras para productos por unidad.
+- **Principios Cognitivos y Leyes UX:** incorporación de 15 principios cognitivos en `DESIGN.md`.
+
+### Changed
+- **Endurecimiento de Arquitectura y Seguridad (PRs #82–#94):** aislamiento de `pin_hash` en esquema `private`, eliminación de ciclos de importación en frontend, unificación de capas de caché (`SDD-028`), encapsulación de Supabase en repositorios, eliminación de `any` en capa de datos, paridad `0-diff` de `database.types.ts` y Guardián de Docs de Agentes (`agent-docs-fitness.spec.ts`).
+- **Selectores E2E y Contrato SQL:** actualización de 4 specs Playwright (`01`, `05`, `07`, `09`) al nuevo sistema de diseño y alineación de `get_smart_supply_report.test.sql` a la firma de 3 argumentos.
+
+### Verification
+- `vue-tsc --noEmit`: 0 errores en archivos de producción.
+- `npm run test`: 52 archivos / 387 tests Vitest pasando.
+- `npm run build`: exitoso con PWA precache (`1442.52 KiB`).
+- CI en GitHub Actions (`c9df48c`): `architecture-guard` ✅ (Aduana, Fitness, UX-Gov, Code-Walls, Contratos SQL y paridad `database.types.ts`), `e2e-browser-guard` (16/16 Playwright) ✅ y `Vercel` ✅.
+- Producción Supabase (`ihtjocmhzuliwwvdzfnz`): migraciones `c6_reports_redesign_rpcs`, `guard_weighable_full_refund` y `account_management` aplicadas y verificadas.
+
 ## [1.9.0] - 2026-11-25
 
 ### Added
