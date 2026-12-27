@@ -233,6 +233,31 @@ El sistema utiliza una jerarquía **Flat-by-Default con Capas Tonales**: la prof
 - **Skeletons:** Toda vista que consulte a Supabase muestra un esqueleto que imita la geometría exacta de las filas o tarjetas reales mientras la promesa está `pending`.
 - **Highlight Pulse:** Los ítems recién creados o sincronizados aplican `.highlight-new` (pulso esmeralda de `3s` que se desvanece suavemente).
 
+## Behavioral & Cognitive Principles
+
+Estos 15 principios de psicología cognitiva y leyes de UX traducen la filosofía de **"El Mostrador de Precisión"** en decisiones concretas de interfaz, subordinados siempre a la **Autoridad del Backend**, la **Economía Verbal** y las **5 Top Tasks** del tendero.
+
+### 1. Economía Cognitiva, Complejidad y Flujo
+- **Ley de Tesler (Conservación de la Complejidad):** La complejidad contable del negocio (cálculo FIFO, márgenes, arqueo de caja, validación de cupos) es irreductible, pero **la absorbe el servidor (PostgreSQL/RPC)** y no el tendero. La UI nunca delega cuentas mentales ni jerga técnica al usuario; simplifica la captura manteniendo visible el resultado exacto.
+- **Carga Cognitiva:** En mostrador se opera bajo presión y con una sola mano. Cada pantalla en operación normal se limita a **Dato + Campo + Acción** (máximo 1–3 palabras en botones, 1–4 en etiquetas), eliminando textos redundantes o decisiones simultáneas que compitan por la memoria de trabajo.
+- **Principio de Pareto (80/20):** El 80% de la jornada ocurre en el 20% de las acciones (las **5 Top Tasks**: cobrar en POS, abrir/cerrar caja, registrar fiado/abono, recibir compra y ajustar producto). Estas viven en `BottomNav` y rutas directas (`< 3` toques en POS); las funciones administrativas infrecuentes (auditoría, legal, personal) se agrupan en `AdminHubView` y `ReportsHubView`.
+- **Divulgación Progresiva:** Mostrar únicamente lo esencial en el primer nivel (lista o acción rápida) y revelar detalle bajo demanda mediante fichas con pestañas contextuales o `BaseModal variant="sheet"`. *Límite financiero:* en mutaciones críticas (Arquetipo D), el impacto (`Antes → Después`) **nunca** se oculta tras desplegables; debe ser visible antes de confirmar.
+- **Paradoja del Usuario Activo:** El tendero no lee manuales ni cajas fijas de instrucciones antes de actuar. Queda prohibido incluir párrafos explicativos o "protocolos" permanentes en pantalla; el sistema guía mediante controles autoexplicativos, `BaseEmptyState` con una sola acción y validaciones `N1` justo cuando ocurre el error.
+- **Ley de Parkinson (Contención de Flujo y Tiempo):** Las tareas de mostrador se acotan al mínimo tiempo y espacio necesarios para evitar dispersión: formularios cortos sin campos opcionales innecesarios, cierre de venta en `< 3` toques y modales contenidos (`max-w-md`) en lugar de lienzos abiertos sin límite.
+
+### 2. Agrupación Visual y Jerarquía Espacial
+- **Ley de Proximidad:** La distancia comunica relación. Cada etiqueta (`Label`) se mantiene a `4px–8px` de su cifra o campo, y cada mensaje de error `N1` pegado al input que lo origina; entre bloques funcionales distintos se mantiene `16px–24px` para evitar cruzar precios o saldos entre filas vecinas.
+- **Ley de Similitud:** Controles con la misma función comparten forma, tamaño y color (`BaseButton`, `StatCard`, `BaseInput`). A la inversa, estados financieros distintos se diferencian de inmediato mediante **The Money-Color Rule** (esmeralda para liquidez, ámbar para fiado/alerta, rojo para deuda/bloqueo) para evitar errores de toque bajo presión.
+- **Ley de Región Común:** Un límite visual (`1px` de borde o cambio de superficie `#ffffff` / `#f2eede`) define una única unidad funcional. Se aplica en conjunto con **The No-Nested-Card Rule**: una región por tarjeta o fila, usando divisores `divide-y` internos en lugar de anidar tarjetas dentro de tarjetas.
+- **Conexión Uniforme:** Los elementos unidos visualmente por conectores, barras o líneas continuas se perciben como parte de un mismo flujo causal. Se usa en transiciones de `Read Model` (`Saldo actual → Nuevo saldo`), líneas de tiempo en `Kardex` y pasos secuenciales para mostrar causa y efecto sin texto adicional.
+- **Efecto de Posición Serial:** El usuario ubica y recuerda con mayor facilidad el primer y el último elemento de una serie. En `BottomNav.vue`, el anclaje principal (`Inicio`/`POS`) ocupa el inicio y las acciones de cierre/confirmación en footers de modales se alinean al extremo derecho (`justify-end`) para aprovechar la memoria muscular.
+
+### 3. Interacción, Confianza y Toma de Decisiones
+- **Reconocer en vez de Recordar:** El tendero no debe memorizar códigos, precios ni saldos de clientes. La UI prioriza búsqueda instantánea con nombres reales, atajos visibles, chips seleccionables y `Read Models` que muestran el saldo o stock actual del servidor antes de pedir una cantidad.
+- **Efecto por Defecto:** Las opciones preseleccionadas reducen fricción en operaciones repetitivas (ej. método `Efectivo` por defecto en `POSView` o filtro `Hoy` en reportes). *Guardrail obligatorio:* queda **prohibido** pre-rellenar montos críticos de arqueo (`efectivo en cajón`) o confirmaciones destructivas con valores por defecto que induzcan a aceptar sin verificar.
+- **Regla del Pico y el Final:** La percepción de calidad del sistema se define en su momento de mayor tensión (pico: hora pico en POS o resolución de un bloqueo `N5`) y en el cierre (final: confirmación de cobro o arqueo cuadrado). Los bloqueos `N5` deben ofrecer causa exacta y una salida accionable; las confirmaciones finales deben ser inequívocas y resolutivas (`.highlight-new`, feedback claro).
+- **Efecto de Estética y Usabilidad:** La limpieza visual, el contraste alto y la precisión tipográfica (`Work Sans` + `JetBrains Mono` tabular) generan **confianza financiera** y reducen la ansiedad operativa ante el dinero. La estética está siempre al servicio de la legibilidad y velocidad de mostrador, nunca como ornamento decorativo.
+
 ## Do's and Don'ts
 
 ### Do:

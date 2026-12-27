@@ -58,8 +58,8 @@ const clientsStore = useClientsStore();
 const { showSuccess, showError, showWarning } = useNotifications();
 const { formatWithSign: formatCurrency } = useCurrencyFormat();
 const { isPaused, setPause } = useHeartbeat();
-
 const { isOnline } = useNetworkStatus();
+
 const offlineCheckoutLockReason = computed(() =>
   getOfflineCheckoutLockReason({
     isOnline: isOnline.value,
@@ -392,7 +392,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="bg-background-light dark:bg-background-dark h-screen w-full flex flex-col overflow-hidden relative">
+  <div class="bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#e2e8f0] h-[100dvh] w-full flex flex-col overflow-hidden relative">
     <!-- WO-005: Consolidated Blocking Overlay -->
     <NoPermissionOverlay v-if="blockingState" :title="blockingState.title" :message="blockingState.message"
       :buttonText="blockingState.buttonText" @go-back="blockingState.action" />
@@ -400,19 +400,19 @@ onUnmounted(() => {
     <!-- Pause Overlay (Heartbeat — exclusivo de empleados, ARQ-005 / FRD-007-01 R6) -->
     <div 
       v-if="isPaused && !authStore.isAdmin" 
-      class="absolute inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center text-white"
+      class="absolute inset-0 z-50 bg-[#1c1c13]/75 backdrop-blur-sm flex flex-col items-center justify-center p-4"
     >
-      <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-2xl max-w-sm w-full text-center">
-        <div class="w-20 h-20 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
-          <Timer :size="48" :stroke-width="1.5" class="text-blue-600 dark:text-blue-400" />
+      <div class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center">
+        <div class="w-20 h-20 bg-[#f2eede] dark:bg-[#29303a] rounded-full flex items-center justify-center mx-auto mb-6">
+          <Timer :size="48" :stroke-width="1.5" class="text-[#0f766e] dark:text-[#14b8a6]" />
         </div>
-        <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">Sesión en Pausa</h2>
-        <p class="text-slate-600 dark:text-slate-300 mb-8">
+        <h2 class="text-2xl font-bold text-[#1c1c13] dark:text-[#e2e8f0] mb-2">Sesión en Pausa</h2>
+        <p class="text-[#6e7977] dark:text-[#94a3b8] mb-8">
           Tu actividad está detenida. El administrador verá tu estado como "En Pausa".
         </p>
         <button 
           @click="setPause(false)"
-          class="w-full py-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold text-lg shadow-lg shadow-primary/30 transition-all active:scale-95"
+          class="w-full py-4 bg-[#0f766e] hover:bg-[#0d655e] text-white rounded-xl font-bold text-lg shadow-lg transition-all active:scale-95 cursor-pointer"
         >
           REANUDAR TURNO
         </button>
@@ -423,23 +423,23 @@ onUnmounted(() => {
     <section class="flex flex-col flex-1 min-h-0 relative">
       <!-- Header -->
       <div
-        class="flex items-center bg-background-light dark:bg-background-dark p-4 pb-2 justify-between shrink-0 border-b border-gray-200/50"
+        class="flex items-center bg-[#fdf9e9] dark:bg-[#12161a] px-4 py-3 justify-between shrink-0 border-b border-[#e6e3d3] dark:border-[#333c48]"
       >
         <div class="flex items-center gap-2">
           <BaseButton 
             @click="goToDashboard" 
             variant="ghost" 
             size="icon"
-            class="-ml-2"
+            class="-ml-2 text-[#1c1c13] dark:text-[#e2e8f0]"
           >
-            <ArrowLeft :size="24" :stroke-width="1.5" />
+            <ArrowLeft :size="22" :stroke-width="1.75" />
           </BaseButton>
-          <h2 class="text-gray-900 dark:text-white text-lg font-bold leading-tight tracking-tight">
+          <h2 class="text-[#1c1c13] dark:text-[#e2e8f0] text-lg font-bold leading-tight tracking-tight">
             Ticket {{ ticketNumber }}
           </h2>
         </div>
         
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           <!-- Sync Indicator -->
           <SyncIndicator />
           
@@ -450,10 +450,10 @@ onUnmounted(() => {
             aria-label="Pausar turno"
             variant="ghost"
             size="icon"
-            class="text-gray-500 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+            class="text-[#6e7977] dark:text-[#94a3b8] hover:text-[#0f766e] dark:hover:text-[#14b8a6] hover:bg-[#f2eede] dark:hover:bg-[#29303a]"
             @click="setPause(true)"
           >
-            <PauseCircle :size="24" :stroke-width="1.5" />
+            <PauseCircle :size="22" :stroke-width="1.75" />
           </BaseButton>
 
           <BaseButton 
@@ -462,10 +462,10 @@ onUnmounted(() => {
             variant="ghost"
             size="icon"
             :disabled="cartStore.items.length === 0"
-            class="text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-40"
+            class="text-[#6e7977] dark:text-[#94a3b8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40"
             @click="handleClearTicket"
           >
-            <Trash2 :size="24" :stroke-width="1.5" />
+            <Trash2 :size="22" :stroke-width="1.75" />
           </BaseButton>
         </div>
       </div>
@@ -512,29 +512,29 @@ onUnmounted(() => {
       </div>
 
       <!-- Ticket List (Scrollable) -->
-      <div class="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700 bg-background-light dark:bg-background-dark px-2.5 py-2">
+      <div class="flex-1 overflow-y-auto no-scrollbar bg-[#fdf9e9] dark:bg-[#12161a] px-2.5 py-2">
         <!-- Cart Items -->
         <div v-for="item in cartStore.items" :key="item.id"
           data-testid="pos-cart-item"
-          class="flex items-center gap-2 bg-white dark:bg-gray-800 px-2.5 py-1.5 rounded-lg mb-1.5 shadow-sm border border-gray-100 dark:border-gray-700 animate-fade-in cursor-pointer"
+          class="flex items-center gap-2.5 bg-white dark:bg-[#1e232a] px-3 py-2 rounded-xl mb-1.5 shadow-sm border border-[#e6e3d3] dark:border-[#333c48] animate-fade-in cursor-pointer"
           @click="isKeypadCollapsed = true">
-          <div class="flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded h-6 min-w-6 px-1.5 shrink-0">
-            <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">x{{ formatStock(item.quantity, item.measurementUnit) }}</span>
+          <div class="flex items-center justify-center bg-[#f2eede] dark:bg-[#29303a] rounded-lg h-7 min-w-7 px-1.5 shrink-0">
+            <span class="text-[11px] font-bold font-mono tabular-nums text-[#1c1c13] dark:text-[#e2e8f0]">x{{ formatStock(item.quantity, item.measurementUnit) }}</span>
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-gray-900 dark:text-white text-xs font-semibold leading-tight truncate">
+            <p class="text-[#1c1c13] dark:text-[#e2e8f0] text-xs font-semibold leading-tight truncate">
               {{ item.name }}
             </p>
-            <p class="text-gray-500 dark:text-gray-400 text-[11px] leading-tight">
+            <p class="text-[#6e7977] dark:text-[#94a3b8] text-[11px] font-mono tabular-nums leading-tight">
               {{ formatCurrency(item.price) }} {{ item.measurementUnit }}.
             </p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <p class="text-gray-900 dark:text-white font-bold font-mono text-sm tabular-nums">
+            <p class="text-[#1c1c13] dark:text-[#e2e8f0] font-bold font-mono text-sm tabular-nums">
               {{ formatCurrency(cartStore.getLineSubtotal(item)) }}
             </p>
             <button aria-label="Remove item"
-              class="text-gray-400 hover:text-red-500 p-1 -mr-1 rounded-full active:bg-gray-100 dark:active:bg-gray-700 transition-colors"
+              class="text-[#6e7977] hover:text-rose-600 p-1 -mr-1 rounded-full active:bg-[#f2eede] dark:active:bg-[#29303a] transition-colors cursor-pointer"
               @click.stop="cartStore.removeItem(item.id)">
               <XCircle :size="17" :stroke-width="1.5" />
             </button>
@@ -542,8 +542,8 @@ onUnmounted(() => {
         </div>
 
         <!-- Empty State -->
-        <div v-if="cartStore.items.length === 0" class="flex flex-col items-center justify-center h-40 text-gray-400">
-          <ShoppingCart :size="48" :stroke-width="1" class="mb-2 opacity-30" />
+        <div v-if="cartStore.items.length === 0" class="flex flex-col items-center justify-center h-40 text-[#6e7977] dark:text-[#94a3b8]">
+          <ShoppingCart :size="48" :stroke-width="1" class="mb-2 opacity-35" />
           <p class="text-sm">Usa el teclado para agregar productos</p>
         </div>
       </div>
@@ -551,9 +551,9 @@ onUnmounted(() => {
       <!-- Total Summary Bar (Flow Layout - No Overlap) -->
       <div
         data-testid="pos-total-bar"
-        class="shrink-0 bg-white/95 dark:bg-[#1e232a]/95 backdrop-blur-sm border-t border-[#e6e3d3] dark:border-[#333c48] px-4 py-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10 flex items-center justify-between">
+        class="shrink-0 bg-[#fdf9e9]/95 dark:bg-[#1e232a]/95 backdrop-blur-sm border-t border-[#e6e3d3] dark:border-[#333c48] px-4 py-2.5 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.04)] z-10 flex items-center justify-between">
         <span class="text-[#6e7977] dark:text-[#94a3b8] text-xs font-bold tracking-widest uppercase">Total a Pagar</span>
-        <div class="text-2xl font-black text-[#0f766e] dark:text-[#14b8a6] tracking-tight tabular-nums">
+        <div class="text-2xl font-black font-mono text-[#0f766e] dark:text-[#14b8a6] tracking-tight tabular-nums">
           {{ formattedTotal }}
         </div>
       </div>
@@ -561,41 +561,41 @@ onUnmounted(() => {
 
     <!-- ZONA INFERIOR: COMANDOS (Collapsible Keypad) -->
     <section
-      class="bg-surface-light dark:bg-[#12161a] shadow-[0_-5px_15px_rgba(0,0,0,0.08)] z-20 rounded-t-3xl relative pb-safe shrink-0">
+      class="bg-white dark:bg-[#1e232a] border-t border-[#e6e3d3] dark:border-[#333c48] shadow-[0_-5px_15px_rgba(0,0,0,0.06)] z-20 rounded-t-3xl relative pb-safe shrink-0">
       <!-- Interactive Handle / PLU Display -->
       <button
         type="button"
         data-testid="pos-keypad-handle"
         :aria-expanded="!isKeypadCollapsed"
         :aria-label="isKeypadCollapsed ? 'Mostrar teclado numérico' : 'Ocultar teclado numérico'"
-        class="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 pt-1.5 pb-1.5 flex flex-col items-center rounded-t-3xl select-none cursor-pointer touch-pan-y active:bg-gray-200/70 dark:active:bg-gray-700/70 transition-colors"
+        class="w-full bg-[#f2eede] dark:bg-[#29303a] border-b border-[#e6e3d3] dark:border-[#333c48] px-4 pt-1.5 pb-1.5 flex flex-col items-center rounded-t-3xl select-none cursor-pointer touch-pan-y active:brightness-95 transition-colors"
         @click="toggleKeypad"
         @touchstart.passive="onHandleTouchStart"
         @touchend="onHandleTouchEnd"
         @pointerdown="onHandlePointerDown"
         @pointerup="onHandlePointerUp"
       >
-        <div class="w-8 h-1 rounded-full bg-gray-300 dark:bg-gray-600 mb-1"></div>
+        <div class="w-10 h-1 rounded-full bg-[#e6e3d3] dark:bg-[#333c48] mb-1"></div>
         <div class="w-full flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <!-- Flow A Badge: Quantity mode (amber) -->
+            <!-- Flow A Badge: Quantity mode -->
             <span v-if="isQuantityMode"
-              class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold">
+              class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold font-mono">
               {{ pendingQuantity }}×
             </span>
-            <!-- Flow B Badge: Product mode (blue/green) -->
+            <!-- Flow B Badge: Product mode -->
             <span v-if="isProductMode && pendingProduct"
-              class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold">
+              class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
               {{ pendingProduct.plu || pendingProduct.name?.slice(0, 8) }}
             </span>
-            <p class="text-gray-600 dark:text-gray-300 text-xs font-mono font-medium tracking-wide">
+            <p class="text-[#6e7977] dark:text-[#94a3b8] text-xs font-mono font-medium tracking-wide">
               <span v-if="isProductMode">CANT:</span>
               <span v-else>PLU:</span>
-              <span class="text-blue-600 dark:text-accent-green font-bold">{{ pluInput || '___' }}</span><span
-                class="animate-pulse">|</span>
+              <span class="text-[#0f766e] dark:text-[#14b8a6] font-bold">{{ pluInput || '___' }}</span><span
+                class="animate-pulse text-[#0f766e] dark:text-[#14b8a6]">|</span>
             </p>
           </div>
-          <span class="inline-flex items-center text-gray-500 dark:text-gray-400 shrink-0">
+          <span class="inline-flex items-center text-[#6e7977] dark:text-[#94a3b8] shrink-0">
             <ChevronUp v-if="isKeypadCollapsed" :size="16" />
             <ChevronDown v-else :size="16" />
           </span>
@@ -608,11 +608,11 @@ onUnmounted(() => {
           <div class="flex gap-1.5">
             <BaseButton
               variant="secondary"
-              class="h-9 text-sm font-medium border border-gray-200 dark:border-gray-700 active:scale-95 flex-1"
+              class="h-10 text-xs sm:text-sm font-semibold !bg-[#f2eede] dark:!bg-[#29303a] !border-[#e6e3d3] dark:!border-[#333c48] !text-[#1c1c13] dark:!text-[#e2e8f0] rounded-xl active:scale-95 flex-1"
               @click="showSearch = true"
             >
-              <div class="flex items-center gap-2">
-                <Search :size="16" :stroke-width="1.5" />
+              <div class="flex items-center gap-1.5">
+                <Search :size="16" :stroke-width="1.75" />
                 Buscar
               </div>
             </BaseButton>
@@ -620,10 +620,10 @@ onUnmounted(() => {
               data-testid="pos-personal-withdrawal-btn"
               variant="secondary"
               :disabled="cartStore.items.length === 0 || isProcessing || isSuccess"
-              class="h-9 px-2.5 text-xs sm:text-sm font-semibold border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 active:scale-95 shrink-0 disabled:opacity-45"
+              class="h-10 px-2.5 text-xs sm:text-sm font-semibold !bg-[#f2eede] dark:!bg-[#29303a] !border-[#e6e3d3] dark:!border-[#333c48] !text-[#1c1c13] dark:!text-[#e2e8f0] rounded-xl active:scale-95 shrink-0 disabled:opacity-45"
               @click="showPersonalWithdrawal = true"
             >
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 font-mono tabular-nums">
                 <UserMinus :size="15" :stroke-width="1.75" />
                 Retiro $0
               </div>
@@ -632,7 +632,7 @@ onUnmounted(() => {
               v-if="canManageRefunds"
               data-testid="pos-refunds-btn"
               variant="secondary"
-              class="h-9 px-3 text-sm font-semibold border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 active:scale-95 shrink-0"
+              class="h-10 px-3 text-xs sm:text-sm font-semibold !bg-white dark:!bg-[#1e232a] !border-rose-200 dark:!border-rose-800/70 !text-rose-700 dark:!text-rose-300 rounded-xl active:scale-95 shrink-0"
               @click="showRefundModal = true"
             >
               <div class="flex items-center gap-1.5">
@@ -663,12 +663,12 @@ onUnmounted(() => {
 
         <!-- Master Action Button (COBRAR) -->
         <BaseButton
-          class="w-full h-12 mt-1 text-lg font-black rounded-xl shadow-lg border-b-4 disabled:opacity-50 transition-all duration-300"
+          class="w-full h-12 mt-1 text-lg font-black rounded-xl shadow-lg disabled:opacity-50 transition-all duration-300"
           :class="[
              isProcessing ? 'cursor-not-allowed scale-[0.98] brightness-95' : '',
-             isSuccess ? '!bg-emerald-600 !border-emerald-700 !shadow-none scale-95' : ''
+             isSuccess ? '!bg-emerald-600 !shadow-none scale-95' : '!bg-[#0f766e] hover:!bg-[#0d655e] !border-[#0f766e] shadow-[0_4px_0_#115e59] !text-white'
           ]"
-          :variant="isSuccess ? 'success' : 'success'"
+          variant="success"
           :disabled="cartStore.items.length === 0 || isProcessing || isSuccess || Boolean(offlineCheckoutLockReason)"
           :loading="isProcessing"
           @click="handleCheckout"
@@ -679,7 +679,7 @@ onUnmounted(() => {
                      COBRAR {{ formattedTotal }}
                  </template>
                  <template v-else>
-                     <Check :size="26" :stroke-width="3" class="animate-bounce" />
+                     <Check :size="26" :stroke-width="3" class="transition-transform" />
                      <span class="tracking-widest">¡LISTO!</span>
                  </template>
              </div>

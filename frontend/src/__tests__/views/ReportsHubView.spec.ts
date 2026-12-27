@@ -295,7 +295,7 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
 
     expect(mockReplace).toHaveBeenCalledWith({
       path: '/reports',
-      query: { from: 'admin', tab: 'dashboard' },
+      query: { from: 'admin', tab: 'summary' },
     });
     expect(wrapper1.findComponent(FinancialDashboardTab).exists()).toBe(true);
 
@@ -351,8 +351,8 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
     await flushPromises();
 
     expect(mockRpc).not.toHaveBeenCalled();
-    expect(dashWrapper.get('[data-testid="financial-error-banner"]').text()).toContain('Sin conexión');
-    expect(dashWrapper.find('[data-testid="financial-retry-btn"]').exists()).toBe(true);
+    expect(dashWrapper.get('[data-testid="reports-error-banner"]').text()).toContain('Sin conexión');
+    expect(dashWrapper.find('[data-testid="reports-retry-btn"]').exists()).toBe(true);
 
     const histWrapper = mount(AuditHistoryTab, {
       global: { stubs: commonStubs },
@@ -365,17 +365,20 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
     expect(histWrapper.text()).not.toContain('Sin registros');
   });
 
-  it('5. Enlaces heterárquicos reales: Top Ventas, ClientLedgerWidget y SaleDetailModal navegan sin callejones sin salida', async () => {
+  it('5. Enlaces heterárquicos reales: Resumen (Fiado vencido / Comprar), ClientLedgerWidget y SaleDetailModal navegan sin callejones sin salida', async () => {
     const dashWrapper = mount(FinancialDashboardTab, {
       global: { stubs: commonStubs },
     });
     await flushPromises();
 
-    await dashWrapper.get('[data-testid="top-product-link"]').trigger('click');
+    await dashWrapper.get('[data-testid="summary-go-overdue-btn"]').trigger('click');
     expect(mockPush).toHaveBeenCalledWith({
-      path: '/inventory',
-      query: { productId: 'prod-1' },
+      path: '/clients',
+      query: { debt: 'with_debt' },
     });
+
+    await dashWrapper.get('[data-testid="summary-go-buy-btn"]').trigger('click');
+    expect(dashWrapper.emitted('go-buy')).toBeTruthy();
 
     const ledgerWrapper = mount(ClientLedgerWidget, {
       props: {
@@ -383,12 +386,14 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
           cartera_vencida: 25000,
           cartera_total: 40000,
           clientes_morosos: 1,
+          clientes_con_deuda: 1,
           top_deudores: [
             {
               client_id: 'cli-1',
               client_name: 'Don Pedro',
               dias_sin_pagar: 35,
               balance: 25000,
+              ultima_compra: '2026-01-01',
             },
           ],
         },
@@ -550,7 +555,7 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
     await flushPromises();
     expect(salesFetchCount).toBe(1);
 
-    await histWrapper.get('[data-testid="history-card-stub"]').trigger('click');
+    await histWrapper.get('[data-testid="history-row"]').trigger('click');
     await flushPromises();
 
     await histWrapper.get('[data-testid="open-void-panel-btn"]').trigger('click');
@@ -615,9 +620,10 @@ describe('WO-OLA2-C6-001: Centro de Inteligencia y Auditoría (/reports)', () =>
     });
     await flushPromises();
 
+    await wrapper.get('[data-testid="shift-toggle-breakdown"]').trigger('click');
     const opexText = wrapper.get('[data-testid="shift-forensic-opex"]').text();
     const refundsText = wrapper.get('[data-testid="shift-forensic-refunds"]').text();
-    expect(opexText).toContain('Gastos de Caja');
+    expect(opexText).toContain('Gastos de caja');
     expect(opexText).toContain('-$ 18.000');
     expect(refundsText).toContain('Reembolsos');
     expect(refundsText).toContain('-$ 4.500');

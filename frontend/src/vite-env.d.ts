@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/client" />
 
+declare module 'vue-virtual-scroller';
+
 
 // Vite environment variables type definitions
 interface ImportMetaEnv {

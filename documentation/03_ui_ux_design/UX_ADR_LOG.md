@@ -61,7 +61,7 @@ Se incorpora el arreglo explícito `bottomNavRoutes` (`["/pos", "/inventory", "/
 Se refuerza la verificación AST de las guardias de permiso (`isAdmin`, `canManageInventory`, `canFiar`, `canOpenCloseCash`) sobre `router.beforeEach` de `frontend/src/router/index.ts` alineadas a `SDD-003-01` y se protege la integridad histórica de `UX_ADR_LOG.md` impidiendo la eliminación de decisiones previas, sin tocar lógica contable, SQL ni rutas blindadas (`C8` / Regla 11).
 
 ### 3. Arquetipo, Señalización y Top Tasks
-Se protegen los 5 accesos directos de `BottomNav.vue` (Top Tasks de mostrador) exigiendo paridad 1:1 contra `bottomNavRoutes` y rutas canónicas registradas; además se acota el chequeo de overlays globales `N5` en `App.vue` exclusivamente a hijos directos del contenedor raíz importados desde `./components/` para evitar falsos positivos con íconos Lucide o `BaseButton` dentro de `errorDetected`.
+Se protegen los 5 accesos directos de `BottomNav.vue` (Top Tasks de mostrador) exigiendo paridad 1:1 contra `bottomNavRoutes` y rutas canónicas registradas; además se acota el chequeo de overlays globales `N5` en `App.vue` exclusivamente a hijos directos del contenedor raíz importados desde `frontend/src/components/` para evitar falsos positivos con íconos Lucide o `BaseButton` dentro de `errorDetected`.
 
 ### 4. Higiene de Crecimiento (Qué se consolida o elimina)
 Se cierran 4 vectores de bypass detectados tras el despliegue inicial de Ola 0: reutilizar un `adrVersion` obsoleto en `ux-manifest.json`, dejar secciones vacías en nuevos `UX-ADR-XXX`, reducir silenciosamente bloques `it(` en `ux-fitness.spec.ts` y eliminar encabezados `## UX-ADR-XXX` históricos en `UX_ADR_LOG.md`, manteniendo congelado el `baselineDebt` sin agregar deuda nueva.
@@ -224,3 +224,81 @@ Implementa el **Árbitro Único de Prioridad N5** (`activeN5Overlay`) en `App.vu
 Elimina por completo la deuda fuera de `C8` en [`ux-manifest.json`](./ux-manifest.json): `nativeDialogsAllowed` (`2 → 0`, erradicando los `alert()` de `App.vue` y `ConflictResolver.vue`), `materialIconsAllowed` (`2 → 0`, migrando `OfflineBanner.vue` y `ConflictResolver.vue` a `lucide-vue-next`) y `legacyToastImportsAllowed` (`4 → 3`, retirando `useSessionGuard.ts`). Retira `useSalesStore` sin uso de `AdminHubView.vue`, emojis residuales en Shell/C7 y `border-l-4` en `NotificationCenterView.vue`.
 
 > **Trade-off documentado (Regla 7 — `main.ts` y vistas `C8`):** Se mantiene `app.use(Toast)` en `frontend/src/main.ts` junto con los 2 imports restantes de `vue-toastification` en `CheckEmailView.vue` y `auth/WaitingRoomView.vue` (`legacyToastImportsAllowed = 3`, **0 fuera de `C8`**). **Razón:** Ambas vistas pertenecen al Contexto `C8` blindado por **Regla 11** de `.agent/AGENTS.md` y dependen de `app.use(Toast)` en tiempo de ejecución. **Condición de revisión:** Cuando se autorice explícitamente intervenir `C8`, migrar `CheckEmailView.vue` y `auth/WaitingRoomView.vue` a `ToastNotification.vue` (`useNotifications`) y retirar `app.use(Toast)` de `main.ts` junto con la dependencia `vue-toastification` dejando `legacyToastImportsAllowed: []`.
+
+---
+
+## UX-ADR-010: Rediseño del Contexto C6 en 4 Pestañas Hermanas y Modales Contenidos (Stitch 1:1)
+- **Fecha:** 2026-12-21
+- **Estado:** Aprobado
+- **Contexto(s) / Rutas afectadas:** `C6` (`/reports?tab=summary|products|buy|history`, aliases `/admin/financial-dashboard` y `/history` conservados; alias de compatibilidad `tab=dashboard → summary`)
+- **Aprobación:** `[UX-ARCH-APPROVED]`
+
+### 1. Contexto y Objeto (ORCA)
+Evoluciona el Hogar Canónico único `/reports` (`ReportsHubView.vue`) del Contexto `C6` (Inteligencia y Auditoría, exclusivo `Admin`) desde 2 pestañas (`dashboard|history`) hacia **4 pestañas hermanas de 1 palabra** (`Resumen` `summary`, `Productos` `products`, `Comprar` `buy`, `Historial` `history`) con montaje lazy `v-if`/`v-else-if`. Conserva intactos los aliases `/admin/financial-dashboard` y `/history`, sin crear rutas nuevas ni tocar `BottomNav.vue` ni `App.vue`, manteniendo enlaces heterárquicos hacia `C3` (`/inventory?productId=:id` y `/inventory?productId=:id&tab=batches`) y `C4` (`/clients/:id` y `/clients?debt=with_debt`).
+
+### 2. Verdad Contable (Read Model / Invariante)
+Cero aritmética financiera o clasificación de productos en cliente: (a) `rpc_get_comprehensive_financial_report` expone `calculated_at`, `previous_revenue` y `revenue_delta` del período equivalente anterior y soporta rango personalizado (`setCustomDateRange`); (b) `rpc_get_product_performance` (`assert_store_access` + `assert_store_admin`) clasifica en servidor las bandas `rinde_bien`, `normal`, `rinde_poco`, `band_share_pct` y lista de `excluded` (`agotado`, `nuevo`, `sin_ventas`); (c) `get_smart_supply_report(p_store_id, p_coverage_days, p_supplier_id)` entrega `suggested_qty` numérico (decimales para `kg`/`lb`) y filtra `suggested_qty <= 0` en PostgreSQL; y (d) `get_history_compras`, `get_history_creditos` y `get_history_caja` exponen IDs de salto (`product_id`, `supplier_id`, `client_id`) y canales del turno (`transfer_total`, `credit_total`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Instancia Arquetipo `E` (`Centro de Inteligencia y Auditoría`) alineado 1:1 a las 7 pantallas aprobadas en Stitch (`Mostrador Cálido`, `.dark` global, controles `>= 48px`, tipografía `>= 12px`, `Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })`). Todas las hojas de detalle (`Detalle de Gastos`, `Productos excluidos`, `Filtros de Comprar`, `+ Agregar`, `Seleccionar período`, `Filtrar historial`, `HistoryMovementDetailModal` y `ShiftForensicDetailModal`) usan `BaseModal variant="sheet"` contenido en `max-w-md`. Mantiene `N1` inline para fechas inválidas, `N2` con barra `Deshacer` y `ToastNotification.vue`, `N3` persistente con **Reintentar** ante error u offline, y `N5` en anulación de venta (`SaleDetailModal.vue`), sin añadir toques a las 5 Top Tasks.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Consolida en las 4 pestañas de `/reports` las métricas que antes vivían apiladas en un reporte largo de `FinancialDashboardTab.vue`, reemplaza el expediente saturado de `ShiftForensicDetailModal.vue` por el formato escalonado con divulgación progresiva (`Ver desglose completo`), introduce `HistoryMovementDetailModal.vue` para eliminar huecos de detalle en `Compras`, `Gastos`, `Fiado`, `Precios` y `Seguridad`, y mantiene congelado `baselineDebt` en `ux-manifest.json` sin deuda nueva.
+
+---
+
+## UX-ADR-011 — Rediseño Editorial de Inicio (`DashboardView.vue`) y Consolidación de `BottomNav.vue` a 4 Destinos
+- **Fecha:** 2026-12-21 *(renumerado desde `UX-ADR-010` en `fix/offline-sync-remediation` al integrarse sobre C6)*
+- **Estado:** Aprobado
+- **Contexto(s) / Rutas afectadas:** `Shell` (`/`, `DashboardView.vue`, `BottomNav.vue`)
+- **Aprobación:** `[UX-ARCH-APPROVED]` (Contrato Stitch `73b6312173ad42d082cf01e932561eb1`)
+
+### 1. Contexto y Objeto (ORCA)
+Consolida la navegación global de `BottomNav.vue` en los **4 destinos operativos diarios** (`/` Inicio, `/pos` Vender, `/inventory` Productos, `/reports` Reportes), trasladando los accesos directos a **`Clientes`** (`/clients`) y **`Admin`** (`/admin`) hacia una tira plana dentro de `DashboardView.vue` junto con el acceso a **`Proveedores y Facturas`** (`/suppliers`).
+
+### 2. Verdad Contable (Read Model / Invariante)
+En `DashboardView.vue` (solo `isAdmin`), el pulso financiero `VENTAS HOY` (total, conteo, semáforo y desglose proporcional Efectivo / Digital / Fiado) proviene exclusivamente de `get_daily_summary` (`reportsStore.summary`), el bloque de `PROVEEDORES Y FACTURAS` muestra únicamente el conteo real de facturas pendientes y vencidas desde `rpc_obtener_cuentas_por_pagar` (`payablesStore.summary`, sin montos ni cálculos en cliente), y `ATENCIÓN INMEDIATA` refleja solicitudes reales de dispositivos (`devicesStore.pendingRequests`) y alertas de stock crítico (`reportsStore.summary.alerts`). Los colaboradores (`isEmployee`) mantienen su vista operativa acotada sin exposición a KPIs financieros ni Proveedores (`SDD-008 CHK-307`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Mantiene `DashboardView.vue` como `Hub` editorial plano (`Mostrador Cálido`) sin tarjetas redundantes debajo del bloque sólido de Caja (`#0f766e`), evitando duplicar accesos con el `BottomNav` de 4 columnas (`Inicio`, `Vender`, `Productos`, `Reportes`). Conserva alertas `N1`/`N3` explícitas con acción **Reintentar** ante fallos de servidor y estado calmo `"Todo al día"` cuando no hay alertas.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Elimina la cuadrícula de 4 `StatCard` redundantes en `DashboardView.vue`, retira 2 pestañas de `BottomNav.vue` (`/clients` y `/admin`, pasando de 6 a 4 rutas en `bottomNavRoutes`), elimina tarjetas anidadas debajo de Caja y mantiene `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json) sin incremento.
+
+---
+
+## UX-ADR-012: Privacidad de Saldo de Caja en Inicio y Detalle Forense Condicional del Turno
+- **Fecha:** 2026-12-24
+- **Estado:** Aprobado (`[UX-ARCH-APPROVED]` `[LOCKFILE-APPROVED]`)
+- **Contexto(s) / Rutas afectadas:** `Shell` (`/`, `frontend/src/views/DashboardView.vue`) y `C6` (`/reports?tab=history`, `frontend/src/components/history/ShiftForensicDetailModal.vue`)
+
+### 1. Contexto y Objeto (ORCA)
+Refina dos superficies ya existentes sin crear rutas ni modales nuevos: en `frontend/src/views/DashboardView.vue` restringe el encabezado con el monto de caja (`Caja: ...`) exclusivamente a `Admin`, mostrando al empleado únicamente el estado de la tienda (`Tienda Abierta` / `Tienda Cerrada`); y en `frontend/src/components/history/ShiftForensicDetailModal.vue` expone dentro del desglose los bloques forenses del turno únicamente cuando existen datos reales.
+
+### 2. Verdad Contable (Read Model / Invariante)
+Conserva el backend como única fuente de verdad (`rpc_get_comprehensive_shift_report` y `cashRegisterStore.currentBalance`). El empleado no visualiza el monto de caja en Inicio, y el detalle del turno presenta `Pagos a proveedores` solo cuando `total_supplier_payments > 0`, `Intentos de conteo (N/3)` solo cuando `closing_attempts > 1`, `Novedades del turno` solo cuando existen `voided_sales` o `security_alerts`, y usa `total_credit_sales` como respaldo de `Fiado` cuando no llega `sessionSummary`.
+
+### 3. Arquetipo, Señalización y Top Tasks
+Mantiene intactos el arquetipo editorial de Inicio y la divulgación progresiva (`Ver desglose completo`) en `ShiftForensicDetailModal.vue`, sin restaurar filtros por canal dentro del modal ni alterar las 5 Top Tasks ni la matriz `N1`–`N5`.
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Evita mostrar bloques vacíos en turnos sin incidencias o sin pagos a proveedores, cierra la fuga visual del saldo de caja hacia empleados en Inicio, corrige la ruta de componentes citada en `UX-ADR-001`, y mantiene congelado `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json).
+
+---
+
+## UX-ADR-013: Nueva Vista Canónica Administrar Cuenta (`/account`, Contexto C7)
+- **Fecha:** 2026-12-24
+- **Estado:** Aprobado (`[UX-ARCH-APPROVED]`)
+- **Contexto(s) / Rutas afectadas:** `C7` (`/account` → `AccountSettingsView.vue`)
+
+### 1. Contexto y Objeto (ORCA)
+Incorpora la vista canónica `/account` (`AccountSettingsView.vue`) dentro del Contexto `C7` (`Gobierno de Tienda`) para el objeto `Cuenta y Tienda`, con Arquetipo `B`, guardia estricta `isAdmin` en `router.beforeEach` y acceso directo desde `UserProfileSidebar.vue` (`Administrar Cuenta`). No se incrusta en `/admin` para mantener `AdminHubView.vue` como `Hub` puro.
+
+### 2. Verdad Contable (Read Model / Invariante)
+Lectura y escritura gobernadas exclusivamente en PostgreSQL mediante `rpc_obtener_cuenta_tienda(p_store_id)` y `rpc_actualizar_cuenta_tienda(p_store_id, p_owner_name, p_store_name, p_nit, p_phone, p_address)` (`SECURITY DEFINER`, `assert_store_access` + `assert_store_admin`, cero fallos silenciosos). La cuota de **3 guardados con cambios reales cada 30 días** (sobre el formulario completo) y la fecha del próximo cambio permitido se calculan y validan atómicamente en servidor (`store_account_change_logs`). El correo electrónico es estrictamente solo lectura con indicador `Verificado` (Regla 11, cero intervención en `C8`/`auth.users`).
+
+### 3. Arquetipo, Señalización y Top Tasks
+Instancia Arquetipo `B` alineado 1:1 al contrato Stitch `8967ed7f002344599db7793ed706fcb7` (`Mostrador Cálido` Claro + `.dark`, `lucide-vue-next`, chasis `max-w-md`). Aplica `N1` inline para errores de validación o cuota agotada (`0/3`), `N2` vía `ToastNotification.vue` (`useNotifications().showSuccess`) al guardar, y `N3` fail-closed con botón **Reintentar** ante fallo de carga o modo offline (`OFFLINE_NOT_ALLOWED`). Impacto sobre las 5 Top Tasks: `0` toques añadidos (`BottomNav.vue` intacto).
+
+### 4. Higiene de Crecimiento (Qué se consolida o elimina)
+Consolida en una única pantalla canónica el perfil editable del titular, los datos comerciales de la tienda (`Nombre`, `NIT o Cédula`, `Teléfono`, `Dirección / Barrio`) y la evidencia de versiones legales aceptadas (`Términos y Condiciones` y `Política de Datos`), conectando el enlace `Administrar Cuenta` de `UserProfileSidebar.vue` y manteniendo `baselineDebt` en [`ux-manifest.json`](./ux-manifest.json) sin incremento.

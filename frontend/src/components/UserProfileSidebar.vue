@@ -3,32 +3,20 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useDataSource } from '../composables/useDataSource';
 import { getQueueSize } from '../data/syncQueue';
 import { useRouter } from 'vue-router';
-// T-011: Store para preferencias persistentes
 import { usePreferencesStore } from '../stores/preferences';
 import { useAuthStore } from '../stores/auth';
-import { logger } from '../utils/logger';
 import ChangePasswordModal from '@/components/security/ChangePasswordModal.vue';
-import { 
-  X, 
-  Settings, 
-  ShieldCheck, 
-  Bell, 
-  HelpCircle, 
-  MessageSquare, 
-  FileText, 
-  Volume2, 
-  Moon, 
-  BookOpen, 
-  Flag, 
+import {
+  X,
+  ShieldCheck,
+  FileText,
   LogOut,
-  User as UserIcon,
   ChevronRight,
-  Edit2
+  AlertTriangle,
 } from 'lucide-vue-next';
 
 interface Props {
   isOpen: boolean;
-  // Fallbacks provided for backward compatibility, but store is primary
   userType?: 'admin' | 'employee';
   userName?: string;
   userEmail?: string;
@@ -39,7 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
   userType: 'admin',
   userName: 'Don José',
   userEmail: 'tienda@ejemplo.com',
-  userRole: 'VENDEDOR',
+  userRole: 'EMPLEADO',
 });
 
 const emit = defineEmits<{
@@ -49,44 +37,65 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const authStore = useAuthStore();
-// T-011: Usar store persistente en lugar de refs locales
 const preferencesStore = usePreferencesStore();
 
-// Guardia Silenciosa de Cierre de Sesión (RN: Cero pérdida de datos offline)
+// Guardia de Cierre de Sesión (Regla 3: cero fallos silenciosos)
 const { isOnline } = useDataSource();
 const pendingSyncCount = ref(0);
+const queueCheckError = ref<string | null>(null);
+const isLoggingOut = ref(false);
+const logoutError = ref<string | null>(null);
 
 const checkQueue = async () => {
+  queueCheckError.value = null;
   try {
     pendingSyncCount.value = await getQueueSize();
-  } catch (e) {
-    pendingSyncCount.value = 0;
+  } catch (e: unknown) {
+    queueCheckError.value =
+      e instanceof Error ? e.message : 'No se pudo verificar la cola de sincronización.';
   }
 };
 
-watch(() => props.isOpen, (newVal) => {
-  if (newVal) {
-    checkQueue();
+watch(
+  () => props.isOpen,
+  (newVal) => {
+    if (newVal) {
+      logoutError.value = null;
+      checkQueue();
+    }
   }
-});
+);
 
 onMounted(() => {
   checkQueue();
 });
 
-const canLogout = computed(() => isOnline.value && pendingSyncCount.value === 0);
+const canLogout = computed(
+  () => isOnline.value && !queueCheckError.value && pendingSyncCount.value === 0 && !isLoggingOut.value
+);
+
+const logoutBlockedReason = computed(() => {
+  if (queueCheckError.value) return queueCheckError.value;
+  if (!isOnline.value) return 'Sin conexión. Conéctate para cerrar sesión.';
+  if (pendingSyncCount.value > 0) {
+    return `Tienes ${pendingSyncCount.value} ${pendingSyncCount.value === 1 ? 'cambio pendiente' : 'cambios pendientes'} por sincronizar.`;
+  }
+  return null;
+});
 
 // User info from store (Authority source)
 const currentUser = computed(() => authStore.currentUser);
 const displayUserName = computed(() => currentUser.value?.name || props.userName);
 const displayUserEmail = computed(() => currentUser.value?.email || props.userEmail);
+const displayUsername = computed(() => {
+  const user = currentUser.value as (typeof currentUser.value & { username?: string }) | null;
+  return user?.username || '';
+});
 const isAdmin = computed(() => currentUser.value?.type === 'admin');
 
-// T-011: Computed que referencian el store
-// T-011: Computed que referencian el store con get/set para v-model
 const saleSoundsEnabled = computed({
   get: () => preferencesStore.saleSoundsEnabled,
-  set: (val) => preferencesStore.toggleSaleSounds() // Assuming toggle or creating a set action would be better, but toggle matches boolean flip
+  set: () => preferencesStore.toggleSaleSounds(),
 });
 
 const darkModeEnabled = computed({
@@ -96,46 +105,59 @@ const darkModeEnabled = computed({
 
 const notificationsEnabled = computed({
   get: () => preferencesStore.notificationsEnabled,
-  set: (val) => preferencesStore.toggleNotifications()
+  set: () => preferencesStore.toggleNotifications(),
 });
 
-// Computed
 const userInitials = computed(() => {
   const name = displayUserName.value;
   if (!name) return '??';
   return name
     .split(' ')
-    .filter(word => word.length > 0)
+    .filter((word) => word.length > 0)
     .map((word) => word[0])
     .join('')
     .substring(0, 2)
     .toUpperCase();
 });
 
-// Methods
 const closeSidebar = () => {
   emit('close');
 };
 
-const handleLogout = async () => {
-  if (!canLogout.value) return;
-  const success = await authStore.logout();
-  if (success) {
-    emit('logout');
-    router.push('/login');
-  }
+const navigateToAccount = () => {
+  closeSidebar();
+  router.push('/account');
 };
 
-const navigateToHelp = () => {
-  // Placeholder for help center navigation
-  logger.log('Navigate to help center');
+const navigateToLegal = (doc: 'terms' | 'privacy') => {
+  closeSidebar();
+  router.push(`/legal/privacy?doc=${doc}`);
+};
+
+const handleLogout = async () => {
+  if (!canLogout.value) return;
+  isLoggingOut.value = true;
+  logoutError.value = null;
+
+  try {
+    const success = await authStore.logout();
+    if (success) {
+      emit('logout');
+      router.push('/login');
+    } else {
+      logoutError.value = 'No se pudo cerrar la sesión. Intenta de nuevo.';
+    }
+  } catch (e: unknown) {
+    logoutError.value = e instanceof Error ? e.message : 'Error inesperado al cerrar sesión.';
+  } finally {
+    isLoggingOut.value = false;
+  }
 };
 
 // Password change modal state
 const showPasswordModal = ref(false);
 
 const navigateToSecurity = () => {
-  // Open password change modal directly
   showPasswordModal.value = true;
 };
 </script>
@@ -146,356 +168,308 @@ const navigateToSecurity = () => {
       <div v-if="isOpen" class="fixed inset-0 z-50">
         <!-- Overlay -->
         <div
-          class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300"
+          class="absolute inset-0 bg-black/45 backdrop-blur-sm transition-opacity duration-200"
           @click="closeSidebar"
         ></div>
 
         <!-- Sidebar Panel -->
-        <div
-          class="fixed inset-y-0 right-0 z-50 w-full max-w-[320px] bg-[#fdf9e9] dark:bg-[#12161a] shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col h-full border-l border-[#e6e3d3] dark:border-[#333c48]"
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de perfil"
+          class="fixed inset-y-0 right-0 z-50 w-full max-w-[320px] bg-[#fdf9e9] dark:bg-[#12161a] shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col justify-between h-full border-l border-[#e6e3d3] dark:border-[#333c48]"
         >
-          <!-- Profile Header Section -->
+          <!-- 1) Cabecera -->
           <div
-            class="relative flex flex-col items-center bg-white dark:bg-[#1e232a] border-b border-[#e6e3d3] dark:border-[#333c48] p-6 pt-12 shrink-0"
+            class="relative flex flex-col items-center text-center bg-white dark:bg-[#1e232a] border-b border-[#e6e3d3] dark:border-[#333c48] pt-10 pb-6 px-6 shrink-0"
           >
-            <!-- Close Button -->
+            <!-- Botón cerrar "X" (44px) -->
             <button
+              type="button"
+              aria-label="Cerrar menú de perfil"
               @click="closeSidebar"
-              class="absolute top-4 right-4 p-2 text-[#6e7977] hover:text-[#1c1c13] dark:text-[#94a3b8] dark:hover:text-[#e2e8f0] hover:bg-[#f2eede] dark:hover:bg-[#29303a] rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+              class="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all cursor-pointer"
             >
-              <X :size="20" :stroke-width="1.5" />
+              <X :size="20" :stroke-width="1.75" />
             </button>
 
-            <!-- Avatar (Squircle) -->
-            <div class="relative group" :class="{ 'cursor-pointer': isAdmin }">
-              <div
-                class="w-24 h-24 rounded-[2rem] flex items-center justify-center border-4 border-white dark:border-[#29303a] shadow-sm transition-transform duration-300 group-hover:scale-105"
-                :class="isAdmin ? 'bg-[#e6f4f2] text-[#0f766e] dark:bg-[#0f766e]/25 dark:text-[#14b8a6]' : 'bg-[#f2eede] text-[#6e7977] dark:bg-[#29303a] dark:text-[#94a3b8]'"
-              >
-                <span class="text-3xl font-bold tracking-tight">{{ userInitials }}</span>
-              </div>
-
-              <!-- Edit badge (Admin only) -->
-              <div
-                v-if="isAdmin"
-                class="absolute -bottom-1 -right-1 bg-white dark:bg-[#1e232a] rounded-xl p-1.5 shadow-sm border border-[#e6e3d3] dark:border-[#333c48] text-[#0f766e] dark:text-[#14b8a6]"
-              >
-                <Edit2 :size="14" :stroke-width="1.5" />
-              </div>
+            <!-- Avatar Squircle (88px x 88px, sin badge de lápiz) -->
+            <div
+              class="w-[88px] h-[88px] rounded-3xl flex items-center justify-center mb-3.5 select-none"
+              :class="isAdmin
+                ? 'bg-[#9cf2e8]/40 dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6]'
+                : 'bg-[#f2eede] dark:bg-[#29303a] text-[#3e4947] dark:text-[#cbd5e1]'"
+              aria-hidden="true"
+            >
+              <span class="text-2xl font-bold tracking-tight">{{ userInitials }}</span>
             </div>
 
-            <!-- User Info -->
-            <div class="flex flex-col items-center mt-5 text-center">
-              <h2 class="text-xl font-bold text-[#1c1c13] dark:text-[#e2e8f0] tracking-tight">
-                {{ displayUserName }}
-              </h2>
-              <div class="mt-2.5">
-                <span
-                  v-if="isAdmin"
-                  class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-[#e6f4f2] text-[#0f766e] dark:bg-[#0f766e]/20 dark:text-[#14b8a6] tracking-widest uppercase border border-[#0f766e]/20 dark:border-[#14b8a6]/30"
-                >
-                  ADMINISTRADOR
-                </span>
-                <span
-                  v-else
-                  class="inline-flex items-center px-3 py-1 rounded-full border border-[#e6e3d3] dark:border-[#333c48] text-[10px] font-bold bg-[#f2eede] dark:bg-[#29303a] text-[#6e7977] dark:text-[#94a3b8] tracking-widest uppercase"
-                >
-                  {{ userRole }}
-                </span>
-              </div>
-              <p v-if="isAdmin" class="mt-2 text-sm text-[#6e7977] dark:text-[#94a3b8] font-medium">
-                {{ displayUserEmail }}
-              </p>
-            </div>
+            <!-- Nombre, Badge y Correo / @alias -->
+            <h2 class="text-xl font-bold text-[#1c1c13] dark:text-[#f5f1e1] tracking-tight">
+              {{ displayUserName }}
+            </h2>
+
+            <span
+              v-if="isAdmin"
+              class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9cf2e8]/40 dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] tracking-wider uppercase"
+            >
+              ADMINISTRADOR
+            </span>
+            <span
+              v-else
+              class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f2eede] dark:bg-[#29303a] text-[#3e4947] dark:text-[#cbd5e1] border border-[#e6e3d3] dark:border-[#333c48] tracking-wider uppercase"
+            >
+              EMPLEADO
+            </span>
+
+            <p v-if="isAdmin" class="mt-2 text-sm text-[#57534e] dark:text-[#94a3b8] font-normal break-all">
+              {{ displayUserEmail }}
+            </p>
+            <p v-else-if="displayUsername" class="mt-1.5 font-mono text-xs text-[#57534e] dark:text-[#94a3b8]">
+              @{{ displayUsername }}
+            </p>
           </div>
 
-          <!-- Menu Options (Scrollable Content) -->
-          <div
-            class="flex-1 overflow-y-auto scrollbar-hide p-4 space-y-6 bg-[#fdf9e9] dark:bg-[#12161a]"
-          >
+          <!-- 2) Contenido scrollable sobre #fdf9e9 -->
+          <div class="flex-1 overflow-y-auto scrollbar-hide p-4 space-y-6 bg-[#fdf9e9] dark:bg-[#12161a]">
             <!-- Admin-only sections -->
             <template v-if="isAdmin">
-              <!-- Group: Mi Cuenta -->
-              <div>
-                <h3
-                  class="px-3 mb-3 text-[11px] font-bold text-[#6e7977] dark:text-[#94a3b8] uppercase tracking-widest"
-                >
-                  Mi Cuenta
+              <section>
+                <h3 class="px-3 mb-2 text-[11px] font-semibold text-[#57534e] dark:text-[#94a3b8] uppercase tracking-wider">
+                  MI CUENTA
                 </h3>
                 <div class="space-y-1">
-                  <!-- Item: Seguridad -->
+                  <!-- Administrar Cuenta -->
                   <button
-                    @click="navigateToSecurity"
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-all group focus:outline-none focus:bg-[#f2eede] dark:focus:bg-[#29303a]"
+                    type="button"
+                    data-testid="sidebar-account-btn"
+                    @click="navigateToAccount"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-[#f2eede] dark:bg-[#29303a] flex items-center justify-center text-[#6e7977] dark:text-[#94a3b8] group-hover:bg-white dark:group-hover:bg-[#1e232a] group-hover:shadow-sm transition-all border border-transparent group-hover:border-[#e6e3d3] dark:group-hover:border-[#333c48]"
-                      >
-                        <ShieldCheck :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]"
-                        >Seguridad y Contraseña</span
-                      >
-                    </div>
-                    <ChevronRight :size="18" :stroke-width="1.5" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                    <span class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">Administrar Cuenta</span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
                   </button>
 
-                  <!-- Item: Notificaciones (Toggle) -->
-                  <div
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-all group"
+                  <!-- Seguridad y Contraseña -->
+                  <button
+                    type="button"
+                    data-testid="sidebar-security-btn"
+                    @click="navigateToSecurity"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-[#f2eede] dark:bg-[#29303a] flex items-center justify-center text-[#6e7977] dark:text-[#94a3b8] group-hover:bg-white dark:group-hover:bg-[#1e232a] group-hover:shadow-sm transition-all border border-transparent group-hover:border-[#e6e3d3] dark:group-hover:border-[#333c48]"
-                      >
-                        <Bell :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]"
-                        >Notificaciones</span
-                      >
-                    </div>
-                    <!-- Toggle Switch -->
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input v-model="notificationsEnabled" type="checkbox" class="sr-only peer" />
-                      <div
-                        class="w-11 h-6 bg-[#e6e3d3] dark:bg-[#29303a] border border-[#d5d0be] dark:border-[#333c48] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0f766e] dark:peer-focus-visible:ring-[#14b8a6] peer-focus-visible:ring-offset-2 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] peer-checked:border-transparent"
-                      ></div>
+                    <span class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">Seguridad y Contraseña</span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                  </button>
+
+                  <!-- Notificaciones -->
+                  <div class="w-full flex items-center justify-between p-3 rounded-xl">
+                    <span id="label-notificaciones" class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      Notificaciones
+                    </span>
+                    <label class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] cursor-pointer">
+                      <input
+                        v-model="notificationsEnabled"
+                        type="checkbox"
+                        role="switch"
+                        :aria-checked="notificationsEnabled"
+                        aria-labelledby="label-notificaciones"
+                        class="sr-only peer"
+                      />
+                      <span
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 bg-[#e6e3d3] dark:bg-[#29303a] peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                      />
                     </label>
                   </div>
 
-                  <!-- Item: Modo Oscuro (Toggle) -->
-                  <div
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
-                  >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center transition-colors"
-                        :class="darkModeEnabled ? 'bg-[#0f766e]/20 text-[#14b8a6]' : 'bg-[#f2eede] text-[#6e7977]'"
-                      >
-                        <Moon :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]"
-                        >Modo Oscuro</span
-                      >
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
+                  <!-- Modo Oscuro -->
+                  <div class="w-full flex items-center justify-between p-3 rounded-xl">
+                    <span id="label-modo-oscuro-admin" class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      Modo Oscuro
+                    </span>
+                    <label class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] cursor-pointer">
                       <input
                         v-model="darkModeEnabled"
                         type="checkbox"
                         role="switch"
                         :aria-checked="darkModeEnabled"
                         aria-label="Modo Oscuro"
+                        aria-labelledby="label-modo-oscuro-admin"
                         class="sr-only peer"
                       />
-                      <div
-                        class="w-11 h-6 bg-[#e6e3d3] dark:bg-[#29303a] border border-[#d5d0be] dark:border-[#333c48] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0f766e] dark:peer-focus-visible:ring-[#14b8a6] peer-focus-visible:ring-offset-2 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] peer-checked:border-transparent"
-                      ></div>
+                      <span
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 bg-[#e6e3d3] dark:bg-[#29303a] peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                      />
                     </label>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              <!-- Group: Soporte -->
-              <div>
-                <h3
-                  class="px-3 mb-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest"
-                >
-                  Soporte
+              <section>
+                <h3 class="px-3 mb-2 text-[11px] font-semibold text-[#57534e] dark:text-[#94a3b8] uppercase tracking-wider">
+                  LEGAL
                 </h3>
                 <div class="space-y-1">
-                  <!-- Item: Centro de Ayuda -->
                   <button
-                    @click="navigateToHelp"
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group focus:outline-none focus:bg-slate-50 dark:focus:bg-slate-800"
+                    type="button"
+                    data-testid="sidebar-terms-btn"
+                    @click="navigateToLegal('terms')"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <HelpCircle :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Centro de Ayuda</span
-                      >
-                    </div>
+                    <span class="flex items-center gap-2.5 text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      <FileText :size="16" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                      <span>Términos y Condiciones</span>
+                    </span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
                   </button>
 
-                  <!-- Item: Contactar Soporte -->
                   <button
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group focus:outline-none focus:bg-slate-50 dark:focus:bg-slate-800"
+                    type="button"
+                    data-testid="sidebar-privacy-btn"
+                    @click="navigateToLegal('privacy')"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <MessageSquare :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Contactar Soporte</span
-                      >
-                    </div>
-                  </button>
-
-                  <!-- Item: Términos y Condiciones -->
-                  <button
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group focus:outline-none focus:bg-slate-50 dark:focus:bg-slate-800"
-                  >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <FileText :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Términos y Condiciones</span
-                      >
-                    </div>
+                    <span class="flex items-center gap-2.5 text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      <ShieldCheck :size="16" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                      <span>Política de Datos</span>
+                    </span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
                   </button>
                 </div>
-              </div>
+              </section>
             </template>
 
             <!-- Employee-only sections -->
             <template v-else>
-              <!-- Group: Preferencias -->
-              <div>
-                <h3
-                  class="px-3 mb-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest"
-                >
-                  Preferencias
+              <section>
+                <h3 class="px-3 mb-2 text-[11px] font-semibold text-[#57534e] dark:text-[#94a3b8] uppercase tracking-wider">
+                  PREFERENCIAS
                 </h3>
                 <div class="space-y-1">
-                  <!-- Item: Sonidos de Venta -->
-                  <div
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all group"
-                  >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <Volume2 :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Sonidos de Venta</span
-                      >
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input v-model="saleSoundsEnabled" type="checkbox" class="sr-only peer" />
-                      <div
-                        class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-primary"
-                      ></div>
+                  <!-- Sonidos de Venta -->
+                  <div class="w-full flex items-center justify-between p-3 rounded-xl">
+                    <span id="label-sonidos" class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      Sonidos de Venta
+                    </span>
+                    <label class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] cursor-pointer">
+                      <input
+                        v-model="saleSoundsEnabled"
+                        type="checkbox"
+                        role="switch"
+                        :aria-checked="saleSoundsEnabled"
+                        aria-labelledby="label-sonidos"
+                        class="sr-only peer"
+                      />
+                      <span
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 bg-[#e6e3d3] dark:bg-[#29303a] peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                      />
                     </label>
                   </div>
 
-                  <!-- Item: Modo Oscuro -->
-                  <div
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
-                  >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center transition-colors"
-                        :class="darkModeEnabled ? 'bg-[#0f766e]/20 text-[#14b8a6]' : 'bg-[#f2eede] text-[#6e7977]'"
-                      >
-                        <Moon :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-[#1c1c13] dark:text-[#e2e8f0]"
-                        >Modo Oscuro</span
-                      >
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
+                  <!-- Modo Oscuro -->
+                  <div class="w-full flex items-center justify-between p-3 rounded-xl">
+                    <span id="label-modo-oscuro-emp" class="text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      Modo Oscuro
+                    </span>
+                    <label class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] cursor-pointer">
                       <input
                         v-model="darkModeEnabled"
                         type="checkbox"
                         role="switch"
                         :aria-checked="darkModeEnabled"
                         aria-label="Modo Oscuro"
+                        aria-labelledby="label-modo-oscuro-emp"
                         class="sr-only peer"
                       />
-                      <div
-                        class="w-11 h-6 bg-[#e6e3d3] dark:bg-[#29303a] border border-[#d5d0be] dark:border-[#333c48] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0f766e] dark:peer-focus-visible:ring-[#14b8a6] peer-focus-visible:ring-offset-2 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] peer-checked:border-transparent"
-                      ></div>
+                      <span
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 bg-[#e6e3d3] dark:bg-[#29303a] peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                      />
                     </label>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              <!-- Group: Ayuda y Soporte -->
-              <div>
-                <h3
-                  class="px-3 mb-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest"
-                >
-                  Ayuda y Soporte
+              <section>
+                <h3 class="px-3 mb-2 text-[11px] font-semibold text-[#57534e] dark:text-[#94a3b8] uppercase tracking-wider">
+                  LEGAL
                 </h3>
                 <div class="space-y-1">
                   <button
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all group focus:outline-none focus:bg-gray-50 dark:focus:bg-slate-800"
+                    type="button"
+                    data-testid="sidebar-terms-btn"
+                    @click="navigateToLegal('terms')"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <BookOpen :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Ver Tutoriales</span
-                      >
-                    </div>
-                    <ChevronRight :size="18" :stroke-width="1.5" class="text-slate-400" />
+                    <span class="flex items-center gap-2.5 text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      <FileText :size="16" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                      <span>Términos y Condiciones</span>
+                    </span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
                   </button>
 
                   <button
-                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all group focus:outline-none focus:bg-gray-50 dark:focus:bg-slate-800"
+                    type="button"
+                    data-testid="sidebar-privacy-btn"
+                    @click="navigateToLegal('privacy')"
+                    class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-[0.98] transition-all text-left min-h-[44px] cursor-pointer"
                   >
-                    <div class="flex items-center gap-4">
-                      <div
-                        class="w-10 h-10 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all border border-transparent group-hover:border-slate-100 dark:group-hover:border-slate-700"
-                      >
-                        <Flag :size="20" :stroke-width="1.5" />
-                      </div>
-                      <span class="text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >Reportar un problema</span
-                      >
-                    </div>
-                    <ChevronRight :size="18" :stroke-width="1.5" class="text-slate-400" />
+                    <span class="flex items-center gap-2.5 text-sm font-medium text-[#1c1c13] dark:text-[#f5f1e1]">
+                      <ShieldCheck :size="16" class="text-[#6e7977] dark:text-[#94a3b8]" />
+                      <span>Política de Datos</span>
+                    </span>
+                    <ChevronRight :size="18" class="text-[#6e7977] dark:text-[#94a3b8]" />
                   </button>
                 </div>
-              </div>
+              </section>
 
-              <!-- Info Banner for Employee -->
-              <div class="mt-4 mx-2">
-                <div
-                  class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl flex items-start gap-3 border border-blue-100 dark:border-blue-900/30"
-                >
-                  <ShieldCheck :size="18" :stroke-width="1.5" class="text-blue-500 shrink-0 mt-0.5" />
-                  <p class="text-xs text-blue-800 dark:text-blue-200 leading-relaxed font-medium">
-                    Tu cuenta es gestionada por el administrador. Para cambiar tu PIN o datos
-                    personales, contacta a tu jefe.
-                  </p>
-                </div>
+              <!-- Nota cálida para Empleado (<= 25 palabras) -->
+              <div class="bg-[#f8f4e4] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl p-3.5 flex items-start gap-3">
+                <ShieldCheck :size="18" :stroke-width="1.75" class="text-[#6e7977] dark:text-[#94a3b8] shrink-0 mt-0.5" />
+                <p class="text-xs text-[#3e4947] dark:text-[#cbd5e1] leading-relaxed">
+                  Para cambiar tu PIN o datos, contacta al administrador.
+                </p>
               </div>
             </template>
           </div>
 
-          <!-- Footer (Logout) -->
-          <div
-            class="p-4 border-t border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] shrink-0 pb-8"
-          >
+          <!-- 3) Footer fijo -->
+          <footer class="p-4 pb-6 border-t border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] shrink-0 space-y-2.5">
+            <!-- Aviso N1 si el cierre está bloqueado -->
+            <div
+              v-if="logoutBlockedReason"
+              role="alert"
+              data-testid="sidebar-logout-blocked-alert"
+              class="p-2.5 rounded-xl bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800/60 flex items-start gap-2 text-xs font-medium text-[#93000a] dark:text-red-300"
+            >
+              <AlertTriangle :size="15" class="shrink-0 mt-0.5 text-[#ba1a1a] dark:text-red-400" />
+              <span>{{ logoutBlockedReason }}</span>
+            </div>
+
+            <!-- Error N1 si falla authStore.logout() -->
+            <div
+              v-if="logoutError"
+              role="alert"
+              data-testid="sidebar-logout-error-alert"
+              class="p-2.5 rounded-xl bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800/60 text-xs font-medium text-[#93000a] dark:text-red-300"
+            >
+              {{ logoutError }}
+            </div>
+
             <button
+              type="button"
+              data-testid="sidebar-logout-btn"
               @click="handleLogout"
               :disabled="!canLogout"
-              class="w-full flex items-center justify-center gap-2 p-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400 transition-colors font-semibold shadow-sm border border-transparent focus:outline-none focus:ring-2 focus:ring-red-500/50 disabled:opacity-40 disabled:cursor-not-allowed"
+              class="w-full h-12 min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-[#ffdad6]/60 hover:bg-[#ffdad6] text-[#ba1a1a] dark:bg-red-950/40 dark:hover:bg-red-950/60 dark:text-red-300 transition-colors text-sm font-semibold active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              <LogOut :size="18" :stroke-width="1.5" />
-              Cerrar Sesión
+              <LogOut :size="18" :stroke-width="1.75" />
+              <span>{{ isLoggingOut ? 'Cerrando sesión...' : 'Cerrar Sesión' }}</span>
             </button>
-            <p
-              class="text-center text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-4 font-bold"
-            >
-              Versión 1.0.2 - Build 2025
+
+            <p class="text-center font-mono text-[11px] leading-[14px] text-[#57534e] dark:text-[#94a3b8]">
+              v1.9.0
             </p>
-          </div>
-        </div>
+          </footer>
+        </aside>
       </div>
     </Transition>
   </Teleport>

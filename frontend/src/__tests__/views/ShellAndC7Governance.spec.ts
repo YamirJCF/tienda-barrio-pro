@@ -423,7 +423,7 @@ describe('WO-OLA2-C7-SHELL-001: Shell Global, Árbitro N5, Enrutador N4 y Resili
     expect(wrapper.get('[data-testid="employees-limit-banner"]').text()).toContain('5/5');
   });
 
-  it('f) BottomNav incluye Inicio como primer destino apuntando a / en grid de 6 columnas para Admin', async () => {
+  it('f) BottomNav incluye Inicio como primer destino apuntando a / en grid de 4 columnas para Admin', async () => {
     const authStore = useAuthStore();
     authStore.isAuthenticated = true;
     authStore.stores = [{ id: 's1', storeName: 'Tienda', ownerName: 'Dueño', email: 'a@b.co', password: '', createdAt: '' }];
@@ -438,9 +438,9 @@ describe('WO-OLA2-C7-SHELL-001: Shell Global, Árbitro N5, Enrutador N4 y Resili
 
     const wrapper = mount(BottomNav);
     const buttons = wrapper.findAll('button');
-    expect(buttons).toHaveLength(6);
+    expect(buttons).toHaveLength(4);
     expect(buttons[0].text()).toContain('Inicio');
-    expect(wrapper.find('.grid-cols-6').exists()).toBe(true);
+    expect(wrapper.find('.grid-cols-4').exists()).toBe(true);
 
     await wrapper.get('[data-testid="bottom-nav-home"]').trigger('click');
     expect(mockPush).toHaveBeenCalledWith('/');

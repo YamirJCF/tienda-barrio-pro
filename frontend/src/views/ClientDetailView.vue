@@ -8,7 +8,6 @@ import { type ClientTransaction } from '../types';
 import type { ClientStatement, ClientStatementMovement } from '../data/repositories/clientRepository';
 import { Decimal } from 'decimal.js';
 import BaseModal from '../components/ui/BaseModal.vue';
-import BaseInput from '../components/ui/BaseInput.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseListSkeleton from '../components/ui/BaseListSkeleton.vue';
 import ClientFormModal from '../components/ClientFormModal.vue';
@@ -20,7 +19,7 @@ import {
   ShoppingCart,
   Plus,
   AlertTriangle,
-  ChevronLeft,
+  ArrowLeft,
   Pencil,
   Smartphone,
   CreditCard,
@@ -142,14 +141,14 @@ const availableCredit = computed(
 );
 
 const creditUsagePercent = computed(() => {
-  if (!client.value || client.value.creditLimit.isZero()) return 0;
+  if (!client.value || !client.value.creditLimit || client.value.creditLimit.isZero()) return 0;
   return client.value.totalDebt.div(client.value.creditLimit).times(100).toNumber();
 });
 
 const creditBarColorClass = computed(() => {
-  if (creditUsagePercent.value >= 100) return 'bg-red-500';
-  if (creditUsagePercent.value >= 80) return 'bg-amber-500';
-  return 'bg-emerald-500';
+  if (creditUsagePercent.value >= 100) return 'bg-[#ba1a1a] dark:bg-rose-500';
+  if (creditUsagePercent.value >= 80) return 'bg-[#9d4300] dark:bg-amber-500';
+  return 'bg-[#0f766e] dark:bg-[#14b8a6]';
 });
 
 const parsedPaymentAmount = computed(() => {
@@ -363,304 +362,320 @@ const handleClientEdited = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background-light dark:bg-background-dark pb-24">
-    <!-- Loading Inicial en Frío / Deep-Link sin caché previa -->
-    <div v-if="isLoadingStatement && !client" data-testid="client-detail-loading" class="p-4 space-y-4">
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          @click="goBack"
-          aria-label="Volver"
-          class="flex items-center justify-center size-10 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <ChevronLeft :size="24" :stroke-width="1.5" />
-        </button>
-        <div class="h-6 w-48 rounded-lg bg-slate-200 dark:bg-slate-800 animate-pulse"></div>
-      </div>
-      <BaseListSkeleton :count="4" type="detail" />
-    </div>
-
-    <!-- Error Fail-Closed en Carga en Frío -->
-    <div
-      v-else-if="statementError && !client"
-      role="alert"
-      data-testid="client-detail-error-card"
-      class="m-4 p-5 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-3"
-    >
-      <div class="flex items-start gap-2.5">
-        <AlertTriangle :size="20" class="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-        <p class="text-sm font-semibold text-red-700 dark:text-red-200">{{ statementError }}</p>
-      </div>
-      <div class="flex gap-2">
-        <BaseButton type="button" size="sm" variant="secondary" @click="goBack">
-          Volver
-        </BaseButton>
-        <BaseButton type="button" size="sm" variant="danger" @click="loadStatement(clientId)">
-          <RefreshCw :size="14" class="mr-1.5" />
-          Reintentar
-        </BaseButton>
-      </div>
-    </div>
-
-    <!-- Hero Header Section (DESIGN.md tokens duales, sólido sin gradientes ni bg fijo) -->
-    <div
-      v-else-if="client"
-      data-testid="client-detail-hero"
-      class="relative bg-surface-light dark:bg-surface-dark border-b border-slate-200 dark:border-slate-800 shadow-sm z-10"
-    >
-      <div class="relative flex flex-col p-6 pb-8 max-w-3xl mx-auto">
-        <!-- Navigation -->
-        <div class="flex items-center justify-between mb-6">
+  <div class="min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#f5f1e1] pb-28 flex flex-col">
+    <div class="w-full max-w-md mx-auto min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] flex flex-col relative">
+      <!-- Loading Inicial en Frío / Deep-Link sin caché previa -->
+      <div v-if="isLoadingStatement && !client" data-testid="client-detail-loading" class="p-4 space-y-4">
+        <div class="flex items-center gap-3">
           <button
             type="button"
             @click="goBack"
             aria-label="Volver"
-            class="flex items-center justify-center size-11 -ml-2 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            class="w-11 h-11 min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#1e232a]"
           >
-            <ChevronLeft :size="26" :stroke-width="1.5" />
+            <ArrowLeft :size="24" :stroke-width="1.75" />
           </button>
-          <div class="flex gap-2 relative">
+          <div class="h-6 w-48 rounded-lg bg-[#e6e3d3] dark:bg-[#1e232a] animate-pulse"></div>
+        </div>
+        <BaseListSkeleton :count="4" type="detail" />
+      </div>
+
+      <!-- Error Fail-Closed en Carga en Frío -->
+      <div
+        v-else-if="statementError && !client"
+        role="alert"
+        data-testid="client-detail-error-card"
+        class="m-4 p-5 rounded-2xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 space-y-3"
+      >
+        <div class="flex items-start gap-2.5">
+          <AlertTriangle :size="20" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
+          <p class="text-sm font-semibold text-[#93000a] dark:text-rose-200">{{ statementError }}</p>
+        </div>
+        <div class="flex gap-2">
+          <BaseButton type="button" size="sm" variant="secondary" @click="goBack">
+            Volver
+          </BaseButton>
+          <BaseButton type="button" size="sm" variant="danger" @click="loadStatement(clientId)">
+            <RefreshCw :size="14" class="mr-1.5" />
+            Reintentar
+          </BaseButton>
+        </div>
+      </div>
+
+      <!-- Hero Header Section (Stitch ce697e96 — Mostrador Cálido + .dark) -->
+      <header
+        v-else-if="client"
+        data-testid="client-detail-hero"
+        class="bg-[#fdf9e9] dark:bg-[#12161a] border-b border-[#e6e3d3] dark:border-[#333c48] px-5 pt-4 pb-6 relative z-10"
+      >
+        <!-- Navigation -->
+        <nav class="flex justify-between items-center w-full h-11 relative">
+          <button
+            type="button"
+            @click="goBack"
+            aria-label="Volver"
+            class="w-[44px] h-[44px] min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-all cursor-pointer"
+          >
+            <ArrowLeft :size="24" :stroke-width="1.75" />
+          </button>
+
+          <div class="relative">
             <button
-              v-if="isAdmin"
+              v-if="isAdmin || canOperateFiado"
               type="button"
               @click="toggleOptionsMenu"
-              aria-label="Opciones"
-              class="flex items-center justify-center size-10 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              :aria-label="isAdmin ? 'Opciones' : 'Más opciones'"
+              aria-haspopup="menu"
+              :aria-expanded="showOptionsMenu"
+              class="w-[44px] h-[44px] min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-all cursor-pointer"
             >
-              <MoreVertical :size="22" :stroke-width="1.5" />
+              <MoreVertical :size="22" :stroke-width="1.75" />
             </button>
 
-            <!-- Dropdown Menu -->
-            <Transition name="dropdown">
-              <div
-                v-if="showOptionsMenu"
-                class="absolute right-0 top-12 bg-surface-light dark:bg-surface-dark rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden min-w-[180px] z-50"
+            <!-- Dropdown Menu (Editar / Exportar CSV / Eliminar) -->
+            <div
+              v-if="showOptionsMenu"
+              role="menu"
+              class="absolute right-0 top-12 bg-white dark:bg-[#1e232a] rounded-xl shadow-xl border border-[#e6e3d3] dark:border-[#333c48] overflow-hidden min-w-[190px] z-50"
+            >
+              <button
+                v-if="isAdmin"
+                type="button"
+                role="menuitem"
+                @click="showEditModal = true; closeOptionsMenu()"
+                class="w-full px-4 py-3 flex items-center gap-3 text-sm text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f8f4e4] dark:hover:bg-[#29303a] transition-colors text-left cursor-pointer"
               >
-                <button
-                  v-if="isAdmin"
-                  type="button"
-                  @click="showEditModal = true; closeOptionsMenu()"
-                  class="w-full px-4 py-3 flex items-center gap-3 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
-                >
-                  <Pencil :size="20" :stroke-width="1.5" />
-                  <span class="font-medium">Editar cliente</span>
-                </button>
-                <button
-                  type="button"
-                  @click="confirmDelete"
-                  class="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors text-left cursor-pointer"
-                >
-                  <Trash2 :size="20" :stroke-width="1.5" />
-                  <span class="font-medium">Eliminar cliente</span>
-                </button>
-              </div>
-            </Transition>
+                <Pencil :size="18" :stroke-width="1.75" />
+                <span class="font-medium">Editar cliente</span>
+              </button>
+              <button
+                v-if="client && canOperateFiado"
+                type="button"
+                role="menuitem"
+                data-testid="export-client-csv-btn"
+                :disabled="isLoadingStatement"
+                @click="exportStatementCsv(); closeOptionsMenu()"
+                class="w-full px-4 py-3 flex items-center gap-3 text-sm text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f8f4e4] dark:hover:bg-[#29303a] transition-colors text-left cursor-pointer disabled:opacity-50"
+              >
+                <Download :size="18" :stroke-width="1.75" />
+                <span class="font-medium">Exportar CSV</span>
+              </button>
+              <button
+                v-if="isAdmin"
+                type="button"
+                role="menuitem"
+                @click="confirmDelete"
+                class="w-full px-4 py-3 flex items-center gap-3 text-sm text-[#ba1a1a] dark:text-rose-400 hover:bg-[#ffdad6]/40 dark:hover:bg-rose-950/30 transition-colors text-left cursor-pointer"
+              >
+                <Trash2 :size="18" :stroke-width="1.75" />
+                <span class="font-medium">Eliminar cliente</span>
+              </button>
+            </div>
           </div>
 
           <div v-if="showOptionsMenu" class="fixed inset-0 z-40" @click="closeOptionsMenu"></div>
-        </div>
+        </nav>
 
         <!-- Client Info -->
-        <div class="flex flex-col items-center text-center">
-          <h2 class="text-slate-900 dark:text-white text-xl font-bold tracking-tight mb-1">{{ client.name }}</h2>
-          <p class="text-slate-500 dark:text-slate-400 text-sm font-medium tracking-wide font-mono tabular-nums">
+        <div class="flex flex-col items-center text-center mt-1">
+          <h1 class="text-[20px] leading-[26px] font-bold text-[#1c1c13] dark:text-[#f5f1e1]">{{ client.name }}</h1>
+          <p class="font-mono text-[13px] leading-[18px] mt-0.5 tabular-nums text-[#57534e] dark:text-[#a8a29e]">
             C.C. {{ formatCedula(client.cc) }}
           </p>
         </div>
 
         <!-- Gigantic Balance -->
-        <div class="flex flex-col items-center mt-6 mb-8">
-          <span class="text-xs font-bold uppercase tracking-widest mb-2" :class="client.totalDebt.gt(0) ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">
-            Saldo Pendiente
+        <div class="flex flex-col items-center text-center mt-5">
+          <span
+            class="text-[11px] font-bold tracking-wider uppercase"
+            :class="client.totalDebt.gt(0) ? 'text-[#ba1a1a] dark:text-[#f87171]' : 'text-[#0f766e] dark:text-[#14b8a6]'"
+          >
+            SALDO PENDIENTE
           </span>
-          <h1 class="text-slate-900 dark:text-white text-5xl leading-none font-black tracking-tight font-mono tabular-nums">
+          <div class="font-mono text-[44px] leading-[50px] font-bold text-[#1c1c13] dark:text-[#f5f1e1] tabular-nums mt-1 tracking-tight">
             {{ formatCurrency(client.totalDebt) }}
-          </h1>
+          </div>
         </div>
 
-        <!-- Credit Limit Progress Bar (Sólida DESIGN.md) -->
-        <div class="bg-background-light dark:bg-background-dark rounded-xl p-4 border border-slate-200 dark:border-slate-800">
-          <div class="flex justify-between items-end mb-2">
-            <p class="text-slate-700 dark:text-slate-200 text-sm font-semibold">Cupo de Crédito</p>
-            <p class="text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono tabular-nums">
+        <!-- Credit Limit Progress Bar (limpia sin tarjeta anidada) -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between">
+            <span class="text-[13px] font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">Cupo de Crédito</span>
+            <span class="font-mono text-[12px] font-bold text-[#0f766e] dark:text-[#14b8a6] tabular-nums">
               Disponibles: {{ formatCurrency(availableCredit) }}
-            </p>
+            </span>
           </div>
-          <div class="relative h-3 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div
+            class="w-full h-[10px] bg-[#f2eede] dark:bg-[#29303a] rounded-full overflow-hidden mt-2.5"
+            role="progressbar"
+            aria-label="Uso del cupo de crédito"
+            :aria-valuenow="client.totalDebt.toNumber()"
+            aria-valuemin="0"
+            :aria-valuemax="(client.creditLimit ?? new Decimal(0)).toNumber()"
+          >
             <div
-              class="absolute top-0 left-0 h-full rounded-full transition-all"
+              class="h-full rounded-full transition-all"
               :class="creditBarColorClass"
               :style="{ width: `${Math.min(creditUsagePercent, 100)}%` }"
             ></div>
           </div>
-          <div class="flex justify-between mt-2 font-mono tabular-nums">
-            <p class="text-slate-500 dark:text-slate-400 text-xs">Uso: {{ formatCurrency(client.totalDebt) }}</p>
-            <p class="text-slate-500 dark:text-slate-400 text-xs">Total: {{ formatCurrency(client.creditLimit) }}</p>
+          <div class="flex items-center justify-between mt-2.5 font-mono text-[11px] tabular-nums text-[#57534e] dark:text-[#a8a29e]">
+            <span>Uso: {{ formatCurrency(client.totalDebt) }}</span>
+            <span>Total: {{ formatCurrency(client.creditLimit ?? 0) }}</span>
           </div>
         </div>
-      </div>
-    </div>
+      </header>
 
-    <!-- Main Content: Transaction History -->
-    <main v-if="client || !statementError" class="relative z-0 px-4 pt-6 pb-32 flex flex-col gap-4 max-w-3xl mx-auto">
-      <div class="flex items-center justify-between px-1 gap-2">
-        <h3 class="text-slate-800 dark:text-white text-lg font-bold">Movimientos</h3>
-        <button
-          v-if="client && canOperateFiado"
-          type="button"
-          data-testid="export-client-csv-btn"
-          @click="exportStatementCsv"
-          :disabled="isLoadingStatement"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-light dark:bg-surface-dark text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer"
-        >
-          <Download :size="14" />
-          Exportar
-        </button>
-      </div>
-
-      <!-- Loading Skeleton -->
-      <div v-if="isLoadingStatement" class="px-1">
-        <BaseListSkeleton :count="3" type="simple" />
-      </div>
-
-      <!-- Statement Error (No Silent Fallback) -->
-      <div
-        v-else-if="statementError"
-        role="alert"
-        class="p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-2.5"
-      >
-        <p class="text-xs sm:text-sm text-red-700 dark:text-red-200 font-medium">
-          {{ statementError }}
-        </p>
-        <button
-          type="button"
-          @click="loadStatement(clientId)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 active:scale-95 cursor-pointer"
-        >
-          <RefreshCw :size="13" />
-          Reintentar
-        </button>
-      </div>
-
-      <!-- Filters -->
-      <div v-else class="flex gap-2 overflow-x-auto no-scrollbar">
-        <button
-          v-for="preset in [
-            { label: 'Todos', value: 'all' },
-            { label: 'Hoy', value: 'today' },
-            { label: 'Semana', value: 'week' },
-            { label: 'Mes', value: 'month' }
-          ]"
-          :key="preset.value"
-          type="button"
-          @click="dateFilter = preset.value as ClientDatePreset"
-          class="px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap transition-colors cursor-pointer"
-          :class="dateFilter === preset.value
-            ? 'bg-primary text-white'
-            : 'bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-        >
-          {{ preset.label }}
-        </button>
-      </div>
-
-      <!-- Empty State -->
-      <div v-if="!isLoadingStatement && !statementError && filteredTransactions.length === 0" class="flex flex-col items-center py-12 text-center">
-        <div
-          class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mb-4"
-        >
-          <Receipt :size="32" :stroke-width="1.5" />
+      <!-- Main Content: Transaction History -->
+      <main v-if="client || !statementError" class="flex-1 px-4 pt-5 pb-28 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[17px] font-bold text-[#1c1c13] dark:text-[#f5f1e1]">Movimientos</h2>
         </div>
-        <p class="text-slate-500 text-sm">Sin movimientos registrados</p>
-      </div>
 
-      <!-- Transaction List -->
-      <div v-else-if="!isLoadingStatement && !statementError" class="flex flex-col gap-3">
-        <article
-          v-for="tx in filteredTransactions"
-          :key="tx.id"
-          class="group flex items-center gap-4 bg-surface-light dark:bg-surface-dark p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 transition-colors"
+        <!-- Loading Skeleton -->
+        <div v-if="isLoadingStatement" class="px-1">
+          <BaseListSkeleton :count="3" type="simple" />
+        </div>
+
+        <!-- Statement Error (No Silent Fallback) -->
+        <div
+          v-else-if="statementError"
+          role="alert"
+          class="p-4 rounded-xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 space-y-2.5"
         >
-          <div
-            class="shrink-0 flex items-center justify-center size-12 rounded-2xl"
+          <p class="text-xs sm:text-sm text-[#93000a] dark:text-rose-200 font-medium">
+            {{ statementError }}
+          </p>
+          <button
+            type="button"
+            @click="loadStatement(clientId)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ba1a1a] text-white text-xs font-semibold hover:bg-[#93000a] active:scale-95 cursor-pointer"
+          >
+            <RefreshCw :size="13" />
+            Reintentar
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div v-else class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            v-for="preset in [
+              { label: 'Todos', value: 'all' },
+              { label: 'Hoy', value: 'today' },
+              { label: 'Semana', value: 'week' },
+              { label: 'Mes', value: 'month' }
+            ]"
+            :key="preset.value"
+            type="button"
+            :aria-pressed="dateFilter === preset.value"
+            @click="dateFilter = preset.value as ClientDatePreset"
+            class="h-[34px] min-h-[44px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all cursor-pointer"
             :class="
-              tx.type === 'payment'
-                ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400'
-                : 'bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400'
+              dateFilter === preset.value
+                ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white border border-[#0f766e] dark:border-[#14b8a6]'
+                : 'bg-white dark:bg-[#1e232a] text-[#3e4947] dark:text-[#cbd5e1] border border-[#e6e3d3] dark:border-[#333c48] hover:bg-[#f8f4e4] dark:hover:bg-[#29303a]'
             "
           >
-            <component :is="tx.type === 'payment' ? Banknote : ShoppingCart" :size="24" :stroke-width="1.5" />
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-slate-900 dark:text-white text-base font-bold truncate">
-              {{ tx.description }}
-            </p>
-            <p class="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5">
-              {{ formatDate(tx.date) }}
-            </p>
-          </div>
-          <div class="shrink-0 text-right">
-            <p
-              class="text-lg font-bold font-mono tabular-nums"
-              :class="
-                tx.type === 'payment'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-red-600 dark:text-red-400'
-              "
-            >
-              {{ tx.type === 'payment' ? '-' : '+' }}{{ formatCurrency(new Decimal(tx.amount)) }}
-            </p>
-            <p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">
-              {{ tx.type === 'payment' ? 'Pago' : 'Deuda' }}
-            </p>
-          </div>
-        </article>
-      </div>
-    </main>
+            {{ preset.label }}
+          </button>
+        </div>
 
-    <!-- Sticky Footer Action -->
-    <div
-      v-if="client && canOperateFiado"
-      class="fixed bottom-0 left-0 w-full bg-surface-light dark:bg-surface-dark border-t border-slate-200 dark:border-slate-800 p-4 z-50"
-    >
-      <div class="max-w-3xl mx-auto">
-        <BaseButton
-          @click="openPaymentModal"
+        <!-- Empty State -->
+        <div v-if="!isLoadingStatement && !statementError && filteredTransactions.length === 0" class="flex flex-col items-center py-12 text-center">
+          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f2eede] dark:bg-[#1e232a] text-[#6e7977] dark:text-[#94a3b8] mb-4">
+            <Receipt :size="32" :stroke-width="1.5" />
+          </div>
+          <p class="text-[#57534e] dark:text-[#a8a29e] text-sm">Sin movimientos registrados</p>
+        </div>
+
+        <!-- Transaction List (limpia sin tarjetas anidadas) -->
+        <ul v-else-if="!isLoadingStatement && !statementError" role="list" class="flex flex-col mt-1 gap-[18px]">
+          <li v-for="tx in filteredTransactions" :key="tx.id">
+            <article class="flex items-center justify-between gap-3 active:scale-[0.99] transition-transform">
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                  :class="
+                    tx.type === 'payment'
+                      ? 'bg-[#9cf2e8]/40 dark:bg-[#0f766e]/30 text-[#0f766e] dark:text-[#14b8a6]'
+                      : 'bg-[#ffdad6] dark:bg-rose-900/40 text-[#ba1a1a] dark:text-rose-400'
+                  "
+                >
+                  <component :is="tx.type === 'payment' ? Banknote : ShoppingCart" :size="22" :stroke-width="1.75" />
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-[14px] font-bold text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+                    {{ tx.description }}
+                  </h3>
+                  <p class="text-[12px] text-[#57534e] dark:text-[#a8a29e] mt-0.5 truncate">
+                    {{ formatDate(tx.date) }}
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div
+                  class="font-mono text-[14px] font-bold tabular-nums"
+                  :class="
+                    tx.type === 'payment'
+                      ? 'text-[#0f766e] dark:text-[#14b8a6]'
+                      : 'text-[#ba1a1a] dark:text-[#f87171]'
+                  "
+                >
+                  {{ tx.type === 'payment' ? '-' : '+' }}{{ formatCurrency(new Decimal(tx.amount)) }}
+                </div>
+                <div class="text-[10px] font-semibold tracking-wider uppercase text-[#57534e] dark:text-[#a8a29e] mt-0.5">
+                  {{ tx.type === 'payment' ? 'PAGO' : 'DEUDA' }}
+                </div>
+              </div>
+            </article>
+          </li>
+        </ul>
+      </main>
+
+      <!-- Sticky Footer Action -->
+      <div
+        v-if="client && canOperateFiado"
+        class="fixed bottom-0 inset-x-0 w-full max-w-md mx-auto bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#333c48] px-4 py-3.5 z-20"
+      >
+        <button
+          type="button"
           data-testid="register-payment-btn"
-          variant="success"
-          class="w-full h-14 text-lg font-bold"
+          @click="openPaymentModal"
+          class="w-full h-[52px] rounded-xl bg-[#0f766e] hover:bg-[#005c55] text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <Plus :size="20" class="mr-2" />
-          REGISTRAR ABONO
-        </BaseButton>
+          <Plus :size="20" />
+          <span>Registrar Abono</span>
+        </button>
       </div>
     </div>
 
-    <!-- Payment Modal (Arquetipo D) -->
+    <!-- Payment Modal (Stitch 9accf3ae — Arquetipo D en BaseModal variant="sheet") -->
     <BaseModal
       v-model="showPaymentModal"
+      variant="sheet"
       title="Registrar Abono"
       :showCloseButton="true"
     >
-      <div class="p-5 space-y-4">
-        <!-- Read Model Saldo Pendiente -->
+      <div class="p-5 flex flex-col gap-4">
+        <!-- Read Model Balance Row -->
         <div
           v-if="client"
-          class="p-3.5 rounded-xl bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+          class="py-2 flex justify-between items-center gap-3"
         >
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Saldo Pendiente
-            </p>
-            <p class="text-lg font-black text-slate-900 dark:text-white font-mono tabular-nums">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[11px] font-bold text-[#6e7977] dark:text-[#94a3b8] uppercase tracking-wider">
+              SALDO PENDIENTE
+            </span>
+            <span class="font-mono font-bold text-[22px] leading-tight text-[#1c1c13] dark:text-[#f5f1e1] tabular-nums">
               {{ formatCurrency(client.totalDebt) }}
-            </p>
+            </span>
           </div>
           <button
             v-if="client.totalDebt.gt(0)"
             type="button"
             data-testid="payment-full-balance-btn"
             @click="fillTotalBalance"
-            class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 cursor-pointer"
+            class="h-9 min-h-[44px] px-3 rounded-lg bg-[#9cf2e8]/40 dark:bg-[#0f766e]/30 border border-[#0f766e]/30 dark:border-[#14b8a6]/40 text-[#0f766e] dark:text-[#80d5cb] text-[11px] font-bold tracking-wide active:scale-95 transition-transform cursor-pointer"
           >
             SALDO TOTAL
           </button>
@@ -671,9 +686,9 @@ const handleClientEdited = async () => {
           v-if="cashSyncError"
           role="alert"
           data-testid="payment-cash-sync-error"
-          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-2"
+          class="p-3 rounded-xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 space-y-2"
         >
-          <p class="text-xs text-red-700 dark:text-red-300 font-medium">
+          <p class="text-xs text-[#93000a] dark:text-rose-300 font-medium">
             No se pudo verificar el estado de caja ({{ cashSyncError }}). Reintenta antes de registrar abonos.
           </p>
           <BaseButton
@@ -689,105 +704,124 @@ const handleClientEdited = async () => {
           </BaseButton>
         </div>
 
-        <!-- Banner N3 Turno cerrado / +24h (oculto mientras sincroniza o hay error de red) -->
+        <!-- Banner N3 Turno cerrado / +24h -->
         <div
           v-else-if="!isSyncingCash && (!cashRegisterStore.isOpen || cashRegisterStore.isStaleSession)"
           data-testid="payment-cash-closed-banner"
-          class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2"
+          class="p-3 rounded-xl bg-[#ffdbca]/60 dark:bg-amber-950/30 border border-[#9d4300]/30 dark:border-amber-800/60 flex items-start gap-2"
         >
-          <Info :size="16" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <p class="text-xs text-amber-800 dark:text-amber-300 font-medium">
+          <Info :size="16" class="text-[#9d4300] dark:text-amber-400 shrink-0 mt-0.5" />
+          <p class="text-xs text-[#783200] dark:text-amber-300 font-medium">
             {{ cashRegisterStore.isStaleSession ? 'Cierra primero el turno vencido (+24h).' : 'Abre la caja antes de registrar abonos.' }}
           </p>
         </div>
 
-        <div>
-          <BaseInput
-            v-model="paymentAmount"
-            type="number"
-            inputmode="numeric"
-            label="Monto del abono"
-            placeholder="0"
-            class="font-mono tabular-nums"
-            autofocus
-          />
+        <!-- Amount Input Field (Stitch 9accf3ae) -->
+        <div class="flex flex-col gap-1.5">
+          <label class="font-semibold text-[#1c1c13] dark:text-[#f5f1e1] text-[13px]" for="abono-input">
+            Monto del abono
+          </label>
+          <div class="h-14 bg-white dark:bg-[#1e232a] border-2 border-[#0f766e] dark:border-[#14b8a6] rounded-xl px-4 flex items-center gap-2 focus-within:ring-4 focus-within:ring-[#0f766e]/20 transition-shadow">
+            <span class="font-mono font-bold text-[22px] text-[#0f766e] dark:text-[#14b8a6] select-none">$</span>
+            <input
+              id="abono-input"
+              v-model="paymentAmount"
+              type="number"
+              inputmode="numeric"
+              placeholder="0"
+              autofocus
+              class="w-full bg-transparent border-0 p-0 font-mono font-bold text-[22px] text-[#1c1c13] dark:text-[#f5f1e1] tabular-nums focus:ring-0 focus:outline-none"
+            />
+          </div>
           <p
             v-if="isOverpayment"
             role="alert"
             data-testid="payment-overpayment-alert"
-            class="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400"
+            class="mt-1 text-xs font-semibold text-[#ba1a1a] dark:text-rose-400"
           >
             El abono no puede superar la deuda actual ({{ client ? formatCurrency(client.totalDebt) : '$0' }}).
           </p>
         </div>
 
-        <!-- Error RPC inline N1 (sin showWarning ni doble toast) -->
+        <!-- Error RPC inline N1 -->
         <div
           v-if="paymentSubmitError"
           role="alert"
           data-testid="payment-modal-error"
-          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-700 dark:text-red-300"
+          class="p-3 rounded-xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 text-xs font-semibold text-[#93000a] dark:text-rose-300"
         >
           {{ paymentSubmitError }}
         </div>
 
         <!-- Método de Pago Selector -->
-        <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Método de Pago</label>
-          <div class="grid grid-cols-3 gap-2">
+        <div class="flex flex-col gap-1.5">
+          <span class="font-semibold text-[#1c1c13] dark:text-[#f5f1e1] text-[13px]">Método de Pago</span>
+          <div class="grid grid-cols-3 gap-2.5">
             <button
               type="button"
+              :aria-pressed="paymentMethod === 'efectivo'"
               @click="paymentMethod = 'efectivo'"
-              :class="paymentMethod === 'efectivo' ? 'bg-primary text-white border-primary shadow-sm' : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
-              class="flex flex-col items-center justify-center p-3 rounded-xl border transition-all cursor-pointer"
+              :class="
+                paymentMethod === 'efectivo'
+                  ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white border-[#0f766e] dark:border-[#14b8a6] font-bold'
+                  : 'bg-white dark:bg-[#1e232a] text-[#3e4947] dark:text-[#cbd5e1] border-[#e6e3d3] dark:border-[#333c48] font-semibold'
+              "
+              class="rounded-xl py-3.5 px-2 flex flex-col items-center justify-center gap-1.5 min-h-[72px] border transition-all active:scale-95 cursor-pointer"
             >
-              <Banknote :size="24" :stroke-width="1.5" class="mb-1" />
-              <span class="text-xs font-semibold">Efectivo</span>
+              <Banknote :size="22" :stroke-width="1.75" />
+              <span class="text-xs">Efectivo</span>
             </button>
             <button
               type="button"
+              :aria-pressed="paymentMethod === 'nequi'"
               @click="paymentMethod = 'nequi'"
-              :class="paymentMethod === 'nequi' ? 'bg-[#4A148C] text-white border-[#4A148C] shadow-sm' : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
-              class="flex flex-col items-center justify-center p-3 rounded-xl border transition-all cursor-pointer"
+              :class="
+                paymentMethod === 'nequi'
+                  ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white border-[#0f766e] dark:border-[#14b8a6] font-bold'
+                  : 'bg-white dark:bg-[#1e232a] text-[#3e4947] dark:text-[#cbd5e1] border-[#e6e3d3] dark:border-[#333c48] font-semibold'
+              "
+              class="rounded-xl py-3.5 px-2 flex flex-col items-center justify-center gap-1.5 min-h-[72px] border transition-all active:scale-95 cursor-pointer"
             >
-              <Smartphone :size="24" :stroke-width="1.5" class="mb-1" />
-              <span class="text-xs font-semibold">Nequi</span>
+              <Smartphone :size="22" :stroke-width="1.75" />
+              <span class="text-xs">Nequi</span>
             </button>
             <button
               type="button"
+              :aria-pressed="paymentMethod === 'llave_bre'"
               @click="paymentMethod = 'llave_bre'"
-              :class="paymentMethod === 'llave_bre' ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
-              class="flex flex-col items-center justify-center p-3 rounded-xl border transition-all cursor-pointer"
+              :class="
+                paymentMethod === 'llave_bre'
+                  ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white border-[#0f766e] dark:border-[#14b8a6] font-bold'
+                  : 'bg-white dark:bg-[#1e232a] text-[#3e4947] dark:text-[#cbd5e1] border-[#e6e3d3] dark:border-[#333c48] font-semibold'
+              "
+              class="rounded-xl py-3.5 px-2 flex flex-col items-center justify-center gap-1.5 min-h-[72px] border transition-all active:scale-95 cursor-pointer"
             >
-              <CreditCard :size="24" :stroke-width="1.5" class="mb-1" />
-              <span class="text-xs font-semibold">Llave Bre-B</span>
+              <CreditCard :size="22" :stroke-width="1.75" />
+              <span class="text-xs">Llave Bre-B</span>
             </button>
           </div>
         </div>
       </div>
 
       <template #footer>
-        <div class="p-5 pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-3">
-          <BaseButton
+        <div class="border-t border-[#e6e3d3] dark:border-[#333c48] px-5 py-4 grid grid-cols-2 gap-3 bg-[#fdf9e9] dark:bg-[#12161a]">
+          <button
             type="button"
             @click="showPaymentModal = false"
-            variant="secondary"
-            class="flex-1"
             :disabled="isSubmittingPayment"
+            class="h-12 min-h-[44px] bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#f5f1e1] rounded-xl text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50 cursor-pointer"
           >
             Cancelar
-          </BaseButton>
-          <BaseButton
+          </button>
+          <button
             type="button"
             data-testid="confirm-payment-btn"
             @click="registerPayment"
             :disabled="!canConfirmPayment"
-            :loading="isSubmittingPayment"
-            variant="success"
-            class="flex-1"
+            class="h-12 min-h-[44px] bg-[#0f766e] hover:bg-[#005c55] text-white rounded-xl text-sm font-bold active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
-            Confirmar
-          </BaseButton>
+            {{ isSubmittingPayment ? 'Confirmando...' : 'Confirmar' }}
+          </button>
         </div>
       </template>
     </BaseModal>
@@ -799,17 +833,17 @@ const handleClientEdited = async () => {
       title="¿Eliminar cliente?"
     >
       <div class="p-6 text-center">
-        <div class="flex items-center justify-center w-14 h-14 rounded-full bg-red-100 dark:bg-red-900/30 mx-auto mb-4">
-          <AlertTriangle :size="28" class="text-red-600" />
+        <div class="flex items-center justify-center w-14 h-14 rounded-full bg-[#ffdad6] dark:bg-rose-900/30 mx-auto mb-4">
+          <AlertTriangle :size="28" class="text-[#ba1a1a] dark:text-rose-400" />
         </div>
-        <p class="text-slate-600 dark:text-slate-300 text-sm">
-          Se retirará a <strong>{{ client?.name }}</strong>. No se puede deshacer.
+        <p class="text-[#57534e] dark:text-[#a8a29e] text-sm">
+          Se retirará a <strong class="text-[#1c1c13] dark:text-[#f5f1e1]">{{ client?.name }}</strong>. No se puede deshacer.
         </p>
         <div
           v-if="deleteError"
           role="alert"
           data-testid="delete-client-error"
-          class="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-700 dark:text-red-300 text-left"
+          class="mt-4 p-3 rounded-xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 text-xs font-semibold text-[#93000a] dark:text-rose-300 text-left"
         >
           {{ deleteError }}
         </div>
@@ -846,16 +880,16 @@ const handleClientEdited = async () => {
       title="Tiene Saldo Pendiente"
     >
       <div class="p-6 text-center">
-        <div class="flex items-center justify-center w-14 h-14 rounded-full bg-red-100 dark:bg-red-900/30 mx-auto mb-4">
-          <AlertTriangle :size="28" class="text-red-600" />
+        <div class="flex items-center justify-center w-14 h-14 rounded-full bg-[#ffdad6] dark:bg-rose-900/30 mx-auto mb-4">
+          <AlertTriangle :size="28" class="text-[#ba1a1a] dark:text-rose-400" />
         </div>
-        <p class="text-slate-600 dark:text-slate-300 text-sm">
-          <strong>{{ client?.name }}</strong> tiene una deuda activa:
+        <p class="text-[#57534e] dark:text-[#a8a29e] text-sm">
+          <strong class="text-[#1c1c13] dark:text-[#f5f1e1]">{{ client?.name }}</strong> tiene una deuda activa:
         </p>
-        <p class="text-2xl font-bold text-red-600 my-3 font-mono tabular-nums">
+        <p class="text-2xl font-bold text-[#ba1a1a] dark:text-[#f87171] my-3 font-mono tabular-nums">
           {{ client ? formatCurrency(client.totalDebt) : '$0' }}
         </p>
-        <p class="text-slate-400 text-xs">
+        <p class="text-[#6e7977] dark:text-[#94a3b8] text-xs">
           Registra el pago total antes de eliminarlo.
         </p>
       </div>
@@ -879,14 +913,11 @@ const handleClientEdited = async () => {
 </template>
 
 <style scoped>
-.dropdown-enter-active,
-.dropdown-leave-active {
-  transition: all 0.15s ease;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-.dropdown-enter-from,
-.dropdown-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 </style>

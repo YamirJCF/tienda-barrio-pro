@@ -697,6 +697,30 @@ export const useAuthStore = defineStore(
       }
     };
 
+    const applyAccountProfileUpdate = (payload: { ownerName: string; storeName: string }) => {
+      const nextOwner = payload.ownerName.trim();
+      const nextStore = payload.storeName.trim();
+
+      if (currentUser.value && nextOwner) {
+        currentUser.value = {
+          ...currentUser.value,
+          name: nextOwner,
+        };
+      }
+
+      const activeStoreId = currentUser.value?.storeId;
+      if (activeStoreId) {
+        const idx = stores.value.findIndex((s) => s.id === activeStoreId);
+        if (idx >= 0) {
+          stores.value[idx] = {
+            ...stores.value[idx],
+            storeName: nextStore || stores.value[idx].storeName,
+            ownerName: nextOwner || stores.value[idx].ownerName,
+          };
+        }
+      }
+    };
+
     const hasStores = computed(() => stores.value.length > 0);
 
     // Accessors
@@ -758,6 +782,7 @@ export const useAuthStore = defineStore(
       verifySessionWithServer,
       requestDailyPass,
       setDeviceStatus,
+      applyAccountProfileUpdate,
       // SDD-029: Legal Compliance
       legalComplianceStatus,
       legalPendingMajorDocs,

@@ -267,11 +267,12 @@ describe('SuppliersView.vue — Workspace Consolidado C5 (WO-OLA2-C5-001)', () =
     await flushPromises();
 
     expect(mockReplace).toHaveBeenCalledWith({ path: '/suppliers', query: { tab: 'payables', supplier: 'sup-1' } });
-    expect((wrapper.get('[data-testid="payables-supplier-filter"]').element as HTMLSelectElement).value).toBe('sup-1');
+    expect(wrapper.get('[data-testid="payables-supplier-filter"]').text()).toContain('Distribuidora Norte');
 
-    // Crear factura usando selector relacional FK
+    // Crear factura usando selector relacional FK (custom listbox dropdown)
     await wrapper.get('[data-testid="open-create-invoice-btn"]').trigger('click');
-    await wrapper.get('[data-testid="create-invoice-supplier-select"]').setValue('sup-1');
+    await wrapper.get('[data-testid="create-invoice-supplier-select"]').trigger('click');
+    await wrapper.get('[data-testid="create-invoice-supplier-option-sup-1"]').trigger('click');
     await wrapper.get('[data-testid="create-invoice-amount-input"]').setValue(85000);
     await wrapper.get('[data-testid="submit-create-invoice-btn"]').trigger('click');
     await flushPromises();

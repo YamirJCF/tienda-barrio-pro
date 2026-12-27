@@ -1,103 +1,147 @@
 <template>
-  <div class="space-y-4">
-    <!-- Top Bar + CTA Nueva Factura -->
-    <div class="flex items-center justify-between gap-3">
-      <h3 class="text-sm font-bold text-slate-900 dark:text-white">Facturas</h3>
-      <BaseButton
-        v-if="authStore.isAdmin"
-        size="sm"
-        data-testid="open-create-invoice-btn"
-        @click="openCreateModal"
-      >
-        <Plus :size="16" class="mr-1" />
-        Nueva Factura
-      </BaseButton>
-    </div>
-
-    <!-- Filters -->
-    <div class="flex flex-col gap-3">
-      <select
-        v-model="selectedSupplierId"
-        data-testid="payables-supplier-filter"
-        class="block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-light dark:bg-surface-dark text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-primary text-sm h-11 px-3 outline-none"
-      >
-        <option value="">Todos los proveedores</option>
-        <option v-for="supplier in suppliersStore.suppliers" :key="supplier.id" :value="supplier.id">
-          {{ supplier.name }}
-        </option>
-      </select>
-
-      <div class="flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
+  <div class="space-y-5">
+    <!-- Smart Sticky Controls: CTA + Custom Dropdowns + Summary KPIs -->
+    <div
+      class="space-y-4 transition-all duration-300 ease-in-out"
+      :class="controlsCollapsed ? 'max-h-0 opacity-0 overflow-hidden pointer-events-none !mt-0' : 'max-h-[500px] opacity-100'"
+    >
+      <!-- Nueva Factura CTA -->
+      <div v-if="authStore.isAdmin" class="flex items-center justify-between pt-1">
         <button
           type="button"
-          data-testid="filter-status-all"
-          @click="selectedStatus = ''"
-          class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer"
-          :class="selectedStatus === '' ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900' : 'bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
+          data-testid="open-create-invoice-btn"
+          @click="openCreateModal"
+          class="inline-flex items-center gap-1.5 bg-[#0f766e] hover:bg-[#005c55] text-white px-4 py-2.5 rounded-full text-sm font-semibold shadow-sm active:scale-95 transition-all min-h-[44px] cursor-pointer"
         >
-          Todas
-        </button>
-        <button
-          type="button"
-          data-testid="filter-status-pendiente"
-          @click="selectedStatus = 'pendiente'"
-          class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer"
-          :class="selectedStatus === 'pendiente' ? 'bg-amber-500 text-white' : 'bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
-        >
-          Pendientes
-        </button>
-        <button
-          type="button"
-          data-testid="filter-status-vencida"
-          @click="selectedStatus = 'vencida'"
-          class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer"
-          :class="selectedStatus === 'vencida' ? 'bg-red-500 text-white' : 'bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
-        >
-          Vencidas
-        </button>
-        <button
-          type="button"
-          data-testid="filter-status-pagada"
-          @click="selectedStatus = 'pagada'"
-          class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer"
-          :class="selectedStatus === 'pagada' ? 'bg-emerald-500 text-white' : 'bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
-        >
-          Pagadas
+          <Plus :size="18" :stroke-width="2.25" />
+          <span>Nueva Factura</span>
         </button>
       </div>
-    </div>
 
-    <!-- KPI Cards (100% Backend Summary Authority) -->
-    <div class="grid grid-cols-2 gap-3">
-      <div
-        data-testid="kpi-total-debt"
-        class="bg-surface-light dark:bg-surface-dark p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center flex flex-col items-center justify-center"
-      >
-        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 mb-2">
-          <Banknote :size="20" class="text-slate-600 dark:text-slate-300" />
+      <!-- 2 Custom Dropdowns (Proveedor + Estado, cero <select> nativo) -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Custom Dropdown: Proveedor -->
+        <div ref="supplierFilterRef" class="relative">
+          <button
+            type="button"
+            data-testid="payables-supplier-filter"
+            :aria-expanded="isSupplierFilterOpen"
+            aria-haspopup="listbox"
+            aria-label="Filtrar por proveedor"
+            @click="toggleSupplierFilter"
+            class="w-full h-12 min-h-[44px] px-3 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm text-[#1c1c13] dark:text-[#f5f1e1] flex items-center justify-between gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all cursor-pointer"
+          >
+            <span class="truncate">{{ selectedSupplierLabel }}</span>
+            <ChevronDown
+              :size="18"
+              class="shrink-0 text-[#3e4947] dark:text-[#94a3b8] transition-transform duration-200"
+              :class="{ 'rotate-180': isSupplierFilterOpen }"
+            />
+          </button>
+
+          <ul
+            v-if="isSupplierFilterOpen"
+            role="listbox"
+            class="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-60 overflow-y-auto py-1 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl shadow-xl"
+          >
+            <li
+              role="option"
+              :aria-selected="selectedSupplierId === ''"
+              @click="selectSupplierFilter('')"
+              class="px-3.5 py-2.5 text-sm flex items-center justify-between cursor-pointer transition-colors"
+              :class="selectedSupplierId === ''
+                ? 'bg-[#e6f4f2] dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] font-semibold'
+                : 'text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'"
+            >
+              <span class="truncate">Todos los proveedores</span>
+              <Check v-if="selectedSupplierId === ''" :size="15" class="shrink-0 ml-2" />
+            </li>
+            <li
+              v-for="supplier in suppliersStore.suppliers"
+              :key="supplier.id"
+              role="option"
+              :aria-selected="selectedSupplierId === supplier.id"
+              @click="selectSupplierFilter(supplier.id)"
+              class="px-3.5 py-2.5 text-sm flex items-center justify-between cursor-pointer transition-colors"
+              :class="selectedSupplierId === supplier.id
+                ? 'bg-[#e6f4f2] dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] font-semibold'
+                : 'text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'"
+            >
+              <span class="truncate">{{ supplier.name }}</span>
+              <Check v-if="selectedSupplierId === supplier.id" :size="15" class="shrink-0 ml-2" />
+            </li>
+          </ul>
         </div>
-        <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
-          Deuda Total
-        </p>
-        <div class="text-lg font-black text-slate-900 dark:text-white font-mono tabular-nums">
-          <Skeleton v-if="payablesStore.isLoading" width="80px" height="24px" class="mx-auto" />
-          <span v-else>{{ formatCurrency(payablesStore.summary.totalDebt) }}</span>
+
+        <!-- Custom Dropdown: Estado -->
+        <div ref="statusFilterRef" class="relative">
+          <button
+            type="button"
+            data-testid="payables-status-filter"
+            :aria-expanded="isStatusFilterOpen"
+            aria-haspopup="listbox"
+            aria-label="Filtrar por estado"
+            @click="toggleStatusFilter"
+            class="w-full h-12 min-h-[44px] px-3 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm text-[#1c1c13] dark:text-[#f5f1e1] flex items-center justify-between gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all cursor-pointer"
+          >
+            <span class="truncate">{{ selectedStatusLabel }}</span>
+            <ChevronDown
+              :size="18"
+              class="shrink-0 text-[#3e4947] dark:text-[#94a3b8] transition-transform duration-200"
+              :class="{ 'rotate-180': isStatusFilterOpen }"
+            />
+          </button>
+
+          <ul
+            v-if="isStatusFilterOpen"
+            role="listbox"
+            class="absolute left-0 right-0 top-full mt-1.5 z-50 py-1 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl shadow-xl"
+          >
+            <li
+              v-for="opt in statusOptions"
+              :key="opt.value"
+              role="option"
+              :aria-selected="selectedStatus === opt.value"
+              :data-testid="`filter-status-${opt.value || 'all'}`"
+              @click="selectStatusFilter(opt.value)"
+              class="px-3.5 py-2.5 text-sm flex items-center justify-between cursor-pointer transition-colors"
+              :class="selectedStatus === opt.value
+                ? 'bg-[#e6f4f2] dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] font-semibold'
+                : 'text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'"
+            >
+              <span>{{ opt.label }}</span>
+              <Check v-if="selectedStatus === opt.value" :size="15" class="shrink-0 ml-2" />
+            </li>
+          </ul>
         </div>
       </div>
 
-      <div
-        data-testid="kpi-total-overdue"
-        class="bg-red-50/80 dark:bg-red-950/30 p-4 rounded-2xl border border-red-200 dark:border-red-900/50 shadow-sm text-center flex flex-col items-center justify-center"
-      >
-        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40 mb-2">
-          <AlertTriangle :size="20" class="text-red-600 dark:text-red-400" />
+      <!-- Summary KPIs (100% Backend Summary Authority — flat Stitch abc1ea2d) -->
+      <div class="grid grid-cols-2 gap-3 py-1">
+        <div
+          data-testid="kpi-total-debt"
+          class="p-3 flex flex-col items-center justify-center text-center space-y-1"
+        >
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#57534e] dark:text-[#94a3b8]">
+            Deuda Total
+          </p>
+          <div class="text-2xl font-bold text-[#1c1c13] dark:text-[#f5f1e1] font-mono tabular-nums">
+            <Skeleton v-if="payablesStore.isLoading" width="96px" height="28px" class="mx-auto" />
+            <span v-else>{{ formatCurrency(payablesStore.summary.totalDebt) }}</span>
+          </div>
         </div>
-        <p class="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mb-1">
-          Total Vencido
-        </p>
-        <div class="text-lg font-black text-red-700 dark:text-red-300 font-mono tabular-nums">
-          <Skeleton v-if="payablesStore.isLoading" width="80px" height="24px" class="mx-auto" />
-          <span v-else>{{ formatCurrency(payablesStore.summary.totalOverdue) }}</span>
+
+        <div
+          data-testid="kpi-total-overdue"
+          class="p-3 flex flex-col items-center justify-center text-center space-y-1"
+        >
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#ba1a1a] dark:text-red-400">
+            Total Vencido
+          </p>
+          <div class="text-2xl font-bold text-[#ba1a1a] dark:text-red-400 font-mono tabular-nums">
+            <Skeleton v-if="payablesStore.isLoading" width="96px" height="28px" class="mx-auto" />
+            <span v-else>{{ formatCurrency(payablesStore.summary.totalOverdue) }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -107,9 +151,9 @@
       v-if="payablesStore.error"
       role="alert"
       data-testid="payables-error-banner"
-      class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-2"
+      class="p-4 rounded-2xl bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800 space-y-2"
     >
-      <p class="text-sm font-semibold text-red-700 dark:text-red-300">{{ payablesStore.error }}</p>
+      <p class="text-sm font-semibold text-[#93000a] dark:text-red-300">{{ payablesStore.error }}</p>
       <BaseButton size="sm" variant="danger" data-testid="payables-retry-btn" @click="loadInvoicesPage(true)">
         Reintentar
       </BaseButton>
@@ -118,86 +162,82 @@
     <!-- Loading Skeleton -->
     <BaseListSkeleton v-else-if="payablesStore.isLoading" :count="3" type="card" />
 
-    <!-- Invoices List -->
+    <!-- Accordion Invoices List (<details> — Stitch abc1ea2d) -->
     <template v-else-if="filteredInvoices.length > 0">
-      <div class="flex flex-col gap-3">
-        <div
+      <ul aria-label="Lista de facturas" class="space-y-4 pt-1" role="list">
+        <li
           v-for="invoice in filteredInvoices"
           :key="invoice.id"
           :data-testid="`invoice-card-${invoice.id}`"
-          class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-4 border flex flex-col gap-3 transition-colors"
-          :class="[
-            highlightedInvoiceId === invoice.id
-              ? 'border-primary ring-2 ring-primary/25'
-              : invoice.status === 'vencida'
-                ? 'border-red-300 dark:border-red-800/70'
-                : invoice.status === 'pendiente'
-                  ? 'border-amber-300 dark:border-amber-800/70'
-                  : 'border-emerald-300 dark:border-emerald-800/70'
-          ]"
+          class="rounded-xl transition-all"
+          :class="highlightedInvoiceId === invoice.id ? 'ring-2 ring-[#0f766e]/40 px-2 bg-[#0f766e]/5' : ''"
         >
-          <div class="flex justify-between items-start text-xs text-slate-500 dark:text-slate-400">
-            <div class="flex items-center gap-1.5 font-medium truncate">
-              <Truck :size="14" />
-              <span class="truncate">{{ invoice.supplier?.name || 'Desconocido' }}</span>
-            </div>
-            <span class="font-mono tabular-nums">F-{{ invoice.invoice_number || 'N/A' }}</span>
-          </div>
+          <details class="group">
+            <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-2 py-2.5 min-h-[44px]">
+              <div class="flex flex-col items-start gap-1 min-w-0">
+                <h3 class="text-base font-bold text-[#1c1c13] dark:text-[#f5f1e1] truncate max-w-full">
+                  {{ invoice.supplier?.name || 'Desconocido' }}
+                </h3>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide font-mono tabular-nums"
+                  :class="{
+                    'bg-[#ffdad6] dark:bg-red-950/50 text-[#93000a] dark:text-red-300': invoice.status === 'vencida',
+                    'bg-[#ffdbca] dark:bg-amber-950/50 text-[#783200] dark:text-amber-300': invoice.status === 'pendiente',
+                    'bg-[#9cf2e8] dark:bg-[#0f766e]/30 text-[#00504a] dark:text-[#9cf2e8]': invoice.status === 'pagada'
+                  }"
+                >
+                  {{
+                    invoice.due_date && invoice.status !== 'pagada'
+                      ? 'Vence: ' + invoice.due_date
+                      : invoice.status
+                  }}
+                </span>
+              </div>
 
-          <div class="space-y-1">
-            <div class="flex justify-between items-end">
-              <span class="text-xs text-slate-500 dark:text-slate-400">Monto Original</span>
-              <span class="text-sm font-medium text-slate-700 dark:text-slate-300 font-mono tabular-nums">
-                {{ formatCurrency(invoice.total_amount) }}
-              </span>
-            </div>
-            <div class="flex justify-between items-end">
-              <span class="text-sm font-bold text-slate-700 dark:text-slate-300">Saldo Pendiente</span>
-              <span
-                class="text-xl font-black font-mono tabular-nums"
-                :class="Number(invoice.pending_balance ?? 0) > 0
-                  ? (invoice.status === 'vencida' ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white')
-                  : 'text-emerald-600 dark:text-emerald-400'"
-              >
-                {{ formatCurrency(Number(invoice.pending_balance ?? 0)) }}
-              </span>
-            </div>
-          </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span
+                  class="text-base font-bold font-mono tabular-nums"
+                  :class="{
+                    'text-[#ba1a1a] dark:text-red-400': invoice.status === 'vencida',
+                    'text-[#0f766e] dark:text-[#14b8a6]': invoice.status === 'pagada',
+                    'text-[#1c1c13] dark:text-[#f5f1e1]': invoice.status === 'pendiente'
+                  }"
+                >
+                  {{ formatCurrency(Number(invoice.pending_balance ?? 0)) }}
+                </span>
 
-          <div class="flex justify-between items-center pt-3 mt-1 border-t border-slate-100 dark:border-slate-800">
-            <span
-              class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full font-mono tabular-nums"
-              :class="{
-                'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400': invoice.status === 'vencida',
-                'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400': invoice.status === 'pendiente',
-                'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400': invoice.status === 'pagada'
-              }"
-            >
-              {{
-                invoice.due_date && invoice.status !== 'pagada'
-                  ? 'Vence: ' + invoice.due_date
-                  : invoice.status
-              }}
-            </span>
+                <button
+                  v-if="invoice.status !== 'pagada' && authStore.isAdmin"
+                  type="button"
+                  :data-testid="`pay-invoice-btn-${invoice.id}`"
+                  @click.stop.prevent="openPaymentModal(invoice)"
+                  class="inline-flex items-center justify-center bg-[#0f766e] hover:bg-[#005c55] text-white px-3 py-1.5 min-h-[44px] rounded-full text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
+                >
+                  Abonar
+                </button>
 
-            <BaseButton
-              v-if="invoice.status !== 'pagada' && authStore.isAdmin"
-              :data-testid="`pay-invoice-btn-${invoice.id}`"
-              @click="openPaymentModal(invoice)"
-              size="sm"
-            >
-              Abonar
-            </BaseButton>
-          </div>
-        </div>
-      </div>
+                <ChevronDown
+                  :size="18"
+                  aria-hidden="true"
+                  class="text-[#57534e] dark:text-[#94a3b8] transition-transform duration-200 group-open:rotate-180 shrink-0"
+                />
+              </div>
+            </summary>
+
+            <div class="pb-2.5 pt-1 flex items-center justify-between text-xs text-[#57534e] dark:text-[#94a3b8] font-mono tabular-nums">
+              <span>Ref: F-{{ invoice.invoice_number || 'N/A' }}</span>
+              <span>Original: {{ formatCurrency(invoice.total_amount) }}</span>
+            </div>
+          </details>
+        </li>
+      </ul>
 
       <button
         v-if="payablesStore.invoices.length < payablesStore.totalCount"
         type="button"
         data-testid="load-more-invoices-btn"
         @click="loadMoreInvoices"
-        class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-light dark:bg-surface-dark text-xs font-bold text-primary hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        class="w-full py-2.5 min-h-[44px] rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors cursor-pointer"
       >
         Cargar más facturas ({{ payablesStore.totalCount - payablesStore.invoices.length }} restantes)
       </button>
@@ -205,14 +245,14 @@
 
     <!-- Empty State -->
     <div v-else class="flex flex-col items-center justify-center py-12 text-center">
-      <Receipt :size="64" :stroke-width="1" class="text-slate-300 dark:text-slate-600 mb-4" />
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Todo al día</h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs">
+      <Receipt :size="56" :stroke-width="1.25" class="text-[#6e7977] dark:text-[#64748b] mb-3" />
+      <h3 class="text-base font-bold text-[#1c1c13] dark:text-[#f5f1e1] mb-1">Todo al día</h3>
+      <p class="text-sm text-[#57534e] dark:text-[#94a3b8] max-w-xs">
         {{ emptyStateMessage }}
       </p>
     </div>
 
-    <!-- Payment Modal (Arquetipo D) -->
+    <!-- Payment Modal (Sheet — Stitch 42d437f4) -->
     <PayInvoiceModal
       :show="isPaymentModalOpen"
       :invoice="selectedInvoice"
@@ -220,49 +260,91 @@
       @success="handlePaymentSuccess"
     />
 
-    <!-- Nueva Factura Proveedor Modal -->
+    <!-- Nueva Factura Proveedor Modal (Sheet — Stitch db72c52c) -->
     <BaseModal
       v-model="showCreateModal"
-      title="Nueva Factura de Proveedor"
+      variant="sheet"
+      title="Nueva Factura"
       :showCloseButton="true"
       maxHeight="90vh"
     >
-      <div class="p-4 space-y-4">
+      <template #title-icon>
+        <Receipt :size="20" class="text-[#0f766e] dark:text-[#14b8a6]" />
+      </template>
+
+      <div class="px-4 py-4 space-y-4">
         <div
           v-if="createError"
           role="alert"
           data-testid="create-invoice-error"
-          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-700 dark:text-red-300"
+          class="p-3 rounded-xl bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800 text-xs font-semibold text-[#93000a] dark:text-red-300"
         >
           {{ createError }}
         </div>
 
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Proveedor (Obligatorio)
+        <!-- Field 1: Proveedor (Custom Dropdown, cero <select> nativo) -->
+        <div ref="createSupplierRef" class="relative">
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">
+              Proveedor
             </label>
             <button
               type="button"
               data-testid="toggle-new-supplier-mode"
               @click="toggleSupplierInputMode"
-              class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+              class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] hover:underline min-h-[36px] inline-flex items-center cursor-pointer"
             >
-              {{ useNewSupplierName ? 'Elegir proveedor existente' : '+ Crear proveedor nuevo' }}
+              {{ useNewSupplierName ? 'Elegir existente' : '+ Crear nuevo' }}
             </button>
           </div>
 
-          <select
-            v-if="!useNewSupplierName"
-            v-model="newInvoiceForm.supplierId"
-            data-testid="create-invoice-supplier-select"
-            class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="">-- Selecciona un proveedor --</option>
-            <option v-for="sup in suppliersStore.suppliers" :key="sup.id" :value="sup.id">
-              {{ sup.name }}
-            </option>
-          </select>
+          <template v-if="!useNewSupplierName">
+            <button
+              type="button"
+              data-testid="create-invoice-supplier-select"
+              :aria-expanded="isCreateSupplierOpen"
+              aria-haspopup="listbox"
+              @click="isCreateSupplierOpen = !isCreateSupplierOpen"
+              class="w-full h-12 px-3.5 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl flex items-center justify-between text-left text-base focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all cursor-pointer"
+            >
+              <span
+                class="truncate"
+                :class="newInvoiceForm.supplierId ? 'text-[#1c1c13] dark:text-[#f5f1e1]' : 'text-[#6e7977] dark:text-[#94a3b8]'"
+              >
+                {{ createSelectedSupplierLabel }}
+              </span>
+              <ChevronDown
+                :size="18"
+                class="shrink-0 text-[#6e7977] dark:text-[#94a3b8] transition-transform duration-200"
+                :class="{ 'rotate-180': isCreateSupplierOpen }"
+              />
+            </button>
+
+            <ul
+              v-if="isCreateSupplierOpen"
+              role="listbox"
+              class="absolute z-50 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl py-1 shadow-xl"
+            >
+              <li
+                v-for="sup in suppliersStore.suppliers"
+                :key="sup.id"
+                role="option"
+                :aria-selected="newInvoiceForm.supplierId === sup.id"
+                :data-testid="`create-invoice-supplier-option-${sup.id}`"
+                @click="selectCreateSupplier(sup.id)"
+                class="px-3.5 py-2.5 text-sm flex items-center justify-between cursor-pointer transition-colors"
+                :class="newInvoiceForm.supplierId === sup.id
+                  ? 'bg-[#e6f4f2] dark:bg-[#0f766e]/25 text-[#0f766e] dark:text-[#14b8a6] font-semibold'
+                  : 'text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'"
+              >
+                <span class="truncate">{{ sup.name }}</span>
+                <Check v-if="newInvoiceForm.supplierId === sup.id" :size="15" class="shrink-0 ml-2" />
+              </li>
+              <li v-if="suppliersStore.suppliers.length === 0" class="px-3.5 py-3 text-xs text-[#6e7977] dark:text-[#94a3b8] text-center">
+                Sin proveedores registrados
+              </li>
+            </ul>
+          </template>
 
           <input
             v-else
@@ -270,66 +352,80 @@
             data-testid="create-invoice-supplier-input"
             type="text"
             placeholder="Ej. Distribuidora Central"
-            class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary"
+            class="w-full h-12 px-3.5 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-base text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
           />
         </div>
 
+        <!-- Field 2: Valor total -->
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-            Valor total factura (Obligatorio)
+          <label class="block text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1] mb-1.5" for="valor-total-factura">
+            Valor total
           </label>
-          <input
-            v-model.number="newInvoiceForm.totalAmount"
-            data-testid="create-invoice-amount-input"
-            type="number"
-            min="1"
-            step="100"
-            placeholder="0"
-            class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm font-mono tabular-nums text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary"
-          />
+          <div class="h-[54px] px-3.5 bg-white dark:bg-[#1e232a] border border-[#0f766e] dark:border-[#14b8a6] rounded-xl flex items-center gap-2 focus-within:ring-2 focus-within:ring-[#0f766e]/25">
+            <span class="font-mono text-lg font-bold text-[#0f766e] dark:text-[#14b8a6] select-none">$</span>
+            <input
+              id="valor-total-factura"
+              v-model.number="newInvoiceForm.totalAmount"
+              data-testid="create-invoice-amount-input"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="100"
+              placeholder="0"
+              class="w-full bg-transparent border-0 p-0 font-mono text-lg font-bold text-[#1c1c13] dark:text-[#f5f1e1] tabular-nums focus:ring-0 focus:outline-none"
+            />
+          </div>
         </div>
 
+        <!-- Row 3: Vencimiento & N° Referencia -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Fecha vencimiento (Opcional)
+            <label class="block text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1] mb-1.5" for="vencimiento-factura">
+              Vencimiento (opcional)
             </label>
             <input
+              id="vencimiento-factura"
               v-model="newInvoiceForm.dueDate"
               data-testid="create-invoice-duedate-input"
               type="date"
-              class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary"
+              class="w-full h-12 px-3 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm text-[#1c1c13] dark:text-[#f5f1e1] focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20 focus:outline-none"
             />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              N° Referencia (Opcional)
+            <label class="block text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1] mb-1.5" for="referencia-factura">
+              N° Referencia (opcional)
             </label>
             <input
+              id="referencia-factura"
               v-model="newInvoiceForm.invoiceNumber"
               data-testid="create-invoice-ref-input"
               type="text"
               placeholder="Ej. FAC-001"
-              class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary"
+              class="w-full h-12 px-3 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/20 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       <template #footer>
-        <div class="p-4 pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
-          <BaseButton variant="secondary" class="flex-1" :disabled="isCreatingInvoice" @click="showCreateModal = false">
+        <div class="p-4 border-t border-[#e6e3d3] dark:border-[#333c48] grid grid-cols-2 gap-3 bg-[#fdf9e9] dark:bg-[#12161a]">
+          <button
+            type="button"
+            :disabled="isCreatingInvoice"
+            @click="showCreateModal = false"
+            class="h-12 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#f5f1e1] text-sm font-semibold rounded-xl hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+          >
             Cancelar
-          </BaseButton>
-          <BaseButton
-            class="flex-1"
+          </button>
+          <button
+            type="button"
             data-testid="submit-create-invoice-btn"
-            :loading="isCreatingInvoice"
             :disabled="isCreatingInvoice"
             @click="submitCreateInvoice"
+            class="h-12 bg-[#0f766e] hover:bg-[#005c55] text-white text-sm font-bold rounded-xl active:scale-95 transition-all cursor-pointer disabled:opacity-60"
           >
-            Guardar Factura
-          </BaseButton>
+            {{ isCreatingInvoice ? 'Guardando...' : 'Guardar Factura' }}
+          </button>
         </div>
       </template>
     </BaseModal>
@@ -337,7 +433,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { usePayablesStore, type SupplierInvoice } from '@/stores/payables';
 import { useSuppliersStore } from '@/stores/suppliers';
@@ -348,19 +444,29 @@ import Skeleton from '@/components/ui/Skeleton.vue';
 import BaseListSkeleton from '@/components/ui/BaseListSkeleton.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
-import { Banknote, AlertTriangle, Truck, Receipt, Plus } from 'lucide-vue-next';
+import { Receipt, Plus, ChevronDown, Check } from 'lucide-vue-next';
 
 const INVOICES_PAGE_SIZE = 50;
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   initialSupplierId?: string;
   highlightedInvoiceId?: string;
-}>();
+  controlsCollapsed?: boolean;
+}>(), {
+  controlsCollapsed: false,
+});
 
 const emit = defineEmits<{
   (e: 'supplier-filter-change', supplierId: string): void;
   (e: 'invoices-mutated'): void;
 }>();
+
+const statusOptions = [
+  { value: '', label: 'Todas' },
+  { value: 'pendiente', label: 'Pendientes' },
+  { value: 'vencida', label: 'Vencidas' },
+  { value: 'pagada', label: 'Pagadas' },
+];
 
 const { formatCurrency } = useCurrencyFormat();
 const { showSuccess } = useNotifications();
@@ -370,6 +476,13 @@ const suppliersStore = useSuppliersStore();
 
 const selectedSupplierId = ref<string>(props.initialSupplierId || '');
 const selectedStatus = ref<string>('');
+const isSupplierFilterOpen = ref(false);
+const isStatusFilterOpen = ref(false);
+const isCreateSupplierOpen = ref(false);
+const supplierFilterRef = ref<HTMLElement | null>(null);
+const statusFilterRef = ref<HTMLElement | null>(null);
+const createSupplierRef = ref<HTMLElement | null>(null);
+
 const isPaymentModalOpen = ref(false);
 const selectedInvoice = ref<SupplierInvoice | null>(null);
 const showCreateModal = ref(false);
@@ -386,6 +499,61 @@ const newInvoiceForm = ref({
 });
 
 const storeId = computed(() => authStore.currentUser?.storeId || authStore.currentStore?.id || '');
+
+const selectedSupplierLabel = computed(() => {
+  if (!selectedSupplierId.value) return 'Todos los proveedores';
+  const match = suppliersStore.suppliers.find((s) => s.id === selectedSupplierId.value);
+  return match?.name || 'Todos los proveedores';
+});
+
+const selectedStatusLabel = computed(() => {
+  const match = statusOptions.find((o) => o.value === selectedStatus.value);
+  return match?.label || 'Todas';
+});
+
+const createSelectedSupplierLabel = computed(() => {
+  if (!newInvoiceForm.value.supplierId) return 'Selecciona un proveedor';
+  const match = suppliersStore.suppliers.find((s) => s.id === newInvoiceForm.value.supplierId);
+  return match?.name || 'Selecciona un proveedor';
+});
+
+const toggleSupplierFilter = () => {
+  isStatusFilterOpen.value = false;
+  isSupplierFilterOpen.value = !isSupplierFilterOpen.value;
+};
+
+const toggleStatusFilter = () => {
+  isSupplierFilterOpen.value = false;
+  isStatusFilterOpen.value = !isStatusFilterOpen.value;
+};
+
+const selectSupplierFilter = (id: string) => {
+  selectedSupplierId.value = id;
+  isSupplierFilterOpen.value = false;
+};
+
+const selectStatusFilter = (status: string) => {
+  selectedStatus.value = status;
+  isStatusFilterOpen.value = false;
+};
+
+const selectCreateSupplier = (id: string) => {
+  newInvoiceForm.value.supplierId = id;
+  isCreateSupplierOpen.value = false;
+};
+
+const handleOutsideClick = (event: MouseEvent) => {
+  const target = event.target as Node;
+  if (supplierFilterRef.value && !supplierFilterRef.value.contains(target)) {
+    isSupplierFilterOpen.value = false;
+  }
+  if (statusFilterRef.value && !statusFilterRef.value.contains(target)) {
+    isStatusFilterOpen.value = false;
+  }
+  if (createSupplierRef.value && !createSupplierRef.value.contains(target)) {
+    isCreateSupplierOpen.value = false;
+  }
+};
 
 const loadInvoicesPage = async (reset = true) => {
   if (!storeId.value) return;
@@ -426,7 +594,12 @@ watch(storeId, async (newId) => {
 });
 
 onMounted(async () => {
+  document.addEventListener('click', handleOutsideClick);
   await loadInvoicesPage(true);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleOutsideClick);
 });
 
 const filteredInvoices = computed(() => payablesStore.invoices);
@@ -455,6 +628,7 @@ const handlePaymentSuccess = async () => {
 
 const openCreateModal = () => {
   createError.value = null;
+  isCreateSupplierOpen.value = false;
   useNewSupplierName.value = suppliersStore.suppliers.length === 0;
   newInvoiceForm.value = {
     supplierId: selectedSupplierId.value || '',
@@ -468,6 +642,7 @@ const openCreateModal = () => {
 
 const toggleSupplierInputMode = () => {
   createError.value = null;
+  isCreateSupplierOpen.value = false;
   useNewSupplierName.value = !useNewSupplierName.value;
 };
 

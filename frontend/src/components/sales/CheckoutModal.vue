@@ -448,33 +448,34 @@ watch(currentMethod, (newMethod) => {
 <template>
   <UIBaseModal
     :modelValue="modelValue"
-    :title="null"
+    :title="undefined"
     @update:modelValue="close"
     class="checkout-modal"
   >
-    <div class="flex flex-col h-[85vh] md:h-[75vh] max-h-[800px] overflow-hidden">
+    <div class="flex flex-col h-[85vh] md:h-[75vh] max-h-[800px] overflow-hidden bg-[#fdf9e9] dark:bg-[#12161a]">
         
         <!-- 1. HEADER (Total Summary) -->
-        <header class="flex flex-col items-center justify-center py-2.5 bg-gray-50 dark:bg-background-dark border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <h3 class="text-gray-500 dark:text-gray-400 text-xs font-semibold tracking-wide uppercase mb-0.5">
+        <header class="flex flex-col items-center justify-center py-3 bg-[#fdf9e9] dark:bg-[#12161a] border-b border-[#e6e3d3] dark:border-[#333c48] shrink-0">
+            <h3 class="text-[#6e7977] dark:text-[#94a3b8] text-xs font-bold tracking-widest uppercase mb-0.5">
                 Total a Pagar
             </h3>
             <div class="flex items-baseline gap-1">
-                <span class="text-2xl md:text-3xl font-bold text-gray-800 dark:text-white">$</span>
-                <span class="text-3xl md:text-4xl font-black font-mono tabular-nums text-gray-900 dark:text-primary tracking-tight">
+                <span class="text-2xl md:text-3xl font-bold text-[#1c1c13] dark:text-[#e2e8f0]">$</span>
+                <span class="text-3xl md:text-4xl font-black font-mono tabular-nums text-[#1c1c13] dark:text-[#14b8a6] tracking-tight">
                     {{ formatCurrency(total) }}
                 </span>
             </div>
         </header>
 
         <!-- 2. Payment Method Tabs (Dynamic) -->
-        <div class="grid w-full border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-surface-dark shrink-0"
+        <div class="grid w-full border-b border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] shrink-0"
              :style="{ gridTemplateColumns: `repeat(${activeMethods.length}, 1fr)` }">
             <button 
                 v-for="method in activeMethods" 
                 :key="method.code"
+                type="button"
                 @click="currentMethod = method.code"
-                class="relative flex flex-col items-center justify-center py-2 gap-1 group transition-opacity"
+                class="relative flex flex-col items-center justify-center py-2.5 gap-1 group transition-opacity cursor-pointer"
                 :class="currentMethod === method.code 
                     ? '' 
                     : 'opacity-60 hover:opacity-100'"
@@ -483,88 +484,80 @@ watch(currentMethod, (newMethod) => {
                     :is="getIconForMethod(method.code)" 
                     :size="22"
                     :class="currentMethod === method.code 
-                        ? 'text-emerald-600 dark:text-primary' 
-                        : 'text-gray-400 dark:text-gray-500'" 
+                        ? 'text-[#0f766e] dark:text-[#14b8a6]' 
+                        : 'text-[#6e7977] dark:text-[#94a3b8]'" 
                 />
                 <span 
                     class="text-xs font-bold tracking-wide capitalize"
                     :class="currentMethod === method.code 
-                        ? 'text-emerald-800 dark:text-emerald-100' 
-                        : 'text-gray-500 dark:text-gray-400'"
+                        ? 'text-[#0f766e] dark:text-[#14b8a6]' 
+                        : 'text-[#6e7977] dark:text-[#94a3b8]'"
                 >{{ method.name }}</span>
                 <!-- Active Indicator -->
-                <div v-if="currentMethod === method.code" class="absolute bottom-0 w-full h-[4px] bg-emerald-500 dark:bg-primary rounded-t-full"></div>
-                <div v-if="currentMethod === method.code" class="absolute inset-0 bg-emerald-50/50 dark:bg-primary/5"></div>
+                <div v-if="currentMethod === method.code" class="absolute bottom-0 w-full h-[4px] bg-[#0f766e] dark:bg-[#14b8a6] rounded-t-full"></div>
+                <div v-if="currentMethod === method.code" class="absolute inset-0 bg-[#0f766e]/5 dark:bg-[#14b8a6]/10 pointer-events-none"></div>
             </button>
         </div>
 
         <!-- 3. Dynamic Body Content -->
-        <main class="flex-1 overflow-y-auto p-3 min-h-0 flex flex-col">
+        <main class="flex-1 overflow-y-auto p-3.5 min-h-0 flex flex-col bg-white dark:bg-[#1e232a]">
             
             <!-- Scenario A: Efectivo (Cash-Like) -->
             <div v-if="allowsChange" class="flex flex-1 flex-col gap-3 min-h-0">
-                <div class="flex flex-col md:grid md:grid-cols-12 gap-3 flex-1 min-h-0">
+                <div class="flex flex-col gap-3 flex-1 min-h-0">
                     
-                    <!-- Left Column: Input & Feedback (Mobile: Row 1 Side-by-Side | Desktop: Col 1 Stacked) -->
-                    <div class="w-full md:col-span-5 flex flex-row md:flex-col gap-2.5 md:justify-center items-start bg-white dark:bg-transparent rounded-xl md:rounded-none shrink-0">
+                    <!-- Fila superior: Dinero Recibido + Vueltos a dar -->
+                    <div class="w-full flex flex-row gap-2.5 items-end shrink-0">
                         <!-- Input Display Box -->
-                        <div class="flex-1 w-full">
-                            <span class="text-gray-500 dark:text-gray-400 text-[10px] md:text-sm font-bold mb-1 block ml-1 uppercase tracking-wide truncate">Dinero Recibido</span>
-                            <div class="relative flex items-center w-full h-[52px] md:h-14 px-3 bg-white dark:bg-background-dark border-[3px] border-sky-500 rounded-xl shadow-sm ring-2 md:ring-4 ring-sky-100 dark:ring-sky-900/20 transition-all">
-                                <span class="text-gray-400 text-lg md:text-xl font-bold mr-1">$</span>
-                                <span v-if="!inputAmount && payments.length === 0" class="text-xl md:text-2xl font-bold text-gray-300 truncate">0</span>
-                                <span v-else class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">{{ formatCurrency(totalMoneyOnTable) }}</span>
-                                <span class="absolute right-3 w-1.5 h-5 md:w-2 md:h-6 bg-sky-500 animate-pulse rounded-full"></span>
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[#6e7977] dark:text-[#94a3b8] text-[10px] font-bold mb-1 block ml-1 uppercase tracking-wider truncate">Dinero Recibido</span>
+                            <div class="relative flex items-center w-full h-[56px] px-3 bg-white dark:bg-[#12161a] border-[3px] border-sky-500 rounded-xl shadow-sm ring-2 ring-sky-100 dark:ring-sky-900/20 transition-all">
+                                <span class="text-[#6e7977] text-lg font-bold mr-1">$</span>
+                                <span v-if="!inputAmount && payments.length === 0" class="text-2xl font-bold font-mono tabular-nums text-[#6e7977]/50 truncate">0</span>
+                                <span v-else class="text-2xl font-bold font-mono tabular-nums text-[#1c1c13] dark:text-[#e2e8f0] truncate">{{ formatCurrency(totalMoneyOnTable) }}</span>
+                                <span class="absolute right-3 w-1 h-6 bg-sky-500 animate-pulse rounded-full"></span>
                             </div>
                         </div>
 
                         <!-- Feedback Box (Calculated Change) -->
-                        <div class="flex-1 w-full flex flex-col">
-                            <span class="text-emerald-600 dark:text-emerald-400 text-[10px] md:text-sm font-bold mb-1 block ml-1 uppercase tracking-wide truncate">Vueltos a dar</span>
-                            <div class="h-[52px] md:h-14 w-full bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3 flex items-center shadow-sm">
-                                <span class="text-emerald-700/50 dark:text-emerald-500/50 text-lg md:text-xl font-bold mr-2">$</span>
-                                <span class="text-xl md:text-2xl font-black text-emerald-800 dark:text-emerald-300 truncate">{{ formatCurrency(change) }}</span>
+                        <div class="flex-1 min-w-0 flex flex-col">
+                            <div class="h-[56px] w-full bg-[#D1FAE5] dark:bg-emerald-950/50 border border-[#A7F3D0] dark:border-emerald-800 rounded-xl px-3 flex flex-col justify-center shadow-sm">
+                                <span class="text-[#065F46] dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider leading-none truncate">Vueltos a dar</span>
+                                <span class="text-xl font-black font-mono tabular-nums text-[#065F46] dark:text-emerald-200 leading-tight mt-0.5 truncate">$ {{ formatCurrency(change) }}</span>
                             </div>
                         </div>
-
-                        <!-- DESKTOP ONLY: Quick Action for exact cash -->
-                        <button @click="setExactAmount" class="hidden md:block mt-auto py-3 px-4 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 hover:border-gray-400 transition-all text-center">
-                            Usar monto exacto
-                        </button>
                     </div>
 
-                    <!-- Right Column: Numpad (Mobile: Row 2 Full Width | Desktop: Col 2) -->
-                    <div class="w-full md:col-span-7 md:pl-2 flex flex-col flex-1 min-h-0 md:justify-center">
-                        <div class="grid grid-cols-3 grid-rows-4 gap-2.5 flex-1 min-h-0 md:max-h-[320px]">
-                            <!-- Row 1-3 -->
-                            <button v-for="n in [1,2,3,4,5,6,7,8,9]" :key="n" @click="handleNum(n.toString())"
-                                class="flex items-center justify-center rounded-xl md:rounded-lg bg-white md:bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white text-2xl md:text-xl font-black shadow-sm border border-gray-100 md:border-transparent active:translate-y-0.5 active:shadow-none transition-all touch-manipulation h-full min-h-[42px]">
+                    <!-- Teclado 3x4 (Modelo exacto 5610f2 / a7357d) -->
+                    <div class="w-full flex flex-col flex-1 min-h-0 justify-center">
+                        <div class="grid grid-cols-3 grid-rows-4 gap-2.5 flex-1 min-h-0 max-h-[300px]">
+                            <button v-for="n in [1,2,3,4,5,6,7,8,9]" :key="n" type="button" @click="handleNum(n.toString())"
+                                class="flex items-center justify-center rounded-xl bg-[#fdf9e9] dark:bg-[#29303a] text-[#1c1c13] dark:text-[#e2e8f0] text-2xl font-semibold font-mono shadow-sm border border-[#e6e3d3] dark:border-[#333c48] active:bg-[#f2eede] dark:active:bg-[#333c48] active:scale-[0.98] transition-all touch-manipulation h-full min-h-[46px] cursor-pointer">
                                 {{ n }}
                             </button>
-                            <!-- Row 4 -->
-                            <button @click="handleNum('000')" class="flex items-center justify-center rounded-xl md:rounded-lg bg-gray-50 md:bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white text-xl font-black shadow-sm border border-gray-100 md:border-transparent active:translate-y-0.5 active:shadow-none transition-all touch-manipulation tracking-tighter h-full min-h-[42px]">000</button>
-                            <button @click="handleNum('0')" class="flex items-center justify-center rounded-xl md:rounded-lg bg-white md:bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white dark:text-gray-100 text-2xl md:text-xl font-black shadow-sm border border-gray-100 md:border-transparent active:translate-y-0.5 active:shadow-none transition-all touch-manipulation h-full min-h-[42px]">0</button>
-                            <button @click="handleBackspace" class="flex items-center justify-center rounded-xl md:rounded-lg bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xl font-black shadow-sm active:translate-y-0.5 active:shadow-none transition-all touch-manipulation h-full min-h-[42px]">
+                            <button type="button" @click="handleNum('000')" class="flex items-center justify-center rounded-xl bg-[#f2eede] dark:bg-[#333c48] text-[#1c1c13] dark:text-[#e2e8f0] text-xl font-bold font-mono shadow-sm border border-[#e6e3d3] dark:border-[#333c48] active:brightness-95 active:scale-[0.98] transition-all touch-manipulation tracking-tighter h-full min-h-[46px] cursor-pointer">000</button>
+                            <button type="button" @click="handleNum('0')" class="flex items-center justify-center rounded-xl bg-[#fdf9e9] dark:bg-[#29303a] text-[#1c1c13] dark:text-[#e2e8f0] text-2xl font-semibold font-mono shadow-sm border border-[#e6e3d3] dark:border-[#333c48] active:bg-[#f2eede] dark:active:bg-[#333c48] active:scale-[0.98] transition-all touch-manipulation h-full min-h-[46px] cursor-pointer">0</button>
+                            <button type="button" aria-label="Borrar" @click="handleBackspace" class="flex items-center justify-center rounded-xl bg-[#FFF1F2] dark:bg-rose-950/40 border border-[#FECDD3] dark:border-rose-800 text-[#F97066] dark:text-rose-400 shadow-sm active:brightness-95 active:scale-[0.98] transition-all touch-manipulation h-full min-h-[46px] cursor-pointer">
                                 <Delete :size="24" />
                             </button>
                         </div>
                     </div>
 
-                    <!-- MOBILE ONLY: Quick Action for exact cash (Row 3) -->
-                    <button @click="setExactAmount" class="md:hidden w-full py-2.5 shrink-0 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wide active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
-                        Usar monto exacto
+                    <!-- Botón punteado Usar monto exacto -->
+                    <button type="button" @click="setExactAmount" class="w-full py-2.5 shrink-0 rounded-xl border-2 border-dashed border-[#e6e3d3] dark:border-[#333c48] text-[#6e7977] dark:text-[#94a3b8] text-xs font-bold uppercase tracking-wide hover:bg-[#fdf9e9] dark:hover:bg-[#29303a] hover:border-[#0f766e]/50 transition-colors cursor-pointer font-mono tabular-nums">
+                        Usar monto exacto (${{ formatCurrency(remainingBalance.gt(0) ? remainingBalance : total) }})
                     </button>
 
                 </div>
             
                 <!-- PAYMENTS LIST (inside cash view) -->
                 <div v-if="payments.length > 0" class="mt-2 space-y-2">
-                    <p class="text-xs font-bold text-gray-400 uppercase">Pagos Parciales</p>
-                    <div v-for="(p, i) in payments" :key="i" class="flex justify-between items-center text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                        <span class="capitalize font-medium text-gray-700 dark:text-gray-300">{{ p.method }}</span>
-                        <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold text-[#6e7977] dark:text-[#94a3b8] uppercase">Pagos Parciales</p>
+                    <div v-for="(p, i) in payments" :key="i" class="flex justify-between items-center text-sm p-2 bg-[#fdf9e9] dark:bg-[#29303a] rounded-lg border border-[#e6e3d3] dark:border-[#333c48]">
+                        <span class="capitalize font-medium text-[#1c1c13] dark:text-[#e2e8f0]">{{ p.method }}</span>
+                        <div class="flex items-center gap-2 font-mono tabular-nums">
                             <span>{{ formatCurrency(p.amount) }}</span>
-                            <button @click="removePayment(i)" class="text-red-400"><X :size="14" /></button>
+                            <button type="button" @click="removePayment(i)" class="text-rose-500 cursor-pointer"><X :size="14" /></button>
                         </div>
                     </div>
                 </div>
@@ -572,23 +565,23 @@ watch(currentMethod, (newMethod) => {
 
             <!-- Scenario B: Nequi/Digital -->
             <div v-else-if="isNequi" class="flex flex-col items-center justify-center gap-4 h-full py-6 text-center">
-                <div class="w-20 h-20 bg-pink-100 dark:bg-pink-900/20 rounded-full flex items-center justify-center">
-                    <QrCode :size="40" class="text-pink-600 dark:text-pink-400" />
+                <div class="w-20 h-20 bg-[#f2eede] dark:bg-[#29303a] rounded-2xl flex items-center justify-center border border-[#e6e3d3] dark:border-[#333c48]">
+                    <QrCode :size="40" class="text-[#0f766e] dark:text-[#14b8a6]" />
                 </div>
                 <div>
-                    <h4 class="text-base font-bold text-gray-900 dark:text-white mb-1">
+                    <h4 class="text-base font-bold text-[#1c1c13] dark:text-[#e2e8f0] mb-1">
                       {{ currentMethod === 'llave_bre' ? 'Llave Bre-B' : 'Nequi' }}
                     </h4>
-                    <p class="text-2xl font-black font-mono tabular-nums text-gray-900 dark:text-white">
+                    <p class="text-2xl font-black font-mono tabular-nums text-[#0f766e] dark:text-[#14b8a6]">
                         $ {{ formatCurrency(remainingBalance.gt(0) ? remainingBalance : total) }}
                     </p>
                 </div>
                 <div class="w-full max-w-xs mt-2">
-                    <label class="block text-left mb-1 text-xs font-semibold text-gray-500 uppercase">Referencia (Opcional)</label>
+                    <label class="block text-left mb-1 text-xs font-semibold text-[#6e7977] dark:text-[#94a3b8] uppercase">Referencia (Opcional)</label>
                     <input 
                         v-model="reference"
                         type="number"
-                        class="w-full h-12 rounded-lg border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-center text-lg font-medium focus:ring-pink-500 focus:border-pink-500" 
+                        class="w-full h-12 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-[#fdf9e9] dark:bg-[#12161a] text-center text-lg font-mono font-medium text-[#1c1c13] dark:text-[#e2e8f0] focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] outline-none" 
                         placeholder="Últimos 4 dígitos"
                     />
                 </div>
@@ -608,16 +601,16 @@ watch(currentMethod, (newMethod) => {
                 </div>
 
                 <!-- 1A. Tarjeta Compacta de Cliente Seleccionado -->
-                <div v-if="selectedFiadoClient" class="bg-indigo-50 dark:bg-indigo-950/30 p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 shadow-sm space-y-2.5 shrink-0">
+                <div v-if="selectedFiadoClient" class="bg-[#fdf9e9] dark:bg-[#12161a] p-3 rounded-xl border border-[#0f766e]/40 dark:border-[#14b8a6]/40 shadow-sm space-y-2.5 shrink-0">
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
+                        <span class="text-[11px] font-bold text-[#0f766e] dark:text-[#14b8a6] uppercase tracking-wide">
                             Cliente Seleccionado
                         </span>
                         <div class="flex items-center gap-2">
                             <button
                                 type="button"
                                 @click="clearSelectedFiadoClient"
-                                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                class="text-xs font-semibold text-[#0f766e] dark:text-[#14b8a6] hover:underline flex items-center gap-1 cursor-pointer"
                             >
                                 <Users :size="14" />
                                 Cambiar
@@ -625,7 +618,7 @@ watch(currentMethod, (newMethod) => {
                             <button
                                 type="button"
                                 @click="clearSelectedFiadoClient"
-                                class="text-gray-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer"
+                                class="text-[#6e7977] hover:text-rose-500 p-1 rounded-lg transition-colors cursor-pointer"
                                 title="Quitar cliente"
                             >
                                 <X :size="16" />
@@ -635,7 +628,7 @@ watch(currentMethod, (newMethod) => {
 
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
+                            <div class="w-9 h-9 rounded-full bg-[#0f766e] text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
                                 {{ selectedFiadoClient.name.substring(0, 2).toUpperCase() }}
                             </div>
                             <div class="min-w-0 flex-1">
@@ -644,12 +637,12 @@ watch(currentMethod, (newMethod) => {
                                     data-testid="selected-client-name-link"
                                     @click="goToClientDetail(selectedFiadoClient.id)"
                                     title="Ver detalle y estado de cuenta del cliente"
-                                    class="font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-200 hover:underline text-sm truncate leading-tight flex items-center gap-1 max-w-full text-left cursor-pointer group/name transition-colors"
+                                    class="font-bold text-[#0f766e] dark:text-[#14b8a6] hover:underline text-sm truncate leading-tight flex items-center gap-1 max-w-full text-left cursor-pointer group/name transition-colors"
                                 >
                                     <span class="truncate">{{ selectedFiadoClient.name }}</span>
                                     <ExternalLink :size="13" class="shrink-0 opacity-75 group-hover/name:opacity-100 group-hover/name:translate-x-0.5 transition-all" />
                                 </button>
-                                <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate leading-tight mt-0.5">
+                                <div class="text-[11px] text-[#6e7977] dark:text-[#94a3b8] truncate leading-tight mt-0.5">
                                     <span v-if="selectedFiadoClient.cc">CC: {{ selectedFiadoClient.cc }}</span>
                                     <span v-if="selectedFiadoClient.phone"> • Tel: {{ selectedFiadoClient.phone }}</span>
                                 </div>
@@ -657,12 +650,12 @@ watch(currentMethod, (newMethod) => {
                         </div>
 
                         <div class="flex flex-col items-end shrink-0 text-right leading-tight gap-0.5">
-                            <span class="text-[11px] font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                            <span class="text-[11px] font-semibold font-mono tabular-nums text-[#0f766e] dark:text-[#14b8a6]">
                                 Cupo: ${{ formatCurrency(selectedClientCreditLimit) }}
                             </span>
                             <span
                                 class="text-[11px] font-bold font-mono tabular-nums"
-                                :class="selectedClientCurrentDebt.gt(0) ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'"
+                                :class="selectedClientCurrentDebt.gt(0) ? 'text-rose-600 dark:text-rose-400' : 'text-[#6e7977] dark:text-[#94a3b8]'"
                             >
                                 Deuda: ${{ formatCurrency(selectedClientCurrentDebt) }}
                             </span>
@@ -672,25 +665,25 @@ watch(currentMethod, (newMethod) => {
                     <!-- Read Model de Cupo y Saldo Previsto (Arquetipo D) -->
                     <div
                         data-testid="fiado-credit-read-model"
-                        class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/70 border border-indigo-200/80 dark:border-indigo-800/60 text-xs"
+                        class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs"
                     >
                         <div>
-                            <span class="block text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Cupo total</span>
-                            <span class="font-bold font-mono tabular-nums text-slate-900 dark:text-white">${{ formatCurrency(selectedClientCreditLimit) }}</span>
+                            <span class="block text-[10px] uppercase tracking-wide text-[#6e7977] dark:text-[#94a3b8]">Cupo total</span>
+                            <span class="font-bold font-mono tabular-nums text-[#1c1c13] dark:text-[#e2e8f0]">${{ formatCurrency(selectedClientCreditLimit) }}</span>
                         </div>
                         <div>
-                            <span class="block text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Deuda actual</span>
-                            <span class="font-bold font-mono tabular-nums text-slate-900 dark:text-white">${{ formatCurrency(selectedClientCurrentDebt) }}</span>
+                            <span class="block text-[10px] uppercase tracking-wide text-[#6e7977] dark:text-[#94a3b8]">Deuda actual</span>
+                            <span class="font-bold font-mono tabular-nums text-[#1c1c13] dark:text-[#e2e8f0]">${{ formatCurrency(selectedClientCurrentDebt) }}</span>
                         </div>
                         <div>
-                            <span class="block text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto a fiar</span>
-                            <span class="font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300">${{ formatCurrency(amountToCredit) }}</span>
+                            <span class="block text-[10px] uppercase tracking-wide text-[#6e7977] dark:text-[#94a3b8]">Monto a fiar</span>
+                            <span class="font-bold font-mono tabular-nums text-[#0f766e] dark:text-[#14b8a6]">${{ formatCurrency(amountToCredit) }}</span>
                         </div>
                         <div>
-                            <span class="block text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Nuevo saldo previsto</span>
+                            <span class="block text-[10px] uppercase tracking-wide text-[#6e7977] dark:text-[#94a3b8]">Nuevo saldo previsto</span>
                             <span
                                 class="font-black font-mono tabular-nums"
-                                :class="isCreditLimitExceeded ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'"
+                                :class="isCreditLimitExceeded ? 'text-rose-600 dark:text-rose-400' : 'text-[#0f766e] dark:text-[#14b8a6]'"
                             >
                                 ${{ formatCurrency(projectedClientDebt) }}
                             </span>
@@ -712,23 +705,23 @@ watch(currentMethod, (newMethod) => {
                 </div>
 
                 <!-- 1B. Selector Inline Directo (Cero clics adicionales) -->
-                <div v-else class="flex flex-col gap-2 bg-gray-50/70 dark:bg-gray-800/40 p-2.5 rounded-2xl border border-gray-200 dark:border-gray-700/80 flex-1 min-h-0">
+                <div v-else class="flex flex-col gap-2 bg-[#fdf9e9] dark:bg-[#12161a] p-2.5 rounded-2xl border border-[#e6e3d3] dark:border-[#333c48] flex-1 min-h-0">
                     <!-- Buscador Inline -->
                     <div class="relative shrink-0">
-                        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7977] pointer-events-none" />
                         <input
                             v-model="clientSearch"
                             type="text"
                             aria-label="Buscar cliente por nombre, cédula o teléfono"
                             placeholder="Buscar por nombre, CC o teléfono..."
-                            class="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/80 text-gray-900 dark:text-white text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                            class="w-full h-10 pl-9 pr-8 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-[#e2e8f0] text-xs font-medium focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] outline-none transition-all"
                         />
                         <button
                             v-if="clientSearch"
                             type="button"
                             @click="clientSearch = ''"
                             aria-label="Limpiar búsqueda"
-                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 cursor-pointer"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6e7977] hover:text-[#1c1c13] dark:hover:text-[#e2e8f0] p-0.5 cursor-pointer"
                         >
                             <X :size="14" />
                         </button>
@@ -736,7 +729,7 @@ watch(currentMethod, (newMethod) => {
 
                     <!-- Contador visible -->
                     <div class="flex items-center justify-end shrink-0">
-                        <span class="text-[11px] font-semibold text-gray-400 dark:text-gray-500 shrink-0">
+                        <span class="text-[11px] font-semibold font-mono tabular-nums text-[#6e7977] dark:text-[#94a3b8] shrink-0">
                             {{ displayedClients.length }} de {{ totalClientsCount }}
                         </span>
                     </div>
@@ -745,28 +738,28 @@ watch(currentMethod, (newMethod) => {
                     <div
                         data-testid="fiado-client-list"
                         @scroll="handleClientListScroll"
-                        class="flex-1 min-h-[140px] overflow-y-auto space-y-1.5 pr-1"
+                        class="flex-1 min-h-[140px] overflow-y-auto space-y-1.5 pr-1 no-scrollbar"
                     >
                         <!-- Estado Loading -->
                         <div
                             v-if="isLoadingClientsPage && displayedClients.length === 0"
-                            class="flex flex-col items-center justify-center py-6 text-gray-500 dark:text-gray-400 gap-2"
+                            class="flex flex-col items-center justify-center py-6 text-[#6e7977] dark:text-[#94a3b8] gap-2"
                         >
-                            <Loader2 :size="22" class="animate-spin text-indigo-500" />
+                            <Loader2 :size="22" class="animate-spin text-[#0f766e]" />
                             <span class="text-xs font-medium">Cargando clientes...</span>
                         </div>
 
                         <!-- Estado Error explícito (Regla 3) -->
                         <div
                             v-else-if="clientsPageError && displayedClients.length === 0"
-                            class="flex flex-col items-center justify-center py-5 px-3 text-center gap-2 text-red-600 dark:text-red-400"
+                            class="flex flex-col items-center justify-center py-5 px-3 text-center gap-2 text-rose-600 dark:text-rose-400"
                         >
                             <AlertTriangle :size="22" />
                             <span class="text-xs font-semibold">{{ clientsPageError }}</span>
                             <button
                                 type="button"
                                 @click="retryLoadClients"
-                                class="px-3 py-1 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
+                                class="px-3 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-bold hover:bg-rose-100 transition-colors cursor-pointer"
                             >
                                 Reintentar
                             </button>
@@ -775,10 +768,10 @@ watch(currentMethod, (newMethod) => {
                         <!-- Estado Vacío -->
                         <div
                             v-else-if="displayedClients.length === 0"
-                            class="flex flex-col items-center justify-center py-6 px-3 text-center text-gray-400 dark:text-gray-500 gap-1.5"
+                            class="flex flex-col items-center justify-center py-6 px-3 text-center text-[#6e7977] dark:text-[#94a3b8] gap-1.5"
                         >
                             <UserX :size="22" />
-                            <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                            <span class="text-xs font-semibold text-[#1c1c13] dark:text-[#e2e8f0]">
                                 {{ clientSearch ? 'Sin coincidencias para tu búsqueda' : 'No hay clientes disponibles' }}
                             </span>
                         </div>
@@ -791,18 +784,18 @@ watch(currentMethod, (newMethod) => {
                                 type="button"
                                 data-testid="fiado-client-card"
                                 @click="selectedFiadoClient = client"
-                                class="w-full min-h-[48px] px-3 py-2 rounded-xl border border-gray-200/80 dark:border-gray-700/80 bg-white dark:bg-gray-800/90 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 flex items-center justify-between gap-2.5 text-left transition-all duration-150 cursor-pointer group"
+                                class="w-full min-h-[48px] px-3 py-2 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] hover:border-[#0f766e] dark:hover:border-[#14b8a6] hover:bg-[#f2eede]/50 dark:hover:bg-[#29303a] flex items-center justify-between gap-2.5 text-left transition-all duration-150 cursor-pointer group"
                             >
                                 <!-- Izquierda: Avatar + Nombre + CC + Teléfono -->
                                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                                    <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                    <div class="w-8 h-8 rounded-full bg-[#f2eede] dark:bg-[#29303a] text-[#0f766e] dark:text-[#14b8a6] font-bold text-xs flex items-center justify-center shrink-0 group-hover:bg-[#0f766e] group-hover:text-white transition-colors">
                                         {{ client.name.substring(0, 2).toUpperCase() }}
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <div class="font-bold text-gray-900 dark:text-white text-xs truncate leading-tight">
+                                        <div class="font-bold text-[#1c1c13] dark:text-[#e2e8f0] text-xs truncate leading-tight">
                                             {{ client.name }}
                                         </div>
-                                        <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate leading-tight mt-0.5">
+                                        <div class="text-[11px] text-[#6e7977] dark:text-[#94a3b8] truncate leading-tight mt-0.5">
                                             <span>CC: {{ client.cc }}</span>
                                             <span v-if="client.phone"> • Tel: {{ client.phone }}</span>
                                         </div>
@@ -810,13 +803,13 @@ watch(currentMethod, (newMethod) => {
                                 </div>
 
                                 <!-- Derecha: Cupo Límite y Deuda Actual -->
-                                <div class="flex flex-col items-end shrink-0 text-right leading-tight gap-0.5">
-                                    <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                <div class="flex flex-col items-end shrink-0 text-right leading-tight gap-0.5 font-mono tabular-nums">
+                                    <span class="text-[11px] font-semibold text-[#0f766e] dark:text-[#14b8a6]">
                                         Cupo: ${{ formatCurrency(client.creditLimit || 0) }}
                                     </span>
                                     <span
                                         class="text-[11px] font-bold"
-                                        :class="client.totalDebt && client.totalDebt.gt(0) ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-gray-500'"
+                                        :class="client.totalDebt && client.totalDebt.gt(0) ? 'text-rose-600 dark:text-rose-400' : 'text-[#6e7977] dark:text-[#94a3b8]'"
                                     >
                                         Deuda: ${{ formatCurrency(client.totalDebt || 0) }}
                                     </span>
@@ -830,7 +823,7 @@ watch(currentMethod, (newMethod) => {
                                 data-testid="load-more-clients-btn"
                                 :disabled="isLoadingMoreClients"
                                 @click="loadMoreClients"
-                                class="w-full py-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
+                                class="w-full py-1.5 text-[11px] font-bold text-[#0f766e] dark:text-[#14b8a6] hover:bg-[#f2eede] dark:hover:bg-[#29303a] rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
                             >
                                 <Loader2 v-if="isLoadingMoreClients" :size="14" class="animate-spin" />
                                 <ChevronDown v-else :size="14" />
@@ -846,7 +839,7 @@ watch(currentMethod, (newMethod) => {
         </main>
 
         <!-- 4. Footer (Action) -->
-        <footer class="px-4 py-3 bg-white dark:bg-surface-dark border-t border-gray-100 dark:border-gray-800 shrink-0 space-y-2">
+        <footer class="px-4 py-3 bg-white dark:bg-[#1e232a] border-t border-[#e6e3d3] dark:border-[#333c48] shrink-0 space-y-2 pb-safe">
             <div
                 v-if="checkoutError"
                 role="alert"
@@ -862,12 +855,13 @@ watch(currentMethod, (newMethod) => {
                 data-testid="checkout-confirm-btn"
                 @click="confirmTransaction"
                 :disabled="!canComplete"
-                class="w-full h-[52px] bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:bg-gray-100 disabled:text-gray-400 disabled:dark:bg-gray-800 disabled:dark:text-gray-600 disabled:cursor-not-allowed rounded-xl shadow-lg shadow-emerald-200 dark:shadow-none flex flex-col items-center justify-center transition-all duration-200 cursor-pointer"
+                class="w-full h-14 bg-[#0f766e] hover:bg-[#0d655e] active:scale-[0.99] disabled:bg-[#f2eede] disabled:text-[#6e7977] disabled:dark:bg-[#29303a] disabled:dark:text-[#94a3b8] disabled:cursor-not-allowed rounded-2xl shadow-lg shadow-[#0f766e]/20 dark:shadow-none flex items-center justify-between px-5 transition-all duration-200 cursor-pointer text-white"
             >
-                <div class="flex items-center gap-2">
-                    <span class="text-white text-xl font-black tracking-wide">CONFIRMAR</span>
-                    <span v-if="change.gt(0)" class="bg-emerald-800/40 text-emerald-50 text-xs px-2 py-0.5 rounded font-bold font-mono tabular-nums ml-1">
-                        ${{ formatCurrency(change) }}
+                <span class="text-xs font-medium opacity-85">Completar Venta</span>
+                <div class="flex flex-col items-end leading-none">
+                    <span class="text-lg font-black tracking-wide">CONFIRMAR</span>
+                    <span v-if="change.gt(0)" class="text-[11px] font-bold font-mono tabular-nums opacity-90 mt-0.5">
+                        Vueltos: ${{ formatCurrency(change) }}
                     </span>
                 </div>
             </button>

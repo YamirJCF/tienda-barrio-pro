@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Decimal from 'decimal.js';
 import UIBaseModal from '@/components/ui/BaseModal.vue';
+import BaseDropdown, { type DropdownOption } from '@/components/ui/BaseDropdown.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useEmployeesStore } from '../../stores/employees';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
@@ -28,6 +29,14 @@ const selectedBeneficiaryEmployeeId = ref<string>('');
 const withdrawalError = ref<string | null>(null);
 const employeesLoadError = ref<string | null>(null);
 const isOnline = ref<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+const beneficiaryOptions = computed<DropdownOption[]>(() => [
+  { value: '', label: authStore.currentUser?.name || 'Administrador' },
+  ...employeesStore.activeOperationalEmployees.map((emp) => ({
+    value: emp.id,
+    label: `${emp.name} (@${emp.username})`,
+  })),
+]);
 
 const syncOnlineStatus = () => {
   isOnline.value = typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -105,19 +114,19 @@ const confirmWithdrawal = () => {
     title="Retiro Personal"
     @update:modelValue="close"
   >
-    <div class="p-4 space-y-4">
+    <div class="p-4 space-y-4 bg-[#fdf9e9] dark:bg-[#12161a]">
       <!-- Read Model Header ($0 en Caja + referencia comercial) -->
       <div
         data-testid="personal-withdrawal-panel"
-        class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 text-center space-y-1"
+        class="rounded-2xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] p-4 text-center space-y-1 shadow-sm"
       >
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[#6e7977] dark:text-[#94a3b8]">
           Cobro en Caja
         </p>
-        <p class="text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">
+        <p class="text-3xl font-black font-mono tabular-nums text-[#1c1c13] dark:text-[#e2e8f0]">
           $0
         </p>
-        <p class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+        <p class="text-xs text-[#6e7977] dark:text-[#94a3b8] font-mono tabular-nums">
           <span v-if="typeof itemCount === 'number'">{{ itemCount }} {{ itemCount === 1 ? 'ítem' : 'ítems' }} · </span>Valor ref. ${{ formatCurrency(total) }}
         </p>
       </div>
@@ -145,30 +154,23 @@ const confirmWithdrawal = () => {
 
       <!-- Selector de beneficiario (Solo Admin) vs Asignación fija (Empleado) -->
       <div v-if="authStore.isAdmin" class="space-y-1.5">
-        <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+        <label class="block text-xs font-bold uppercase tracking-wide text-[#6e7977] dark:text-[#94a3b8]">
           Para quién
         </label>
-        <select
-          v-model="selectedBeneficiaryEmployeeId"
-          data-testid="beneficiary-employee-select"
-          class="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-        >
-          <option value="">{{ authStore.currentUser?.name || 'Administrador' }}</option>
-          <option
-            v-for="emp in employeesStore.activeOperationalEmployees"
-            :key="emp.id"
-            :value="emp.id"
-          >
-            {{ emp.name }} (@{{ emp.username }})
-          </option>
-        </select>
+        <div data-testid="beneficiary-employee-select">
+          <BaseDropdown
+            v-model="selectedBeneficiaryEmployeeId"
+            :options="beneficiaryOptions"
+            class="w-full [&>button]:w-full [&>button]:justify-between [&>button]:h-11 [&>button]:rounded-xl [&>button]:text-sm"
+          />
+        </div>
       </div>
 
       <div
         v-else
-        class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300"
+        class="p-3 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs text-[#6e7977] dark:text-[#94a3b8]"
       >
-        Para: <strong class="text-slate-900 dark:text-white">{{ authStore.currentUser?.name || 'Colaborador actual' }}</strong>
+        Para: <strong class="text-[#1c1c13] dark:text-[#e2e8f0]">{{ authStore.currentUser?.name || 'Colaborador actual' }}</strong>
       </div>
 
       <!-- Error Inline de confirmación (N1) -->
@@ -183,11 +185,11 @@ const confirmWithdrawal = () => {
       </div>
 
       <!-- Acciones -->
-      <div class="flex items-center gap-2 pt-1">
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button
           type="button"
           @click="close"
-          class="h-12 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          class="h-12 px-4 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-sm font-bold text-[#1c1c13] dark:text-[#e2e8f0] hover:bg-[#f2eede] dark:hover:bg-[#29303a] transition-colors cursor-pointer"
         >
           Cancelar
         </button>
@@ -196,7 +198,7 @@ const confirmWithdrawal = () => {
           data-testid="personal-withdrawal-confirm-btn"
           :disabled="!isOnline"
           @click="confirmWithdrawal"
-          class="flex-1 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:dark:bg-slate-800 disabled:dark:text-slate-600 text-white font-bold text-base shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center"
+          class="h-12 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] active:scale-[0.99] disabled:bg-[#f2eede] disabled:text-[#6e7977] disabled:dark:bg-[#29303a] disabled:dark:text-[#94a3b8] text-white font-bold text-sm shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center"
         >
           Confirmar Retiro
         </button>

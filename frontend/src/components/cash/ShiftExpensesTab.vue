@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Decimal from 'decimal.js';
-import { Receipt, Plus, Lock, AlertTriangle, RefreshCw, User } from 'lucide-vue-next';
+import { Plus, Lock, AlertTriangle, RefreshCw, ChevronDown } from 'lucide-vue-next';
 import cashRepository, { type SessionOpexExpense } from '../../data/repositories/cashRepository';
 import { useCashRegisterStore } from '../../stores/cashRegister';
 import { useAuthStore } from '../../stores/auth';
@@ -10,7 +10,6 @@ import { useNotifications } from '../../composables/useNotifications';
 import { useAsyncAction } from '../../composables/useAsyncAction';
 import { extractRpcErrorCode, extractRpcErrorMessage, stripRpcErrorPrefix } from '../../utils/rpcError';
 import BaseButton from '../ui/BaseButton.vue';
-import BaseInput from '../ui/BaseInput.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseListSkeleton from '../ui/BaseListSkeleton.vue';
 import FormInputCurrency from '../ui/FormInputCurrency.vue';
@@ -18,10 +17,12 @@ import FormInputCurrency from '../ui/FormInputCurrency.vue';
 const props = defineProps<{
   sessionId: string | null;
   isOpen: boolean;
+  isHeaderCollapsed?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'expense-registered'): void;
+  (e: 'scroll-collapse', collapsed: boolean): void;
 }>();
 
 const authStore = useAuthStore();
@@ -35,6 +36,74 @@ const totalOpexExpenses = ref(0);
 const expenseCount = ref(0);
 const isLoading = ref(false);
 const loadError = ref<string | null>(null);
+
+// Filtros locales (nunca recalculan KPI total_opex_expenses del servidor)
+type CategoryFilter = 'Todas' | 'Servicios' | 'Nomina' | 'Transporte' | 'Mantenimiento' | 'Insumos';
+type ChannelFilter = 'all' | 'efectivo' | 'nequi' | 'llave_bre';
+
+const selectedCategoryFilter = ref<CategoryFilter>('Todas');
+const selectedChannelFilter = ref<ChannelFilter>('all');
+const openDropdown = ref<'category' | 'channel' | null>(null);
+
+const categoryOptions: Array<{ value: CategoryFilter; label: string }> = [
+  { value: 'Todas', label: 'Todas' },
+  { value: 'Servicios', label: 'Servicios' },
+  { value: 'Nomina', label: 'Nómina' },
+  { value: 'Transporte', label: 'Transporte' },
+  { value: 'Mantenimiento', label: 'Mantenimiento' },
+  { value: 'Insumos', label: 'Insumos' },
+];
+
+const channelOptions: Array<{ value: ChannelFilter; label: string }> = [
+  { value: 'all', label: 'Todos' },
+  { value: 'efectivo', label: 'Efectivo' },
+  { value: 'nequi', label: 'Nequi' },
+  { value: 'llave_bre', label: 'Llave Bre-B' },
+];
+
+const selectedCategoryLabel = computed(
+  () => categoryOptions.find((o) => o.value === selectedCategoryFilter.value)?.label || 'Todas'
+);
+const selectedChannelLabel = computed(
+  () => channelOptions.find((o) => o.value === selectedChannelFilter.value)?.label || 'Todos'
+);
+
+const normalizeCategory = (cat?: string) =>
+  (cat || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const filteredExpenses = computed(() => {
+  return expenses.value.filter((exp) => {
+    const matchCat =
+      selectedCategoryFilter.value === 'Todas' ||
+      normalizeCategory(exp.category) === normalizeCategory(selectedCategoryFilter.value);
+    const matchChan =
+      selectedChannelFilter.value === 'all' ||
+      (exp.payment_method || 'efectivo') === selectedChannelFilter.value;
+    return matchCat && matchChan;
+  });
+});
+
+const toggleDropdown = (which: 'category' | 'channel') => {
+  openDropdown.value = openDropdown.value === which ? null : which;
+};
+
+const closeDropdowns = () => {
+  openDropdown.value = null;
+};
+
+// Smart Sticky scroll behavior
+let lastScrollY = 0;
+const handleWindowScroll = () => {
+  const currentY = window.scrollY || 0;
+  if (currentY <= 10) {
+    emit('scroll-collapse', false);
+  } else if (currentY > lastScrollY + 4 && currentY > 24) {
+    emit('scroll-collapse', true);
+  } else if (currentY < lastScrollY - 6) {
+    emit('scroll-collapse', false);
+  }
+  lastScrollY = currentY <= 0 ? 0 : currentY;
+};
 
 const showAddModal = ref(false);
 const submitError = ref<string | null>(null);
@@ -214,185 +283,316 @@ watch(
 
 onMounted(() => {
   loadExpenses();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', closeDropdowns);
+  }
+  if (typeof window !== 'undefined') {
+    lastScrollY = window.scrollY || 0;
+    window.addEventListener('scroll', handleWindowScroll, { passive: true });
+  }
+});
+
+onUnmounted(() => {
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('click', closeDropdowns);
+  }
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', handleWindowScroll);
+  }
 });
 </script>
 
 <template>
-  <section class="space-y-4">
-    <!-- Caja Cerrada (N3) -->
-    <div
-      v-if="!isOpen || !sessionId"
-      data-test="expenses-closed-banner"
-      class="bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 flex items-start gap-3"
-    >
-      <Lock :size="20" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-      <div>
-        <h3 class="text-sm font-bold text-amber-900 dark:text-amber-200">Caja Cerrada</h3>
-        <p class="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-          Abre turno para registrar gastos.
-        </p>
-      </div>
-    </div>
-
-    <!-- Loading (Skeleton) -->
-    <BaseListSkeleton v-else-if="isLoading" :count="4" type="simple" />
-
-    <!-- Error Persistente N3 + Reintentar -->
-    <div
-      v-else-if="loadError"
-      data-test="expenses-error-banner"
-      class="bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-2xl p-4 flex items-center justify-between gap-3"
-    >
-      <div class="flex items-start gap-3">
-        <AlertTriangle :size="20" class="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-        <p class="text-xs font-medium text-rose-800 dark:text-rose-200">{{ loadError }}</p>
-      </div>
-      <BaseButton size="sm" variant="outline" @click="loadExpenses">
-        <span class="flex items-center gap-1.5">
-          <RefreshCw :size="14" />
-          Reintentar
-        </span>
-      </BaseButton>
-    </div>
-
-    <!-- Contenido Autoritativo OPEX -->
-    <template v-else>
-      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between gap-4">
+  <section class="flex-1 flex flex-col justify-between gap-4">
+    <div class="flex-1 flex flex-col gap-4">
+      <!-- Caja Cerrada (N3) -->
+      <div
+        v-if="!isOpen || !sessionId"
+        data-test="expenses-closed-banner"
+        class="bg-[#ffdbca]/60 dark:bg-amber-900/20 border border-[#9d4300]/30 dark:border-amber-700 rounded-2xl p-4 flex items-start gap-3"
+      >
+        <Lock :size="20" class="text-[#9d4300] dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
-          <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Gastos del Turno
-          </p>
-          <p
-            data-test="total-opex-expenses"
-            class="text-2xl font-black text-rose-600 dark:text-rose-400 font-mono tabular-nums mt-1"
-          >
-            {{ formatCurrency(totalOpexExpenses) }}
-          </p>
-          <p class="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
-            {{ expenseCount }} {{ expenseCount === 1 ? 'gasto' : 'gastos' }}
+          <h3 class="text-sm font-bold text-[#5c2400] dark:text-amber-200">Caja Cerrada</h3>
+          <p class="text-xs text-[#783200] dark:text-amber-300 mt-0.5">
+            Abre turno para registrar gastos.
           </p>
         </div>
+      </div>
 
-        <BaseButton
-          type="button"
-          variant="danger"
-          data-test="btn-register-expense"
-          @click="openModal"
-        >
-          <span class="flex items-center gap-1.5 text-xs font-bold">
-            <Plus :size="16" />
-            Nuevo Gasto
+      <!-- Loading (Skeleton) -->
+      <BaseListSkeleton v-else-if="isLoading" :count="4" type="simple" />
+
+      <!-- Error Persistente N3 + Reintentar -->
+      <div
+        v-else-if="loadError"
+        data-test="expenses-error-banner"
+        class="bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 rounded-2xl p-4 flex items-center justify-between gap-3"
+      >
+        <div class="flex items-start gap-3">
+          <AlertTriangle :size="20" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
+          <p class="text-xs font-medium text-[#93000a] dark:text-rose-200">{{ loadError }}</p>
+        </div>
+        <BaseButton size="sm" variant="outline" @click="loadExpenses">
+          <span class="flex items-center gap-1.5">
+            <RefreshCw :size="14" />
+            Reintentar
           </span>
         </BaseButton>
       </div>
 
-      <!-- Empty State -->
-      <div
-        v-if="expenses.length === 0"
-        class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center text-slate-400"
-      >
-        <Receipt :size="36" :stroke-width="1.25" class="mx-auto mb-2 opacity-40" />
-        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
-          Sin gastos en este turno
-        </p>
-      </div>
-
-      <!-- Lista OPEX -->
-      <div v-else class="space-y-2.5">
+      <!-- Contenido Autoritativo OPEX (Stitch c2_gastos.html) -->
+      <template v-else>
+        <!-- Smart Sticky KPI + Dropdown Filters -->
         <div
-          v-for="expense in expenses"
-          :key="expense.id"
-          class="bg-surface-light dark:bg-surface-dark p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex justify-between items-start gap-3"
+          class="smart-sticky-block space-y-3"
+          :class="{ 'is-collapsed': isHeaderCollapsed }"
         >
-          <div class="min-w-0 space-y-1">
-            <p class="text-sm font-bold text-slate-900 dark:text-white break-words">
-              {{ expense.description }}
-            </p>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[10px] px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wide">
-                {{ expense.category }}
-              </span>
-              <span class="text-[10px] px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-semibold">
-                {{ channelLabel(expense.payment_method) }}
-              </span>
-              <span v-if="expense.voucher_ref" class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                Ref: {{ expense.voucher_ref }}
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 flex items-center gap-1">
-              <User :size="12" /> {{ expense.actor_name }} ·
-              {{ new Date(expense.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) }}
-            </p>
-          </div>
-          <span class="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums shrink-0">
-            -{{ formatCurrency(expense.amount) }}
-          </span>
-        </div>
-      </div>
-    </template>
+          <section aria-label="Resumen de gastos del turno" class="pt-1 flex flex-col gap-0.5">
+            <span class="text-[11px] leading-[14px] font-semibold tracking-wider uppercase text-[#57534e] dark:text-[#a8a29e]">
+              Gastos del Turno
+            </span>
+            <span
+              data-test="total-opex-expenses"
+              class="font-mono tabular-nums text-[26px] leading-[32px] font-bold text-[#ba1a1a] dark:text-[#f87171]"
+            >
+              {{ formatCurrency(totalOpexExpenses) }}
+            </span>
+            <span class="font-mono tabular-nums text-[12px] leading-[16px] text-[#57534e] dark:text-[#a8a29e]">
+              {{ expenseCount }} {{ expenseCount === 1 ? 'gasto' : 'gastos' }}
+            </span>
+          </section>
 
-    <!-- Hoja Transaccional Arquetipo D (BaseModal) -->
+          <!-- 2 Custom Dropdowns (Categoría + Canal, sin <select> nativo) -->
+          <section aria-label="Filtros de gastos" class="flex items-center gap-2 flex-wrap">
+            <div class="relative" @click.stop>
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                :aria-expanded="openDropdown === 'category'"
+                data-test="filter-category-btn"
+                @click="toggleDropdown('category')"
+                class="min-h-[44px] px-3 rounded-full bg-[#f2eede] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#f5f1e1] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#ece8d9] dark:hover:bg-[#29303a] transition-colors"
+              >
+                <span>Categoría: {{ selectedCategoryLabel }}</span>
+                <ChevronDown :size="14" class="text-[#57534e] dark:text-[#a8a29e]" />
+              </button>
+              <ul
+                v-if="openDropdown === 'category'"
+                role="listbox"
+                aria-label="Categoría"
+                data-test="filter-category-menu"
+                class="absolute left-0 mt-1 w-48 py-1 rounded-xl bg-[#fdf9e9] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] shadow-md z-30"
+              >
+                <li
+                  v-for="opt in categoryOptions"
+                  :key="opt.value"
+                  role="option"
+                  :aria-selected="selectedCategoryFilter === opt.value"
+                  @click="selectedCategoryFilter = opt.value; openDropdown = null"
+                  class="px-3 py-2.5 text-xs cursor-pointer transition-colors"
+                  :class="
+                    selectedCategoryFilter === opt.value
+                      ? 'font-semibold text-[#0f766e] dark:text-[#14b8a6] bg-[#f2eede] dark:bg-[#29303a]'
+                      : 'font-medium text-[#57534e] dark:text-[#cbd5e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'
+                  "
+                >
+                  {{ opt.label }}
+                </li>
+              </ul>
+            </div>
+
+            <div class="relative" @click.stop>
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                :aria-expanded="openDropdown === 'channel'"
+                data-test="filter-channel-btn"
+                @click="toggleDropdown('channel')"
+                class="min-h-[44px] px-3 rounded-full bg-[#f2eede] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#f5f1e1] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#ece8d9] dark:hover:bg-[#29303a] transition-colors"
+              >
+                <span>Canal: {{ selectedChannelLabel }}</span>
+                <ChevronDown :size="14" class="text-[#57534e] dark:text-[#a8a29e]" />
+              </button>
+              <ul
+                v-if="openDropdown === 'channel'"
+                role="listbox"
+                aria-label="Canal"
+                data-test="filter-channel-menu"
+                class="absolute left-0 mt-1 w-44 py-1 rounded-xl bg-[#fdf9e9] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] shadow-md z-30"
+              >
+                <li
+                  v-for="opt in channelOptions"
+                  :key="opt.value"
+                  role="option"
+                  :aria-selected="selectedChannelFilter === opt.value"
+                  @click="selectedChannelFilter = opt.value; openDropdown = null"
+                  class="px-3 py-2.5 text-xs cursor-pointer transition-colors"
+                  :class="
+                    selectedChannelFilter === opt.value
+                      ? 'font-semibold text-[#0f766e] dark:text-[#14b8a6] bg-[#f2eede] dark:bg-[#29303a]'
+                      : 'font-medium text-[#57534e] dark:text-[#cbd5e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'
+                  "
+                >
+                  {{ opt.label }}
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- Empty State (texto libre centrado verticalmente) -->
+        <div
+          v-if="expenses.length === 0"
+          class="flex-1 flex items-center justify-center p-6 text-center"
+        >
+          <p class="text-sm text-[#6e7977] dark:text-[#94a3b8]">
+            Sin gastos en este turno
+          </p>
+        </div>
+
+        <!-- Filtered Empty State -->
+        <div
+          v-else-if="filteredExpenses.length === 0"
+          class="flex-1 flex items-center justify-center p-6 text-center"
+        >
+          <p class="text-sm text-[#6e7977] dark:text-[#94a3b8]">
+            No hay gastos registrados para este filtro.
+          </p>
+        </div>
+
+        <!-- Lista OPEX -->
+        <div v-else class="flex flex-col gap-2.5 pb-2">
+          <article
+            v-for="expense in filteredExpenses"
+            :key="expense.id"
+            class="p-[14px] rounded-xl bg-[#ffffff] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] flex justify-between items-start gap-3"
+          >
+            <div class="flex flex-col gap-1.5 w-full min-w-0">
+              <div class="flex justify-between items-start gap-3">
+                <h2 class="text-[15px] leading-snug font-bold text-[#1c1c13] dark:text-[#f5f1e1] break-words">
+                  {{ expense.description }}
+                </h2>
+                <span class="font-mono tabular-nums text-[15px] leading-[22px] font-bold text-[#ba1a1a] dark:text-[#f87171] whitespace-nowrap shrink-0">
+                  - {{ formatCurrency(expense.amount) }}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-[#f2eede] dark:bg-[#29303a] text-[#3e4947] dark:text-[#cbd5e1] text-[11px] font-semibold uppercase">
+                  {{ expense.category }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-[#9cf2e8]/40 dark:bg-[#0f766e]/30 text-[#0f766e] dark:text-[#80d5cb] text-[11px] font-semibold">
+                  {{ channelLabel(expense.payment_method) }}
+                </span>
+                <span
+                  v-if="expense.voucher_ref"
+                  class="px-2 py-0.5 rounded-md bg-[#f2eede] dark:bg-[#29303a] font-mono text-[11px] text-[#57534e] dark:text-[#a8a29e]"
+                >
+                  Ref: {{ expense.voucher_ref }}
+                </span>
+                <span class="text-xs text-[#57534e] dark:text-[#a8a29e]">
+                  {{ expense.actor_name }} ·
+                  {{ new Date(expense.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) }}
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </template>
+    </div>
+
+    <!-- Fixed Bottom Action Bar (Stitch c2_gastos.html) -->
+    <div
+      v-if="isOpen && sessionId && !isLoading && !loadError"
+      class="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-[#fdf9e9] dark:bg-[#12161a] border-t border-[#e6e3d3] dark:border-[#333c48]"
+    >
+      <button
+        type="button"
+        data-test="btn-register-expense"
+        @click="openModal"
+        class="w-full min-h-[48px] rounded-xl bg-[#ba1a1a] hover:bg-[#93000a] text-white text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+      >
+        <Plus :size="18" />
+        <span>Nuevo Gasto</span>
+      </button>
+    </div>
+
+    <!-- Hoja Transaccional Arquetipo D (BaseModal variant="sheet") -->
     <BaseModal
       v-model="showAddModal"
+      variant="sheet"
       title="Nuevo Gasto"
       :show-close-button="true"
       data-test="expense-create-modal"
     >
-      <div class="px-4 pb-6 space-y-4">
+      <div class="px-5 pb-6 flex flex-col gap-4">
         <div
           v-if="submitError"
           data-test="expense-submit-error"
-          class="rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/30 p-3 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200"
+          class="rounded-xl border border-[#ba1a1a]/30 dark:border-rose-700 bg-[#ffdad6]/50 dark:bg-rose-950/30 p-3 flex items-start gap-2.5 text-xs text-[#93000a] dark:text-rose-200"
         >
-          <AlertTriangle :size="16" class="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+          <AlertTriangle :size="16" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
           <span>{{ submitError }}</span>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-            Monto
+        <!-- MONTO (borde inferior Stitch) -->
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] font-semibold text-[#6e7977] dark:text-[#94a3b8] tracking-wider uppercase">
+            MONTO
           </label>
-          <div class="rounded-xl border px-3 py-2 bg-background-light dark:bg-background-dark"
-               :class="fieldErrors.amount ? 'border-rose-400' : 'border-slate-300 dark:border-slate-600'">
+          <div class="border-b-2 transition-colors" :class="fieldErrors.amount ? 'border-[#ba1a1a]' : 'border-[#0f766e] dark:border-[#14b8a6]'">
             <FormInputCurrency
               v-model="newExpense.amount"
               placeholder="0"
-              class="text-2xl font-bold font-mono tabular-nums"
+              class="w-full h-12 px-0 bg-transparent border-0 text-[#1c1c13] dark:text-[#f5f1e1] font-mono tabular-nums text-lg font-bold focus:outline-none focus:ring-0"
               :autofocus="true"
               @update:modelValue="fieldErrors.amount = null"
             />
           </div>
-          <p v-if="fieldErrors.amount" data-test="error-expense-amount" class="mt-1 text-xs text-rose-600 dark:text-rose-400">
+          <p v-if="fieldErrors.amount" data-test="error-expense-amount" class="mt-0.5 text-xs text-[#ba1a1a] dark:text-rose-400">
             {{ fieldErrors.amount }}
           </p>
         </div>
 
-        <div>
-          <BaseInput
+        <!-- Concepto (borde inferior Stitch) -->
+        <div class="flex flex-col gap-1">
+          <label for="expense-description" class="text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">
+            Concepto
+          </label>
+          <input
             id="expense-description"
             v-model="newExpense.description"
-            label="Concepto"
+            type="text"
             placeholder="Ej. Pago recibo de energía eléctrica"
-            :error="fieldErrors.description ?? undefined"
-            @update:modelValue="fieldErrors.description = null"
+            @input="fieldErrors.description = null"
+            class="w-full h-11 px-0 bg-transparent border-0 border-b text-sm text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977]/70 focus:outline-none transition-colors"
+            :class="fieldErrors.description ? 'border-[#ba1a1a]' : 'border-[#e6e3d3] dark:border-[#333c48] focus:border-[#0f766e] dark:focus:border-[#14b8a6]'"
           />
+          <p
+            v-if="fieldErrors.description"
+            id="expense-description-error"
+            class="mt-0.5 text-xs text-[#ba1a1a] dark:text-rose-400"
+          >
+            {{ fieldErrors.description }}
+          </p>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
-            Medio de Pago
-          </label>
-          <div class="flex gap-2">
+        <!-- MEDIO DE PAGO (underline tabs Stitch) -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-[11px] font-semibold text-[#6e7977] dark:text-[#94a3b8] tracking-wider uppercase">
+            MEDIO DE PAGO
+          </span>
+          <div class="flex flex-wrap gap-3">
             <button
               v-for="pm in paymentMethods"
               :key="pm.id"
               type="button"
               @click="newExpense.paymentMethod = pm.id"
-              class="flex-1 py-2 px-2 rounded-xl text-xs font-bold border transition-colors text-center"
+              class="py-1.5 px-1 text-xs border-b-2 transition-colors min-h-[44px]"
               :class="
                 newExpense.paymentMethod === pm.id
-                  ? 'bg-rose-600 border-rose-600 text-white'
-                  : 'bg-surface-light dark:bg-surface-dark border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'font-semibold text-[#0f766e] dark:text-[#14b8a6] border-[#0f766e] dark:border-[#14b8a6]'
+                  : 'font-medium text-[#3e4947] dark:text-[#a8a29e] border-transparent hover:text-[#1c1c13] dark:hover:text-[#f5f1e1]'
               "
             >
               {{ pm.name }}
@@ -400,29 +600,36 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="newExpense.paymentMethod !== 'efectivo'">
-          <BaseInput
+        <!-- Referencia condicional (Nequi / Llave Bre-B) con mismo estilo borde inferior -->
+        <div v-if="newExpense.paymentMethod !== 'efectivo'" class="flex flex-col gap-1">
+          <label for="expense-voucher-ref" class="text-xs font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">
+            Referencia (opcional)
+          </label>
+          <input
+            id="expense-voucher-ref"
             v-model="newExpense.voucherRef"
-            label="Referencia / Comprobante (Opcional)"
+            type="text"
             placeholder="Ej. Comprobante Nequi #4821"
+            class="w-full h-11 px-0 bg-transparent border-0 border-b border-[#e6e3d3] dark:border-[#333c48] text-sm font-mono text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977]/70 focus:outline-none focus:border-[#0f766e] dark:focus:border-[#14b8a6] transition-colors"
           />
         </div>
 
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
-            Categoría del gasto
-          </label>
-          <div class="flex flex-wrap gap-2">
+        <!-- CATEGORÍA DEL GASTO (underline tabs Stitch) -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-[11px] font-semibold text-[#6e7977] dark:text-[#94a3b8] tracking-wider uppercase">
+            CATEGORÍA DEL GASTO
+          </span>
+          <div class="flex flex-wrap gap-3">
             <button
               v-for="cat in categories"
               :key="cat"
               type="button"
               @click="newExpense.category = cat"
-              class="px-3 py-1.5 rounded-full text-xs font-bold border transition-colors"
+              class="py-1.5 px-1 text-xs border-b-2 transition-colors min-h-[44px]"
               :class="
                 newExpense.category === cat
-                  ? 'bg-rose-600 border-rose-600 text-white'
-                  : 'bg-surface-light dark:bg-surface-dark border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'font-semibold text-[#0f766e] dark:text-[#14b8a6] border-[#0f766e] dark:border-[#14b8a6]'
+                  : 'font-medium text-[#3e4947] dark:text-[#a8a29e] border-transparent hover:text-[#1c1c13] dark:hover:text-[#f5f1e1]'
               "
             >
               {{ cat }}
@@ -433,7 +640,7 @@ onMounted(() => {
         <BaseButton
           type="button"
           variant="danger"
-          class="w-full mt-2"
+          class="w-full h-12 mt-1 rounded-xl bg-[#ba1a1a] hover:bg-[#93000a] text-white font-bold tracking-wide uppercase"
           data-test="btn-confirm-expense"
           :disabled="isSubmitting"
           :loading="isSubmitting"
@@ -445,3 +652,17 @@ onMounted(() => {
     </BaseModal>
   </section>
 </template>
+
+<style scoped>
+.smart-sticky-block {
+  max-height: 240px;
+  opacity: 1;
+  transition: max-height 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease;
+}
+.smart-sticky-block.is-collapsed {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+</style>

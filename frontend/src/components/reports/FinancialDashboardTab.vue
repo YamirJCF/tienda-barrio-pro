@@ -1,446 +1,506 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useFinancialStore, type PeriodType } from '../../stores/financial';
-import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
-import InventoryHealthWidget from './InventoryHealthWidget.vue';
-import ClientLedgerWidget from './ClientLedgerWidget.vue';
 import {
+  Calendar,
   TrendingUp,
   TrendingDown,
-  Banknote,
-  Smartphone,
-  BookOpen,
-  AlertTriangle,
-  Package,
-  RefreshCcw,
-  BarChart3,
-  Wallet,
-  Activity,
-  Flame,
   ChevronRight,
-  WifiOff,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-vue-next';
+import { useFinancialStore, type PeriodType } from '../../stores/financial';
+import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
+import BaseModal from '../ui/BaseModal.vue';
+import BaseListSkeleton from '../ui/BaseListSkeleton.vue';
+
+const emit = defineEmits<{
+  'go-buy': [];
+}>();
 
 const router = useRouter();
 const store = useFinancialStore();
 const { formatWithSign } = useCurrencyFormat();
 
-const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+const showPeriodSheet = ref(false);
+const showExpensesSheet = ref(false);
+const customFrom = ref('');
+const customTo = ref('');
+const periodError = ref<string | null>(null);
 
-const sanitizedTrafficMessage = computed(() =>
-  (store.summary?.traffic_light?.message || '').replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '')
-);
+const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-const handleOnline = () => {
-  isOnline.value = true;
+const todayIso = computed(() => store.toBogotaDateStr(new Date()));
+
+const formatShortDate = (iso: string): string => {
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  const day = parseInt(parts[2], 10);
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  return `${day} ${MONTH_SHORT[monthIdx] || ''}`;
 };
 
-const handleOffline = () => {
-  isOnline.value = false;
-};
+const currentRange = computed(() => store.getDateRange(store.activePeriod));
 
-// Period tabs
-const periods: { key: PeriodType; label: string }[] = [
-  { key: 'today', label: 'Hoy' },
-  { key: 'week', label: 'Semana' },
-  { key: 'month', label: 'Mes' },
-];
-
-function changePeriod(period: PeriodType) {
-  store.setPeriod(period);
-}
-
-function goToProduct(productId: string) {
-  if (!productId) return;
-  router.push({ path: '/inventory', query: { productId } });
-}
-
-function retry() {
-  store.loadSnapshots();
-  store.setPeriod(store.activePeriod);
-}
-
-onMounted(() => {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+const periodButtonLabel = computed(() => {
+  if (store.activePeriod === 'today') {
+    return `Hoy · ${formatShortDate(todayIso.value)}`;
   }
-  store.loadSnapshots();
-  store.setPeriod('today');
+  if (store.activePeriod === 'week') {
+    return 'Últimos 7 días';
+  }
+  if (store.activePeriod === 'month') {
+    return 'Este mes';
+  }
+  const { start, end } = currentRange.value;
+  return start === end ? formatShortDate(start) : `${formatShortDate(start)}–${formatShortDate(end)}`;
 });
 
-onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('online', handleOnline);
-    window.removeEventListener('offline', handleOffline);
+const revenueDelta = computed(() => Number(store.summary?.revenue_delta ?? 0));
+const isDeltaPositive = computed(() => revenueDelta.value >= 0);
+
+const comparativeScopeLabel = computed(() => {
+  if (store.activePeriod === 'today') return 'vs. ayer';
+  if (store.activePeriod === 'week') return 'vs. 7 días anteriores';
+  if (store.activePeriod === 'month') return 'vs. mes anterior';
+  return 'vs. período anterior';
+});
+
+const comparativePrefix = computed(() => {
+  if (store.activePeriod === 'today') return 'Hoy vas';
+  if (store.activePeriod === 'week') return 'Semana';
+  if (store.activePeriod === 'month') return 'Este mes';
+  return 'Período';
+});
+
+const paymentBars = computed(() => {
+  const pb = store.summary?.payment_breakdown;
+  const cash = Number(pb?.cash ?? pb?.efectivo ?? 0);
+  const transfer = Number(pb?.transfer ?? 0);
+  const credit = Number(pb?.credit ?? pb?.fiado ?? 0);
+  const maxVal = Math.max(cash + transfer + credit, 1);
+
+  return [
+    {
+      key: 'cash',
+      label: 'Efectivo',
+      amount: cash,
+      pct: Math.round((cash / maxVal) * 100),
+      barClass: 'bg-[#0f766e] dark:bg-[#14b8a6]',
+    },
+    {
+      key: 'transfer',
+      label: 'Transferencias',
+      amount: transfer,
+      pct: Math.round((transfer / maxVal) * 100),
+      barClass: 'bg-[#006a63] dark:bg-teal-400',
+    },
+    {
+      key: 'credit',
+      label: 'Fiado',
+      amount: credit,
+      pct: Math.round((credit / maxVal) * 100),
+      barClass: 'bg-[#9a3412] dark:bg-amber-500',
+    },
+  ];
+});
+
+const urgentSupplyCount = computed(() =>
+  store.smartSupply.filter((item) => item.status === 'CRITICAL' || (item.days_remaining ?? item.doi) <= 2).length
+);
+
+const overdueDebtAmount = computed(() => Number(store.clientLedger?.cartera_vencida ?? 0));
+const overdueDebtClients = computed(() => Number(store.clientLedger?.clientes_morosos ?? 0));
+
+const expenseBreakdownRows = computed(() => {
+  const b = store.summary?.opex_breakdown;
+  if (!b) return [];
+  const rows = [
+    { label: 'Servicios', amount: Number(b.servicios || 0) },
+    { label: 'Nómina', amount: Number(b.nomina || 0) },
+    { label: 'Transporte', amount: Number(b.transporte || 0) },
+    { label: 'Mantenimiento', amount: Number(b.mantenimiento || 0) },
+    { label: 'Insumos', amount: Number(b.insumos || 0) },
+    { label: 'Otros gastos', amount: Number(b.otros || 0) },
+    { label: 'Mermas', amount: Number(b.merma_cost || 0) },
+    { label: 'Consumo negocio', amount: Number(b.consumo_negocio_cost || 0) },
+    { label: 'Retiro personal', amount: Number(b.consumo_personal_cost || 0) },
+  ];
+  return rows.filter((r) => r.amount > 0);
+});
+
+const openPeriodSheet = () => {
+  const { start, end } = currentRange.value;
+  customFrom.value = start;
+  customTo.value = end;
+  periodError.value = null;
+  showPeriodSheet.value = true;
+};
+
+const selectQuickPeriod = async (period: Exclude<PeriodType, 'custom'>) => {
+  periodError.value = null;
+  showPeriodSheet.value = false;
+  await store.setPeriod(period);
+};
+
+const selectFirstHalfMonth = async () => {
+  const [year, month] = todayIso.value.split('-');
+  const start = `${year}-${month}-01`;
+  const fifteenth = `${year}-${month}-15`;
+  const end = fifteenth > todayIso.value ? todayIso.value : fifteenth;
+  periodError.value = null;
+  showPeriodSheet.value = false;
+  await store.setCustomDateRange(start, end);
+};
+
+const firstHalfLabel = computed(() => {
+  const parts = todayIso.value.split('-');
+  const mIdx = parseInt(parts[1] || '1', 10) - 1;
+  return `1–15 ${MONTH_SHORT[mIdx] || ''}`;
+});
+
+const applyCustomPeriod = async () => {
+  if (!customFrom.value || !customTo.value) {
+    periodError.value = 'Selecciona ambas fechas.';
+    return;
   }
+  const from = new Date(`${customFrom.value}T00:00:00`);
+  const to = new Date(`${customTo.value}T00:00:00`);
+  if (from > to) {
+    periodError.value = 'La fecha "Desde" no puede ser mayor que "Hasta".';
+    return;
+  }
+  const diffDays = Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  if (diffDays > 90) {
+    periodError.value = 'El rango máximo permitido es de 90 días.';
+    return;
+  }
+  periodError.value = null;
+  showPeriodSheet.value = false;
+  await store.setCustomDateRange(customFrom.value, customTo.value);
+};
+
+const retryAll = async () => {
+  await Promise.all([
+    store.loadSnapshots(),
+    store.activePeriod === 'custom' && store.customRange
+      ? store.setCustomDateRange(store.customRange.start, store.customRange.end)
+      : store.setPeriod(store.activePeriod === 'custom' ? 'today' : store.activePeriod),
+    store.loadSmartSupply(7),
+  ]);
+};
+
+const goToOverdueClients = () => {
+  router.push({ path: '/clients', query: { debt: 'with_debt' } });
+};
+
+onMounted(async () => {
+  await Promise.all([
+    store.loadSnapshots(),
+    store.setPeriod(store.activePeriod === 'custom' ? 'today' : store.activePeriod),
+    store.loadSmartSupply(7),
+  ]);
 });
 </script>
 
 <template>
-  <div class="relative flex w-full flex-col overflow-x-hidden pb-20 bg-background-light dark:bg-background-dark">
+  <div class="px-4 pt-3 pb-6 space-y-6">
+    <!-- Selector de período compacto -->
+    <button
+      type="button"
+      data-testid="summary-period-selector"
+      aria-haspopup="dialog"
+      :aria-expanded="showPeriodSheet"
+      @click="openPeriodSheet"
+      class="w-full min-h-[48px] px-4 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-slate-100 text-sm font-semibold flex items-center justify-between active:scale-[0.99] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e]"
+    >
+      <span class="inline-flex items-center gap-2">
+        <Calendar :size="18" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+        <span>{{ periodButtonLabel }}</span>
+      </span>
+      <span class="text-xs font-medium text-[#525c5a] dark:text-slate-400">Cambiar</span>
+    </button>
 
-    <!-- Period Tabs -->
-    <div class="relative z-20 w-full bg-background-light dark:bg-background-dark px-4 pb-4 pt-3 shadow-[0_4px_10px_-10px_rgba(0,0,0,0.1)]">
-      <div class="flex h-12 w-full items-center justify-center rounded-2xl bg-slate-200 dark:bg-slate-800 p-1 max-w-lg mx-auto">
-        <button
-          v-for="p in periods"
-          :key="p.key"
-          type="button"
-          class="flex h-full flex-1 items-center justify-center rounded-xl px-2 transition-all text-sm font-semibold"
-          :class="store.activePeriod === p.key
-            ? 'bg-white dark:bg-slate-700 text-primary shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'"
-          @click="changePeriod(p.key)"
-        >
-          {{ p.label }}
-        </button>
+    <!-- Banner N3 de error u offline -->
+    <div
+      v-if="store.error"
+      role="alert"
+      data-testid="reports-error-banner"
+      class="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/30 p-4 flex items-center justify-between gap-3"
+    >
+      <div class="flex items-start gap-2.5 min-w-0">
+        <AlertCircle :size="20" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
+        <p class="text-sm text-[#ba1a1a] dark:text-rose-300">{{ store.error }}</p>
       </div>
+      <button
+        type="button"
+        data-testid="reports-retry-btn"
+        @click="retryAll"
+        class="min-h-[48px] px-3 rounded-lg bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-xs font-semibold text-[#1c1c13] dark:text-slate-100 inline-flex items-center gap-1.5 shrink-0 active:scale-95"
+      >
+        <RefreshCw :size="14" />
+        <span>Reintentar</span>
+      </button>
     </div>
 
-    <!-- Main Content -->
-    <main class="flex flex-col gap-6 px-4 pt-2 max-w-lg mx-auto w-full">
+    <!-- Skeleton mientras carga -->
+    <BaseListSkeleton v-else-if="store.isLoadingTimeSeries && !store.summary" :count="4" />
 
-      <!-- Loading Skeletons for Time Series -->
-      <div v-if="store.isLoadingTimeSeries" class="flex flex-col gap-6 animate-pulse">
-        <div class="h-24 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-          <div class="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-          <div class="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+    <template v-else-if="store.summary">
+      <!-- Titular comparativo en una línea -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <TrendingUp
+            v-if="isDeltaPositive"
+            :size="18"
+            class="text-[#0f766e] dark:text-[#14b8a6] shrink-0"
+          />
+          <TrendingDown
+            v-else
+            :size="18"
+            class="text-[#ba1a1a] dark:text-rose-400 shrink-0"
+          />
+          <p class="text-sm font-semibold text-[#1c1c13] dark:text-slate-100 truncate">
+            {{ comparativePrefix }}
+            <span
+              class="font-mono tabular-nums"
+              :class="isDeltaPositive ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#ba1a1a] dark:text-rose-400'"
+            >
+              {{ formatWithSign(Math.abs(revenueDelta)) }}
+            </span>
+            {{ isDeltaPositive ? 'arriba' : 'abajo' }} {{ comparativeScopeLabel }}
+          </p>
         </div>
-        <div class="h-16 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
-        <div class="h-40 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
       </div>
 
-      <!-- Offline / Error State (N3 Fail-Closed) -->
-      <div
-        v-else-if="!isOnline || store.error"
-        role="alert"
-        data-testid="financial-error-banner"
-        class="flex flex-col items-center gap-4 py-10 px-5 text-center rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/20"
-      >
-        <WifiOff v-if="!isOnline" :size="40" class="text-rose-500" />
-        <AlertTriangle v-else :size="40" class="text-rose-500" />
-        <p class="text-rose-700 dark:text-rose-300 text-sm font-medium">
-          {{ store.error || 'Sin conexión a internet. Reconecta para consultar el balance financiero.' }}
-        </p>
+      <!-- Bloque único de 3 cifras clave -->
+      <section aria-label="Cifras clave del período" class="space-y-1">
+        <div class="flex items-center justify-between px-4 py-3 min-h-[52px]">
+          <span class="text-base font-semibold text-[#1c1c13] dark:text-slate-100">Vendiste</span>
+          <span
+            data-testid="summary-revenue-value"
+            class="font-mono tabular-nums text-2xl font-bold text-[#1c1c13] dark:text-slate-100 text-right"
+          >
+            {{ formatWithSign(store.summary.revenue) }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between px-4 py-2.5 min-h-[48px]">
+          <span class="text-sm font-medium text-[#525c5a] dark:text-slate-400">Ganancia neta</span>
+          <span
+            data-testid="summary-net-profit-value"
+            class="font-mono tabular-nums text-lg font-bold text-right"
+            :class="store.summary.net_profit >= 0 ? 'text-[#0f766e] dark:text-[#14b8a6]' : 'text-[#ba1a1a] dark:text-rose-400'"
+          >
+            {{ formatWithSign(store.summary.net_profit) }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between px-4 py-2.5 min-h-[48px]">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-[#525c5a] dark:text-slate-400">Gastos</span>
+            <button
+              type="button"
+              data-testid="summary-expenses-detail-btn"
+              @click="showExpensesSheet = true"
+              class="min-h-[48px] -my-2.5 px-1 flex items-center text-xs font-semibold text-[#0f766e] dark:text-[#14b8a6] hover:underline active:scale-95"
+            >
+              Ver detalle ›
+            </button>
+          </div>
+          <span
+            data-testid="summary-expenses-value"
+            class="font-mono tabular-nums text-base font-semibold text-[#1c1c13] dark:text-slate-100 text-right"
+          >
+            {{ formatWithSign(store.summary.operational_expenses) }}
+          </span>
+        </div>
+      </section>
+
+      <!-- ¿Dónde está el dinero? -->
+      <section aria-label="¿Dónde está el dinero?" class="px-4 py-3 space-y-3">
+        <h2 class="text-base font-bold text-[#1c1c13] dark:text-slate-100">¿Dónde está el dinero?</h2>
+        <div v-for="bar in paymentBars" :key="bar.key" class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-[#1c1c13] dark:text-slate-200">{{ bar.label }}</span>
+            <span class="font-mono tabular-nums text-sm font-semibold text-[#1c1c13] dark:text-slate-100">
+              {{ formatWithSign(bar.amount) }}
+            </span>
+          </div>
+          <div class="w-full h-2 bg-[#f2eede] dark:bg-[#29303a] rounded-full overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-300"
+              :class="bar.barClass"
+              :style="{ width: `${bar.pct}%` }"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Dos filas planas de acceso contextual -->
+      <section aria-label="Accesos rápidos" class="space-y-2">
         <button
           type="button"
-          data-testid="financial-retry-btn"
-          @click="retry"
-          class="flex items-center gap-2 px-6 py-2 bg-primary text-white rounded-xl font-medium shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+          data-testid="summary-go-buy-btn"
+          @click="emit('go-buy')"
+          class="w-full min-h-[48px] bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-4 py-2.5 flex items-center justify-between hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a] active:scale-[0.99] transition-transform"
         >
-          <RefreshCcw :size="16" />
-          Reintentar
+          <span class="text-sm font-semibold text-[#1c1c13] dark:text-slate-100">Lista de compras</span>
+          <div class="flex items-center gap-2">
+            <span
+              v-if="urgentSupplyCount > 0"
+              class="px-2.5 py-0.5 rounded-full bg-[#ffedd5] dark:bg-amber-950/50 text-[#9a3412] dark:text-amber-300 text-xs font-semibold"
+            >
+              {{ urgentSupplyCount }} urgentes
+            </span>
+            <span
+              v-else
+              class="text-xs text-[#525c5a] dark:text-slate-400"
+            >
+              {{ store.smartSupply.length }} por pedir
+            </span>
+            <ChevronRight :size="20" class="text-[#525c5a] dark:text-slate-400" />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-testid="summary-go-overdue-btn"
+          @click="goToOverdueClients"
+          class="w-full min-h-[48px] bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl px-4 py-2.5 flex items-center justify-between hover:bg-[#f2eede]/60 dark:hover:bg-[#29303a] active:scale-[0.99] transition-transform"
+        >
+          <span class="text-sm font-semibold text-[#1c1c13] dark:text-slate-100">Fiado vencido</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-[#525c5a] dark:text-slate-400">
+              <span class="font-mono tabular-nums font-semibold text-[#1c1c13] dark:text-slate-100">
+                {{ formatWithSign(overdueDebtAmount) }}
+              </span>
+              · {{ overdueDebtClients }} clientes
+            </span>
+            <ChevronRight :size="20" class="text-[#525c5a] dark:text-slate-400" />
+          </div>
+        </button>
+      </section>
+    </template>
+
+    <!-- Sheet: Seleccionar período -->
+    <BaseModal
+      v-model="showPeriodSheet"
+      variant="sheet"
+      title="Seleccionar período"
+      showCloseButton
+    >
+      <div class="p-4 space-y-5">
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Atajos rápidos</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              @click="selectQuickPeriod('today')"
+              class="min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-xs font-semibold text-left active:scale-95"
+            >
+              Hoy · {{ formatShortDate(todayIso) }}
+            </button>
+            <button
+              type="button"
+              @click="selectQuickPeriod('week')"
+              class="min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-xs font-semibold text-left active:scale-95"
+            >
+              Últimos 7 días
+            </button>
+            <button
+              type="button"
+              @click="selectQuickPeriod('month')"
+              class="min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-xs font-semibold text-left active:scale-95"
+            >
+              Este mes
+            </button>
+            <button
+              type="button"
+              @click="selectFirstHalfMonth"
+              class="min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-xs font-semibold text-left active:scale-95"
+            >
+              {{ firstHalfLabel }}
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-[#525c5a] dark:text-slate-400">Rango personalizado</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="summary-date-from" class="block text-xs text-[#525c5a] dark:text-slate-400 mb-1">Desde</label>
+              <input
+                id="summary-date-from"
+                v-model="customFrom"
+                type="date"
+                :max="todayIso"
+                class="w-full min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-sm"
+              />
+            </div>
+            <div>
+              <label for="summary-date-to" class="block text-xs text-[#525c5a] dark:text-slate-400 mb-1">Hasta</label>
+              <input
+                id="summary-date-to"
+                v-model="customTo"
+                type="date"
+                :max="todayIso"
+                class="w-full min-h-[48px] px-3 rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-[#1c1c13] dark:text-slate-100 text-sm"
+              />
+            </div>
+          </div>
+          <p v-if="periodError" role="alert" class="text-xs font-medium text-[#ba1a1a] dark:text-rose-400">
+            {{ periodError }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="summary-apply-period-btn"
+          @click="applyCustomPeriod"
+          class="w-full min-h-[48px] rounded-xl bg-[#0f766e] text-white text-sm font-bold active:scale-[0.99] transition-transform"
+        >
+          Aplicar
         </button>
       </div>
+    </BaseModal>
 
-      <!-- Dashboard Content -->
-      <div v-else-if="store.summary" class="flex flex-col gap-6 animate-fade-in-up">
-
-        <!-- 1. Traffic Light Header -->
-        <header
-          class="p-5 rounded-2xl border flex items-center gap-4 shadow-sm"
-          :class="{
-            'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800/40': store.summary.traffic_light.status === 'green',
-            'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800/40': store.summary.traffic_light.status === 'red',
-            'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700': store.summary.traffic_light.status === 'gray',
-          }"
+    <!-- Sheet: Detalle de Gastos -->
+    <BaseModal
+      v-model="showExpensesSheet"
+      variant="sheet"
+      title="Detalle de gastos"
+      showCloseButton
+    >
+      <div class="p-4 space-y-4">
+        <div
+          v-if="expenseBreakdownRows.length === 0"
+          class="py-6 text-center text-sm text-[#525c5a] dark:text-slate-400"
+        >
+          Sin gastos registrados en este período.
+        </div>
+        <div
+          v-else
+          class="bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl divide-y divide-[#e6e3d3] dark:divide-[#333c48]"
         >
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-            :class="{
-              'bg-green-100 dark:bg-green-900/40': store.summary.traffic_light.status === 'green',
-              'bg-red-100 dark:bg-red-900/40': store.summary.traffic_light.status === 'red',
-              'bg-slate-200 dark:bg-slate-700': store.summary.traffic_light.status === 'gray',
-            }"
+            v-for="row in expenseBreakdownRows"
+            :key="row.label"
+            class="flex items-center justify-between px-4 py-3 min-h-[48px]"
           >
-            <TrendingUp v-if="store.summary.traffic_light.status === 'green'" :size="24" class="text-green-600 dark:text-green-400" />
-            <TrendingDown v-else-if="store.summary.traffic_light.status === 'red'" :size="24" class="text-red-500 dark:text-red-400" />
-            <BarChart3 v-else :size="24" class="text-slate-600 dark:text-slate-300" />
+            <span class="text-sm text-[#525c5a] dark:text-slate-300">{{ row.label }}</span>
+            <span class="font-mono tabular-nums text-sm font-semibold text-[#1c1c13] dark:text-slate-100">
+              {{ formatWithSign(row.amount) }}
+            </span>
           </div>
-          <p class="text-sm font-medium text-slate-700 dark:text-slate-300">
-            {{ sanitizedTrafficMessage }}
-          </p>
-        </header>
-
-        <!-- 2. KPI Hero Cards -->
-        <section class="flex flex-col gap-3">
-          <!-- Ventas Totales (Hero) -->
-          <div class="bg-white dark:bg-surface-dark p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm text-center">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Ingresos Netos del Período</p>
-            <h2 class="text-4xl font-black font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
-              {{ formatWithSign(store.summary.revenue) }}
-            </h2>
-            <p v-if="(store.summary.refunds_total || 0) > 0" class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-1.5">
-              Bruto: {{ formatWithSign(store.summary.gross_sales || store.summary.revenue) }} − Reembolsos: {{ formatWithSign(store.summary.refunds_total || 0) }}
-            </p>
+          <div class="flex items-center justify-between px-4 py-3 min-h-[48px] bg-[#f2eede]/50 dark:bg-[#29303a]/50">
+            <span class="text-sm font-bold text-[#1c1c13] dark:text-slate-100">Total gastos</span>
+            <span class="font-mono tabular-nums text-sm font-bold text-[#1c1c13] dark:text-slate-100">
+              {{ formatWithSign(store.summary?.operational_expenses ?? 0) }}
+            </span>
           </div>
-          <!-- Sub-KPIs: Flujo Financiero -->
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm text-center">
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Costo de Mercancía</p>
-              <p class="text-lg font-bold font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                {{ formatWithSign(store.summary.cogs) }}
-              </p>
-            </div>
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm text-center">
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Utilidad Bruta</p>
-              <p class="text-lg font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-                {{ formatWithSign(store.summary.gross_profit) }}
-              </p>
-              <p class="text-[10px] font-mono tabular-nums text-slate-400 mt-1">Margen: {{ store.summary.gross_margin }}%</p>
-            </div>
-            
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm text-center">
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gastos</p>
-              <p class="text-lg font-bold font-mono tabular-nums text-red-500 dark:text-red-400">
-                {{ formatWithSign(store.summary.operational_expenses) }}
-              </p>
-            </div>
-            <div
-              class="p-4 rounded-xl border shadow-sm text-center flex flex-col justify-center"
-              :class="store.summary.net_profit >= 0
-                ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/40'
-                : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800/40'"
-            >
-              <p
-                class="text-[10px] font-bold uppercase tracking-wider mb-1 inline-flex items-center justify-center gap-1"
-                :class="store.summary.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
-              >
-                <TrendingUp v-if="store.summary.net_profit >= 0" :size="12" />
-                <AlertTriangle v-else :size="12" />
-                <span>{{ store.summary.net_profit >= 0 ? 'Ganancia Neta' : 'Pérdida Neta' }}</span>
-              </p>
-              <p
-                class="text-lg font-bold font-mono tabular-nums"
-                :class="store.summary.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
-              >
-                {{ formatWithSign(Math.abs(store.summary.net_profit)) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Valor de Inventario -->
-          <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-2xl border border-blue-100 dark:border-blue-800/40 shadow-sm text-center flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <Package :size="20" class="text-blue-600 dark:text-blue-400" />
-              <p class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Capital en Stock</p>
-            </div>
-            <p class="text-xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-300 tracking-tight">
-              {{ formatWithSign(store.summary.inventory_value) }}
-            </p>
-          </div>
-        </section>
-
-        <!-- 3. Money Breakdown: "¿Dónde Está el Dinero?" -->
-        <section>
-          <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3 pl-1 flex items-center gap-1.5">
-            <Wallet :size="15" class="text-slate-400" />
-            <span>¿Dónde Está el Dinero?</span>
-          </h3>
-          <div class="grid grid-cols-3 gap-3">
-            <!-- Efectivo -->
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col items-center text-center gap-2">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                <Banknote :size="20" class="text-green-600 dark:text-green-400" />
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-400 block">Efectivo</span>
-                <span class="font-bold font-mono tabular-nums text-slate-800 dark:text-white block">
-                  {{ formatWithSign(store.summary.payment_breakdown.cash) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Transferencias -->
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col items-center text-center gap-2">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30">
-                <Smartphone :size="20" class="text-blue-600 dark:text-blue-400" />
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-400 block">Transferencias</span>
-                <span class="font-bold font-mono tabular-nums text-slate-800 dark:text-white block">
-                  {{ formatWithSign(store.summary.payment_breakdown.transfer) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Fiado -->
-            <div class="bg-white dark:bg-surface-dark p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col items-center text-center gap-2">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <BookOpen :size="20" class="text-amber-600 dark:text-amber-400" />
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-400 block">Fiado</span>
-                <span class="font-bold font-mono tabular-nums text-slate-800 dark:text-white block">
-                  {{ formatWithSign(store.summary.payment_breakdown.credit) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Client Ledger Widget (Snapshot) injected into Liquidity Section -->
-            <div class="col-span-3 mt-2">
-              <ClientLedgerWidget :ledger="store.clientLedger" :isLoading="store.isLoadingSnapshots" />
-            </div>
-          </div>
-
-          <!-- Desglose OPEX P&L al Costo (CHK-512) -->
-          <div v-if="store.summary.opex_breakdown" class="mt-4 bg-white dark:bg-surface-dark p-4 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Desglose de Gastos del Período
-              </h4>
-              <span class="text-xs font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                {{ formatWithSign(store.summary.opex_breakdown.total) }}
-              </span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60">
-                <span class="text-[10px] text-slate-400 block">Gastos en Caja</span>
-                <strong class="font-mono tabular-nums text-slate-800 dark:text-white">{{ formatWithSign(store.summary.opex_breakdown.cash_expenses) }}</strong>
-              </div>
-              <div class="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/30">
-                <span class="text-[10px] text-orange-600 dark:text-orange-400 block">Mermas (Costo)</span>
-                <strong class="font-mono tabular-nums text-orange-700 dark:text-orange-300">{{ formatWithSign(store.summary.opex_breakdown.merma_cost) }}</strong>
-              </div>
-              <div class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/30">
-                <span class="text-[10px] text-sky-600 dark:text-sky-400 block">Consumo Negocio</span>
-                <strong class="font-mono tabular-nums text-sky-700 dark:text-sky-300">{{ formatWithSign(store.summary.opex_breakdown.consumo_negocio_cost) }}</strong>
-              </div>
-              <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30">
-                <span class="text-[10px] text-indigo-600 dark:text-indigo-400 block">Consumo Personal</span>
-                <strong class="font-mono tabular-nums text-indigo-700 dark:text-indigo-300">{{ formatWithSign(store.summary.opex_breakdown.consumo_personal_cost) }}</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- Módulo Exclusivo Admin: Consumos / Retiros Personales (CHK-512) -->
-          <div v-if="store.summary.personal_consumptions_summary" class="mt-4 bg-white dark:bg-surface-dark p-4 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Consumos / Retiros Personales
-              </h4>
-              <div class="flex items-center gap-3 text-xs">
-                <span class="text-slate-500">
-                  Costo: <strong class="font-mono tabular-nums text-indigo-600 dark:text-indigo-400">{{ formatWithSign(store.summary.personal_consumptions_summary.total_cost) }}</strong>
-                </span>
-                <span class="text-slate-500">
-                  Ref.: <strong class="font-mono tabular-nums text-slate-800 dark:text-slate-200">{{ formatWithSign(store.summary.personal_consumptions_summary.total_reference_sale_price) }}</strong>
-                </span>
-              </div>
-            </div>
-
-            <div v-if="store.summary.personal_consumptions_summary.by_profile.length === 0" class="text-xs text-slate-400 italic py-2">
-              No se registran consumos personales en el período.
-            </div>
-            <div v-else class="divide-y divide-slate-100 dark:divide-slate-700/70">
-              <div
-                v-for="prof in store.summary.personal_consumptions_summary.by_profile"
-                :key="prof.profile_key"
-                class="py-2 flex items-center justify-between text-xs gap-2"
-              >
-                <div>
-                  <span class="font-bold text-slate-800 dark:text-slate-100">{{ prof.profile_name }}</span>
-                  <span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300">
-                    {{ prof.profile_role === 'owner' || prof.profile_role === 'manager' ? 'Admin' : 'Empleado' }}
-                  </span>
-                  <span class="text-[11px] text-slate-400 ml-2">{{ prof.movements_count }} retiros</span>
-                </div>
-                <div class="text-right font-mono tabular-nums">
-                  <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ formatWithSign(prof.total_cost) }}</span>
-                  <span class="text-[10px] text-slate-400 block">Ref: {{ formatWithSign(prof.total_reference_sale_price) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. Centro de Acción Orgánico -->
-        <section>
-          <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3 pl-1 flex items-center gap-1.5">
-            <Activity :size="15" class="text-slate-400" />
-            <span>Centro de Mando</span>
-          </h3>
-
-          <div class="flex flex-col gap-4">
-            <!-- Inventory Health Widget (Snapshot) -->
-            <InventoryHealthWidget :health="store.inventoryHealth" :isLoading="store.isLoadingSnapshots" />
-
-            <!-- Top Ventas List (Time-Series, Enlace Heterárquico -> /inventory?productId=) -->
-            <div class="bg-white dark:bg-surface-dark p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col gap-2">
-              <h4 class="font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-                <Flame :size="18" class="text-rose-500" />
-                <span>Top Ventas del Período</span>
-              </h4>
-
-              <div v-if="store.topProductsByUnits.length === 0" class="text-center py-6">
-                <Package :size="32" class="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
-                <p class="text-sm text-slate-400">No hay ventas registradas</p>
-              </div>
-
-              <button
-                v-for="(product, index) in store.topProductsByUnits.slice(0, 5)"
-                :key="product.product_id"
-                type="button"
-                data-testid="top-product-link"
-                @click="goToProduct(product.product_id)"
-                class="w-full text-left flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-xl border-b border-slate-50 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/60 active:scale-[0.99] transition-all cursor-pointer"
-              >
-                <!-- Ranking -->
-                <span
-                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black font-mono tabular-nums"
-                  :class="index < 3 ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'"
-                >
-                  #{{ index + 1 }}
-                </span>
-
-                <!-- Product Info -->
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{{ product.product_name }}</p>
-                  <p class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    Rota c/ {{ product.dias_rotacion }} d.
-                  </p>
-                </div>
-
-                <!-- Stats + Chevron -->
-                <div class="text-right shrink-0 flex items-center gap-1.5">
-                  <div>
-                    <p class="text-sm font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">{{ product.units_sold }}</p>
-                    <p class="text-[10px] text-slate-400 uppercase tracking-wider">uds</p>
-                  </div>
-                  <ChevronRight :size="16" class="text-slate-400" />
-                </div>
-              </button>
-            </div>
-          </div>
-        </section>
+        </div>
       </div>
-
-      <!-- Empty State (no summary at all) -->
-      <div v-else class="text-center py-16">
-        <Package :size="48" class="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-        <p class="text-slate-500 dark:text-slate-400 text-sm">Selecciona un período para ver tu resumen financiero</p>
-      </div>
-    </main>
+    </BaseModal>
   </div>
 </template>
-
-<style scoped>
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-</style>

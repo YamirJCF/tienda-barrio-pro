@@ -148,10 +148,10 @@ test.describe('Delta 07 — Fiados RBAC y Liquidación Total ($0)', () => {
     await page.getByTestId('payment-full-balance-btn').click();
     await page.getByTestId('confirm-payment-btn').click();
 
-    // 3. Verificar liquidación total: saldo 0 y estado visual saldado (emerald)
-    await expect(hero.locator('h1')).toHaveText(/^0$/);
-    await expect(hero.getByText('Saldo Pendiente')).toHaveClass(/text-emerald-600/);
-    await expect(hero.getByText(/^Uso:\s*0$/)).toBeVisible();
+    // 3. Verificar liquidación total: saldo 0 y estado visual saldado (teal #0f766e)
+    await expect(hero.locator('div.font-mono').first()).toHaveText(/^\$?\s*0$/);
+    await expect(hero.getByText('SALDO PENDIENTE')).toHaveClass(/text-\[#0f766e\]/);
+    await expect(hero.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     await walls.assertMobileLayoutAndTheme();
   });
 

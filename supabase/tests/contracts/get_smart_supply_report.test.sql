@@ -69,8 +69,8 @@ RESET ROLE;
 SELECT pg_temp.assert_invariant_zero(
     'INV_NO_PUBLIC_EXECUTE',
     (SELECT CASE
-        WHEN has_function_privilege('public', 'public.get_smart_supply_report(uuid)', 'EXECUTE')
-          OR has_function_privilege('anon', 'public.get_smart_supply_report(uuid)', 'EXECUTE')
+        WHEN has_function_privilege('public', 'public.get_smart_supply_report(uuid, integer, uuid)', 'EXECUTE')
+          OR has_function_privilege('anon', 'public.get_smart_supply_report(uuid, integer, uuid)', 'EXECUTE')
         THEN 1 ELSE 0 END),
     'PUBLIC y anon no deben tener privilegio EXECUTE'
 );
@@ -92,7 +92,7 @@ SELECT pg_temp.assert_invariant_zero(
 SELECT pg_temp.assert_invariant_zero(
     'INV_USES_ASSERT_STORE_ADMIN',
     (SELECT CASE
-        WHEN pg_get_functiondef('public.get_smart_supply_report(uuid)'::regprocedure) ILIKE '%assert_store_admin%'
+        WHEN pg_get_functiondef('public.get_smart_supply_report(uuid, integer, uuid)'::regprocedure) ILIKE '%assert_store_admin%'
         THEN 0 ELSE 1 END),
     'Debe delegar autorización en assert_store_admin'
 );

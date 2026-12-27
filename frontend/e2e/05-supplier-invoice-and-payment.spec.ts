@@ -59,10 +59,11 @@ test.describe('P1 05 — Factura de Proveedor Nuevo y Pago CxP', () => {
     await invoiceCard.locator('[data-testid^="pay-invoice-btn-"]').click();
 
     await page.getByTestId('pay-method-externo').click();
-    await page.getByRole('button', { name: 'TODO', exact: true }).click();
+    await page.getByRole('button', { name: 'Pagar todo', exact: true }).click();
     await page.getByRole('button', { name: /Confirmar Abono/i }).click();
 
     // 6. Confirmar estado Pagada en filtro Pagadas
+    await page.getByTestId('payables-status-filter').click();
     await page.getByTestId('filter-status-pagada').click();
     const paidCard = page
       .locator('[data-testid^="invoice-card-"]', { hasText: 'Distribuidora E2E' })

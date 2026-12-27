@@ -124,8 +124,8 @@ describe('CheckoutModal - Paginated 5-by-5 Fiado Client Selector', () => {
     } as any;
 
     configStore.paymentMethods = [
-      { code: 'cash', name: 'Efectivo', isActive: true, allowsChange: true, requiresReference: false, sortOrder: 1 },
-      { code: 'fiado', name: 'Fiado / Crédito', isActive: true, allowsChange: false, requiresReference: false, sortOrder: 2 },
+      { id: 'pm-cash', code: 'cash', name: 'Efectivo', isActive: true, allowsChange: true, requiresReference: false, sortOrder: 1 },
+      { id: 'pm-fiado', code: 'fiado', name: 'Fiado / Crédito', isActive: true, allowsChange: false, requiresReference: false, sortOrder: 2 },
     ];
 
     clientsStore.clients = [];
@@ -428,7 +428,7 @@ describe('CheckoutModal - Paginated 5-by-5 Fiado Client Selector', () => {
           rejectFirst = reject;
         });
       }
-      return { data: makeClientsCatalog().slice(0, 5), count: 5 };
+      return { data: makeClientsCatalog().slice(0, 5), count: 5, totalPortfolioDebt: new Decimal(0), debtorsCount: 0 };
     });
 
     const wrapper = mountModal();

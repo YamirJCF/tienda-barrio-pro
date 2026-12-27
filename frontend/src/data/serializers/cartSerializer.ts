@@ -26,7 +26,7 @@ export const serializeCartItem = (item: CartItem): SerializedCartItem => ({
   price: item.price.toString(),
   quantity: item.quantity.toString(),
   unit: item.measurementUnit,
-  isWeighable: item.isWeighable,
+  isWeighable: Boolean(item.isWeighable),
   subtotal: fromDecimal(item.subtotal),
 });
 

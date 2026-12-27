@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { useEmployeesStore } from '../stores/employees';
-import type { Employee, EmployeePermissions } from '../types'; // Correct import
-import { useAuthStore } from '../stores/auth'; 
+import type { Employee, EmployeePermissions } from '../types';
+import { useAuthStore } from '../stores/auth';
 import BaseModal from './ui/BaseModal.vue';
-import BaseInput from './ui/BaseInput.vue';
-import BaseButton from './ui/BaseButton.vue';
-import { User, IdCard, Lock } from 'lucide-vue-next';
+import { Check } from 'lucide-vue-next';
 import { useNotifications } from '../composables/useNotifications';
 
-// Props
 interface Props {
   modelValue: boolean;
   employeeId?: string; // UUID
@@ -22,7 +19,8 @@ const emit = defineEmits<{
 }>();
 
 const employeesStore = useEmployeesStore();
-const authStore = useAuthStore(); // Initialize AuthStore
+const authStore = useAuthStore();
+const { showSuccess } = useNotifications();
 
 // Form state (SDD-003-01: exactamente 4 permisos delegables, false por defecto)
 const formData = ref({
@@ -36,55 +34,17 @@ const formData = ref({
 });
 
 const isSubmitting = ref(false);
+const formError = ref<string | null>(null);
 
-// Computed properties
 const isEdit = computed(() => !!props.employeeId);
-
-const modalTitle = computed(() => 
-  isEdit.value ? 'Editar Empleado' : 'Nuevo Empleado'
-);
+const modalTitle = computed(() => (isEdit.value ? 'Editar Empleado' : 'Nuevo Empleado'));
 
 const isValid = computed(() => {
   const { name, username, pin } = formData.value;
-  // PIN is only required when creating new employee
   const pinValid = isEdit.value || pin.length === 4;
-  return (
-    name.trim().length >= 2 &&
-    username.trim().length >= 4 &&
-    pinValid
-  );
+  return name.trim().length >= 2 && username.trim().length >= 4 && pinValid;
 });
 
-const close = () => {
-  emit('update:modelValue', false);
-  resetForm();
-};
-
-const handleUsernameInput = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  // Ensure we only store valid characters if need be, but for now just let v-model handle it 
-  // or enforce numeric if inputmode is numeric. 
-  // Given inputmode="numeric", let's strip non-digits to be clean.
-  const val = input.value.replace(/\D/g, '');
-  formData.value.username = val;
-  
-  if (input.value !== val) {
-    input.value = val;
-  }
-};
-
-const handlePinInput = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  // Enforce 4 digits numeric
-  const val = input.value.replace(/\D/g, '').slice(0, 4);
-  formData.value.pin = val;
-  
-  if (input.value !== val) {
-    input.value = val;
-  }
-};
-
-// Methods
 const resetForm = () => {
   formData.value = {
     name: '',
@@ -95,40 +55,57 @@ const resetForm = () => {
     canOpenCloseCash: false,
     canManageRefunds: false,
   };
+  formError.value = null;
 };
 
+const close = () => {
+  if (isSubmitting.value) return;
+  emit('update:modelValue', false);
+  resetForm();
+};
 
+const handleUsernameInput = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const val = input.value.replace(/\D/g, '');
+  formData.value.username = val;
+  if (input.value !== val) {
+    input.value = val;
+  }
+};
 
-const { showError, showSuccess } = useNotifications();
+const handlePinInput = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const val = input.value.replace(/\D/g, '').slice(0, 4);
+  formData.value.pin = val;
+  if (input.value !== val) {
+    input.value = val;
+  }
+};
 
 const save = async () => {
-  if (!isValid.value) return;
+  if (!isValid.value || isSubmitting.value) return;
 
   isSubmitting.value = true;
+  formError.value = null;
+
   try {
     const baseData = {
       name: formData.value.name.trim(),
       username: formData.value.username.trim(),
-      pin: formData.value.pin || '', // Empty string means "don't update PIN" when editing
+      pin: isEdit.value ? '' : formData.value.pin,
       permissions: {
         canManageInventory: formData.value.canManageInventory,
         canFiar: formData.value.canFiar,
         canOpenCloseCash: formData.value.canOpenCloseCash,
         canManageRefunds: formData.value.canManageRefunds,
       },
-      isActive: true, 
-      storeId: authStore.currentUser?.storeId || authStore.currentStore?.id || '', // Inject storeId from AuthStore (Robust)
+      isActive: true,
+      storeId: authStore.currentUser?.storeId || authStore.currentStore?.id || '',
     };
 
     let employee: Employee | null;
 
     if (isEdit.value && props.employeeId) {
-      // PREVENTIVE CHECK: If trying to change PIN in Edit Mode
-      if (formData.value.pin && formData.value.pin.length > 0) {
-          showError('Por seguridad, el PIN no se puede cambiar aquí. Usa el botón "Cambiar PIN".');
-          isSubmitting.value = false;
-          return;
-      }
       employee = await employeesStore.updateEmployee(props.employeeId, baseData);
     } else {
       employee = await employeesStore.addEmployee(baseData);
@@ -137,30 +114,30 @@ const save = async () => {
     if (employee) {
       showSuccess(isEdit.value ? 'Empleado actualizado' : 'Empleado creado');
       emit('saved', employee, isEdit.value ? 'update' : 'create');
-      close();
+      emit('update:modelValue', false);
+      resetForm();
+    } else {
+      formError.value = 'No se recibió confirmación del servidor al guardar el empleado.';
     }
   } catch (e: any) {
-      showError(e.message);
+    formError.value = e?.message || 'Error inesperado al guardar el empleado.';
   } finally {
-      isSubmitting.value = false;
+    isSubmitting.value = false;
   }
 };
 
-
-
-// Load existing employee data for editing
 watch(
   () => [props.modelValue, props.employeeId],
   ([show, employeeId]) => {
+    formError.value = null;
     if (show && employeeId) {
       const employee = employeesStore.getEmployeeById(employeeId as string);
       if (employee) {
-        // Defensive: Handle legacy permission schemas
         const perms = (employee.permissions || {}) as Partial<EmployeePermissions>;
         formData.value = {
           name: employee.name,
           username: employee.username,
-          pin: employee.pin,
+          pin: '',
           canManageInventory: Boolean(perms.canManageInventory),
           canFiar: Boolean(perms.canFiar),
           canOpenCloseCash: Boolean(perms.canOpenCloseCash),
@@ -171,141 +148,182 @@ watch(
       resetForm();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 </script>
 
 <template>
   <BaseModal
     :model-value="modelValue"
-    @update:model-value="close"
+    variant="sheet"
     :title="modalTitle"
+    :show-close-button="true"
+    @update:model-value="(val) => !val && close()"
   >
-    <div class="px-6 space-y-6">
-      <!-- Basic Info -->
-      <div class="space-y-4">
-        <BaseInput
-           v-model="formData.name"
-           label="Nombre Completo"
-           placeholder="Ej: Juan Pérez"
-           :icon="User"
-        />
-
-        <BaseInput
-           v-model="formData.username"
-           @input="handleUsernameInput"
-           label="Usuario de Acceso"
-           placeholder="Número de teléfono o identificación"
-           :icon="IdCard"
-           type="tel"
-           inputmode="numeric"
-        />
-      </div>
-
-      <!-- Security Section -->
+    <form class="px-5 pb-5 pt-2 space-y-4" @submit.prevent="save">
+      <!-- Alerta N1 Inline Persistente -->
       <div
-        class="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800 space-y-3"
+        v-if="formError"
+        role="alert"
+        data-testid="employee-form-error"
+        class="p-3 rounded-xl bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800 text-xs font-semibold text-[#93000a] dark:text-red-300"
       >
-        <div class="flex items-center gap-2 text-primary font-medium">
-           <Lock :size="20" />
-           <span class="text-sm">Seguridad</span>
-        </div>
-        
-        <BaseInput
-            :model-value="formData.pin"
-            @input="handlePinInput"
-            label="Asignar PIN (4 dígitos)"
-            placeholder="••••"
-            type="tel"
-            inputmode="numeric"
-            class="text-center text-lg tracking-[0.5em] font-bold"
-            maxlength="4"
+        {{ formError }}
+      </div>
+
+      <!-- 1. Nombre Completo -->
+      <div class="space-y-1.5">
+        <label class="block text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]" for="employee-full-name">
+          Nombre Completo
+        </label>
+        <input
+          id="employee-full-name"
+          v-model="formData.name"
+          data-testid="employee-name-input"
+          type="text"
+          placeholder="Ej: Juan Pérez"
+          :disabled="isSubmitting"
+          class="w-full h-12 px-4 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all disabled:opacity-60"
         />
-        <p class="text-xs text-gray-500">El empleado usará este PIN para entrar.</p>
       </div>
 
-      <!-- Permissions -->
-      <div class="space-y-3 pb-6">
-        <label class="text-sm font-medium text-gray-600 dark:text-gray-400 block"
-          >Permisos</label
-        >
-
-        <label
-          class="flex items-center gap-3 p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/30 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-        >
-          <input
-            v-model="formData.canManageInventory"
-            class="size-5 rounded border-gray-300 text-primary focus:ring-primary"
-            type="checkbox"
-          />
-          <span class="text-sm font-medium text-gray-900 dark:text-white"
-            >Inventario completo</span
-          >
+      <!-- 2. Usuario de Acceso -->
+      <div class="space-y-1.5">
+        <label class="block text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]" for="employee-access-user">
+          Usuario de Acceso
         </label>
-
-        <label
-          class="flex items-center gap-3 p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/30 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-        >
-          <input
-            v-model="formData.canFiar"
-            class="size-5 rounded border-gray-300 text-primary focus:ring-primary"
-            type="checkbox"
-          />
-          <span class="text-sm font-medium text-gray-900 dark:text-white"
-            >Fiar y cobrar abonos</span
-          >
-        </label>
-
-        <label
-          class="flex items-center gap-3 p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/30 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-        >
-          <input
-            v-model="formData.canOpenCloseCash"
-            class="size-5 rounded border-gray-300 text-primary focus:ring-primary"
-            type="checkbox"
-          />
-          <span class="text-sm font-medium text-gray-900 dark:text-white"
-            >Abrir/cerrar caja</span
-          >
-        </label>
-
-        <label
-          class="flex items-center gap-3 p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/30 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-        >
-          <input
-            v-model="formData.canManageRefunds"
-            class="size-5 rounded border-gray-300 text-primary focus:ring-primary"
-            type="checkbox"
-          />
-          <span class="text-sm font-medium text-gray-900 dark:text-white"
-            >Reembolsos</span
-          >
-        </label>
+        <input
+          id="employee-access-user"
+          :value="formData.username"
+          data-testid="employee-username-input"
+          type="tel"
+          inputmode="numeric"
+          placeholder="Teléfono o cédula"
+          :disabled="isSubmitting"
+          @input="handleUsernameInput"
+          class="w-full h-12 px-4 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl text-sm font-mono tabular-nums text-[#1c1c13] dark:text-[#f5f1e1] placeholder:font-sans placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all disabled:opacity-60"
+        />
       </div>
-    </div>
 
-    <!-- Actions Footer -->
-    <template #footer>
-        <div class="p-6 pt-2 flex gap-3 bg-surface-light dark:bg-surface-dark">
-            <BaseButton
-                @click="close"
-                variant="secondary"
-                class="flex-1"
+      <!-- 3. PIN de acceso (solo al crear) -->
+      <div v-if="!isEdit" data-testid="employee-pin-section" class="space-y-1.5">
+        <label class="block text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]" for="employee-pin-code">
+          PIN de acceso (4 dígitos)
+        </label>
+        <input
+          id="employee-pin-code"
+          :value="formData.pin"
+          data-testid="employee-pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="• • • •"
+          :disabled="isSubmitting"
+          @input="handlePinInput"
+          class="w-full h-12 px-4 bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-xl font-mono text-lg text-center tracking-[0.4em] text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#6e7977] dark:placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-all disabled:opacity-60"
+        />
+      </div>
+
+      <!-- 4. Permisos (SDD-003-01: exactamente 4 delegables) -->
+      <div class="space-y-2">
+        <h3 class="text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">Permisos</h3>
+        <div class="space-y-0.5">
+          <label
+            class="flex items-center justify-between px-3.5 rounded-xl cursor-pointer min-h-[48px] hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
+          >
+            <span class="text-sm text-[#1c1c13] dark:text-[#f5f1e1]">Inventario completo</span>
+            <input
+              v-model="formData.canManageInventory"
+              class="sr-only peer"
+              type="checkbox"
+              :disabled="isSubmitting"
+            />
+            <span
+              class="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
+              :class="formData.canManageInventory ? 'bg-[#0f766e] border-[#0f766e]' : 'border-[#6e7977] dark:border-[#64748b]'"
             >
-                Cancelar
-            </BaseButton>
-            <BaseButton
-                @click="save"
-                :disabled="!isValid || isSubmitting"
-                :loading="isSubmitting"
-                variant="primary"
-                class="flex-1"
+              <Check v-if="formData.canManageInventory" :size="14" :stroke-width="3" class="text-white" />
+            </span>
+          </label>
+
+          <label
+            class="flex items-center justify-between px-3.5 rounded-xl cursor-pointer min-h-[48px] hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
+          >
+            <span class="text-sm text-[#1c1c13] dark:text-[#f5f1e1]">Fiar y cobrar abonos</span>
+            <input
+              v-model="formData.canFiar"
+              class="sr-only peer"
+              type="checkbox"
+              :disabled="isSubmitting"
+            />
+            <span
+              class="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
+              :class="formData.canFiar ? 'bg-[#0f766e] border-[#0f766e]' : 'border-[#6e7977] dark:border-[#64748b]'"
             >
-                Guardar
-            </BaseButton>
+              <Check v-if="formData.canFiar" :size="14" :stroke-width="3" class="text-white" />
+            </span>
+          </label>
+
+          <label
+            class="flex items-center justify-between px-3.5 rounded-xl cursor-pointer min-h-[48px] hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
+          >
+            <span class="text-sm text-[#1c1c13] dark:text-[#f5f1e1]">Abrir/cerrar caja</span>
+            <input
+              v-model="formData.canOpenCloseCash"
+              class="sr-only peer"
+              type="checkbox"
+              :disabled="isSubmitting"
+            />
+            <span
+              class="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
+              :class="formData.canOpenCloseCash ? 'bg-[#0f766e] border-[#0f766e]' : 'border-[#6e7977] dark:border-[#64748b]'"
+            >
+              <Check v-if="formData.canOpenCloseCash" :size="14" :stroke-width="3" class="text-white" />
+            </span>
+          </label>
+
+          <label
+            class="flex items-center justify-between px-3.5 rounded-xl cursor-pointer min-h-[48px] hover:bg-[#f2eede]/70 dark:hover:bg-[#29303a]/70 transition-colors"
+          >
+            <span class="text-sm text-[#1c1c13] dark:text-[#f5f1e1]">Reembolsos</span>
+            <input
+              v-model="formData.canManageRefunds"
+              class="sr-only peer"
+              type="checkbox"
+              :disabled="isSubmitting"
+            />
+            <span
+              class="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
+              :class="formData.canManageRefunds ? 'bg-[#0f766e] border-[#0f766e]' : 'border-[#6e7977] dark:border-[#64748b]'"
+            >
+              <Check v-if="formData.canManageRefunds" :size="14" :stroke-width="3" class="text-white" />
+            </span>
+          </label>
         </div>
+      </div>
+    </form>
+
+    <!-- Footer compacto alineado a la derecha -->
+    <template #footer>
+      <div class="px-5 py-3.5 border-t border-[#e6e3d3] dark:border-[#333c48] bg-[#fdf9e9] dark:bg-[#12161a] flex justify-end gap-2.5">
+        <button
+          type="button"
+          :disabled="isSubmitting"
+          @click="close"
+          class="h-11 min-h-[44px] px-4 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#3e4947] dark:text-[#e2e8f0] text-sm font-semibold hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          data-testid="employee-save-btn"
+          :disabled="!isValid || isSubmitting"
+          @click="save"
+          class="h-11 min-h-[44px] px-5 rounded-xl bg-[#0f766e] hover:bg-[#005c55] text-white text-sm font-semibold active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ isSubmitting ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
     </template>
   </BaseModal>
 </template>
-
-

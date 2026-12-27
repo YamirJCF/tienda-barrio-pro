@@ -68,6 +68,8 @@ vi.mock('../stores/inventory', () => ({
 
 vi.mock('../stores/cashRegister', () => ({
   useCashRegisterStore: () => ({
+    isOpen: true,
+    currentBalance: { toNumber: () => 125000 },
     syncFromBackend: vi.fn().mockResolvedValue(true),
   }),
 }));
@@ -81,6 +83,7 @@ vi.mock('../stores/notificationsStore', () => ({
 
 vi.mock('../stores/devices', () => ({
   useDevicesStore: () => ({
+    pendingRequests: [],
     fetchPendingRequests: vi.fn(),
   }),
 }));
@@ -324,16 +327,16 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
             difference: -2000,
           },
           financial_summary: {
-            total_sales_cash: 40000,
+            total_sales_cash: 57000,
             total_sales_nequi: 25000,
             total_sales_llave_bre: 10000,
             total_sales_transfer: 35000,
             total_credit_sales: 15000,
-            total_client_abonos: 5000,
+            total_client_abonos: 0,
             total_opex_expenses: 3000,
             total_refunds: 2000,
             total_supplier_payments: 12000,
-            net_cash_flow: 63000,
+            net_cash_flow: 75000,
           },
           movements: [],
           operational_noise: {
@@ -363,9 +366,86 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
     await flushPromises();
 
     expect(wrapper.text()).toContain('Ana Cajera');
-    expect(wrapper.text()).toContain('(2/3)');
-    expect(wrapper.text()).toContain('Pagos a Proveedores');
+    expect(wrapper.text()).toContain('Intentos de conteo (2/3)');
+    expect(wrapper.text()).toContain('$ 90000');
+
+    // Abrir "Ver desglose completo"
+    await wrapper.find('[data-testid="shift-toggle-breakdown"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Base inicial');
+    expect(wrapper.text()).toContain('$ 50000');
+    expect(wrapper.text()).toContain('Ingresos en efectivo');
+    expect(wrapper.text()).toContain('$ 57000');
+    expect(wrapper.text()).toContain('Gastos de caja');
+    expect(wrapper.text()).toContain('-$ 3000');
+    expect(wrapper.text()).toContain('Reembolsos');
+    expect(wrapper.text()).toContain('-$ 2000');
+    expect(wrapper.text()).toContain('Pagos a proveedores');
+    expect(wrapper.text()).toContain('-$ 12000');
+    // Suma del desglose con pagos a proveedores: 50000 + 57000 - 3000 - 2000 - 12000 = 90000
+    expect(50000 + 57000 - 3000 - 2000 - 12000).toBe(90000);
+    expect(wrapper.text()).toContain('Novedades del turno');
     expect(wrapper.text()).toContain('Anulación Ticket #55');
+    // Fiado sin sessionSummary usa report.financial_summary.total_credit_sales
+    expect(wrapper.text()).toContain('Fiado:');
+    expect(wrapper.text()).toContain('$ 15000');
+
+    // Turno limpio sin pagos a proveedores, sin novedades y con 1 intento de conteo
+    mockRpc.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          session: {
+            id: 'sess-clean',
+            store_id: 'store-1',
+            status: 'closed',
+            forced_close: false,
+            forced_close_without_count: false,
+            closing_attempts: 1,
+            opened_at: '2026-11-19T08:00:00Z',
+            closed_at: '2026-11-19T20:00:00Z',
+            opened_by_name: 'Ana Cajera',
+            opened_by_role: 'employee',
+            closed_by_name: 'Don Carlos',
+            closed_by_role: 'owner',
+            opening_balance: 50000,
+            expected_balance: 90000,
+            actual_balance: 90000,
+            difference: 0,
+          },
+          financial_summary: {
+            total_sales_cash: 45000,
+            total_sales_nequi: 0,
+            total_sales_llave_bre: 0,
+            total_sales_transfer: 0,
+            total_credit_sales: 0,
+            total_client_abonos: 0,
+            total_opex_expenses: 3000,
+            total_refunds: 2000,
+            total_supplier_payments: 0,
+            net_cash_flow: 40000,
+          },
+          movements: [],
+          operational_noise: { voided_sales: [], security_alerts: [] },
+        },
+      },
+      error: null,
+    });
+
+    const cleanWrapper = mount(ShiftForensicDetailModal, {
+      props: { modelValue: true, sessionId: 'sess-clean' },
+      global: { stubs: { Teleport: true, BaseButton: { template: '<button><slot /></button>' } } },
+    });
+    await flushPromises();
+    await cleanWrapper.find('[data-testid="shift-toggle-breakdown"]').trigger('click');
+    await flushPromises();
+
+    // Suma del desglose sin pagos a proveedores: 50000 + 45000 - 3000 - 2000 = 90000
+    expect(50000 + 45000 - 3000 - 2000).toBe(90000);
+    expect(cleanWrapper.text()).not.toContain('Intentos de conteo');
+    expect(cleanWrapper.text()).not.toContain('Pagos a proveedores');
+    expect(cleanWrapper.text()).not.toContain('Novedades del turno');
 
     mockRpc.mockResolvedValueOnce({
       data: null,
@@ -397,7 +477,10 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
     expect(mockRpc).not.toHaveBeenCalledWith('get_daily_summary', expect.anything());
     expect(empWrapper.find('[data-test="admin-kpi-grid"]').exists()).toBe(false);
     expect(empWrapper.find('[data-test="employee-shift-card"]').exists()).toBe(true);
-    expect(empWrapper.text()).not.toContain('Caja Real');
+    expect(empWrapper.text()).not.toContain('Caja:');
+    expect(empWrapper.text()).not.toContain('$ 125000');
+    expect(empWrapper.text()).not.toContain('VENTAS HOY');
+    expect(empWrapper.text()).toContain('Abierta');
     expect(empWrapper.text()).not.toContain('Ver Clientes');
     expect(empWrapper.text()).not.toContain('Gestionar Productos');
     expect(empWrapper.text()).toContain('Mis Movimientos del Turno');
@@ -429,7 +512,12 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
 
     expect(mockRpc).toHaveBeenCalledWith('get_daily_summary', { p_store_id: 'store-1' });
     expect(adminWrapper.find('[data-test="admin-kpi-grid"]').exists()).toBe(true);
-    expect(adminWrapper.text()).toContain('Caja Real');
+    expect(adminWrapper.text()).toContain('Caja:');
+    expect(adminWrapper.text()).toContain('$ 125000');
+    expect(adminWrapper.text()).toContain('VENTAS HOY');
+    expect(adminWrapper.text()).toContain('$ 50000');
+    expect(adminWrapper.text()).toContain('$ 30000');
+    expect(adminWrapper.text()).toContain('$ 20000');
   });
 
   it('[CHK-305 / B3-5] cashRepository.getMultichannelCashHistory y ShiftForensicDetailModal filtran por canal vía RPC y propagan ADMIN_ONLY_ACTION', async () => {
@@ -458,14 +546,14 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
           financial_summary: {
             total_sales_cash: 25000,
             total_sales_nequi: 15000,
-            total_sales_llave_bre: 0,
-            total_sales_transfer: 15000,
-            total_credit_sales: 0,
+            total_sales_llave_bre: 8000,
+            total_sales_transfer: 23000,
+            total_credit_sales: 12000,
             total_client_abonos: 0,
             total_opex_expenses: 0,
             total_refunds: 0,
             total_supplier_payments: 0,
-            net_cash_flow: 40000,
+            net_cash_flow: 48000,
           },
           movements: [],
           operational_noise: { voided_sales: [], security_alerts: [] },
@@ -479,6 +567,17 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
       global: { stubs: { Teleport: true, BaseButton: { template: '<button><slot /></button>' } } },
     });
     await flushPromises();
+
+    await wrapper.find('[data-testid="shift-toggle-breakdown"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Otros canales del turno');
+    expect(wrapper.text()).toContain('Nequi:');
+    expect(wrapper.text()).toContain('$ 15000');
+    expect(wrapper.text()).toContain('Llave Bre-B:');
+    expect(wrapper.text()).toContain('$ 8000');
+    expect(wrapper.text()).toContain('Fiado:');
+    expect(wrapper.text()).toContain('$ 12000');
 
     mockRpc.mockResolvedValueOnce({
       data: {
@@ -502,14 +601,17 @@ describe('Fase 3 Ola 3 — Reportes y Auditoría 100% Admin-only + Mis Movimient
       error: null,
     });
 
-    await wrapper.find('[data-test="shift-channel-filters"] button[data-channel="nequi"]').trigger('click');
-    await flushPromises();
-
+    const multichannelRes = await cashRepository.getMultichannelCashHistory({
+      storeId: 'store-1',
+      sessionId: 'sess-99',
+      paymentMethod: 'nequi',
+    });
     expect(mockRpc).toHaveBeenCalledWith(
       'rpc_obtener_historial_caja_multicanal',
       expect.objectContaining({ p_store_id: 'store-1', p_session_id: 'sess-99', p_payment_method: 'nequi' })
     );
-    expect(wrapper.text()).toContain('Venta #201 Nequi');
+    expect(multichannelRes.count).toBe(1);
+    expect(multichannelRes.data[0].description).toBe('Venta #201 Nequi');
 
     mockRpc.mockResolvedValueOnce({
       data: null,

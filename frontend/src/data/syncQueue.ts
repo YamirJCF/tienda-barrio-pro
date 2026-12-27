@@ -123,7 +123,7 @@ async function resolveReadablePayload(db: IDBPDatabase<SyncDB>, item: QueueItem)
 
     try {
         const cryptoKey = resolveSessionReader()?.getCryptoKey() ?? null;
-        if (cryptoKey) {
+        if (cryptoKey && rawPayload.cipherText && rawPayload.iv) {
             const cipherBuffer = new Uint8Array(rawPayload.cipherText).buffer;
             const ivArray = new Uint8Array(rawPayload.iv);
             return await decryptData(cipherBuffer, ivArray, cryptoKey);

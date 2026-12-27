@@ -33,10 +33,13 @@ export interface PersonalConsumptionsSummary {
 }
 
 export interface FinancialReportPayload {
+    calculated_at?: string;
     period: { start: string; end: string };
     gross_sales?: number;
     refunds_total?: number;
     revenue: number;
+    previous_revenue?: number;
+    revenue_delta?: number;
     cogs: number;
     gross_profit: number;
     gross_margin: number;
@@ -131,15 +134,64 @@ export interface DailySummary {
     reminder: Reminder;
 }
 
+export type ProductPerformanceBand = 'rinde_bien' | 'normal' | 'rinde_poco';
+export type ProductExcludeReason = 'agotado' | 'nuevo' | 'sin_ventas';
+
+export interface ProductPerformanceItem {
+    product_id: string;
+    product_name: string;
+    band: ProductPerformanceBand;
+    units_sold: number;
+    measurement_unit: string;
+    dias_rotacion: number;
+    stock_actual: number;
+    sales_share_pct: number;
+    revenue: number;
+}
+
+export interface ProductPerformanceExcludedItem {
+    product_id: string;
+    product_name: string;
+    reason: ProductExcludeReason;
+    stock_actual: number;
+    measurement_unit: string;
+    created_at: string;
+}
+
+export interface ProductPerformancePayload {
+    calculated_at: string;
+    period: { start: string; end: string };
+    counts: {
+        rinde_bien: number;
+        normal: number;
+        rinde_poco: number;
+        excluded: number;
+    };
+    band_share_pct: {
+        rinde_bien: number;
+        normal: number;
+        rinde_poco: number;
+    };
+    products: ProductPerformanceItem[];
+    excluded: ProductPerformanceExcludedItem[];
+}
+
 export interface SmartSupplyItem {
     product_id: string;
     product_name: string;
     current_stock: number;
+    measurement_unit?: string;
     velocity: number;
     doi: number;
+    days_remaining?: number;
+    suggested_qty?: number;
     revenue_at_risk: number;
     status: 'CRITICAL' | 'WARNING' | 'OK' | 'LEARNING' | 'UNKNOWN';
     suggestion: string;
+    supplier_id?: string | null;
+    supplier_name?: string | null;
+    lead_time_days?: number;
+    calculated_at?: string;
 }
 
 export const reportsRepository = {
@@ -220,12 +272,41 @@ export const reportsRepository = {
         return data as unknown as DailySummary;
     },
 
-    async getSmartSupplyReport(storeId: string): Promise<SmartSupplyItem[]> {
+    async getProductPerformance(
+        storeId: string,
+        startDate: string,
+        endDate: string
+    ): Promise<ProductPerformancePayload | undefined> {
+        const supabase = getSupabaseClient();
+        if (!supabase) return undefined;
+        const { data, error } = await supabase.rpc('rpc_get_product_performance', {
+            p_store_id: storeId,
+            p_start_date: startDate,
+            p_end_date: endDate,
+        });
+        if (error) throw error;
+        return data as unknown as ProductPerformancePayload;
+    },
+
+    async getSmartSupplyReport(
+        storeId: string,
+        coverageDays = 7,
+        supplierId?: string | null
+    ): Promise<SmartSupplyItem[]> {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error('Sin conexión con el servidor');
-        const { data, error } = await supabase.rpc('get_smart_supply_report', {
+        const params: {
+            p_store_id: string;
+            p_coverage_days?: number;
+            p_supplier_id?: string;
+        } = {
             p_store_id: storeId,
-        });
+            p_coverage_days: coverageDays,
+        };
+        if (supplierId) {
+            params.p_supplier_id = supplierId;
+        }
+        const { data, error } = await supabase.rpc('get_smart_supply_report', params);
         if (error) throw error;
         return (data ?? []) as unknown as SmartSupplyItem[];
     },

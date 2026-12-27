@@ -5,6 +5,7 @@ import { ALLOWED_POS_PAYMENT_CODES } from '../stores/config';
 import { useAuthStore } from '../stores/auth';
 import { useEmployeesStore } from '../stores/employees';
 import BottomNav from '../components/BottomNav.vue';
+import DashboardView from '../views/DashboardView.vue';
 import EmployeeFormModal from '../components/EmployeeFormModal.vue';
 import EmployeeManagerView from '../views/EmployeeManagerView.vue';
 import PayInvoiceModal from '../components/suppliers/PayInvoiceModal.vue';
@@ -53,17 +54,24 @@ vi.mock('../composables/useNotifications', () => ({
   }),
 }));
 
+vi.mock('../components/common/SyncIndicator.vue', () => ({
+  default: { template: '<span />' },
+}));
+
 vi.mock('../stores/cashRegister', () => ({
   useCashRegisterStore: () => ({
     isOpen: true,
     isStaleSession: false,
-    currentBalance: 100000,
+    currentBalance: { toNumber: () => 100000 },
+    syncFromBackend: vi.fn().mockResolvedValue(true),
   }),
 }));
 
 vi.mock('../stores/payables', () => ({
   usePayablesStore: () => ({
     payInvoice: vi.fn().mockResolvedValue({ success: true }),
+    summary: { overdueCount: 0 },
+    fetchPayables: vi.fn().mockResolvedValue([]),
   }),
 }));
 
@@ -273,11 +281,68 @@ describe('Fase 3 Ola 1 — RBAC 4 Permisos, Continuidad <24h, Snapshots y Canale
     );
 
     const wrapper = mount(BottomNav);
+    expect(wrapper.text()).toContain('Inicio');
     expect(wrapper.text()).toContain('Vender');
-    expect(wrapper.text()).toContain('Clientes');
     expect(wrapper.text()).not.toContain('Productos');
     expect(wrapper.text()).not.toContain('Reportes');
     expect(wrapper.text()).not.toContain('Admin');
+
+    // Acceso a /clients desde DashboardView para empleado con canFiar: true
+    const dashWrapper = mount(DashboardView, {
+      global: {
+        stubs: {
+          BottomNav: true,
+          UserProfileSidebar: true,
+          SyncIndicator: true,
+        },
+      },
+    });
+    await flushPromises();
+    const clientsBtn = dashWrapper.findAll('button').find((b) => b.text().includes('Ver Clientes'));
+    expect(clientsBtn).toBeDefined();
+    await clientsBtn!.trigger('click');
+    expect(mockPush).toHaveBeenCalledWith('/clients');
+
+    // Empleado con canManageInventory: true ve Productos en BottomNav, pero sigue sin Reportes
+    authStore.loginAsEmployee(
+      {
+        id: 'emp-3',
+        name: 'Marta',
+        username: '2003',
+        permissions: {
+          canManageInventory: true,
+          canFiar: false,
+          canOpenCloseCash: false,
+          canManageRefunds: false,
+        },
+      },
+      'store-1',
+    );
+    const invWrapper = mount(BottomNav);
+    expect(invWrapper.text()).toContain('Inicio');
+    expect(invWrapper.text()).toContain('Vender');
+    expect(invWrapper.text()).toContain('Productos');
+    expect(invWrapper.text()).not.toContain('Reportes');
+
+    // Admin ve los 4 destinos de BottomNav
+    authStore.currentUser = {
+      id: 'admin-1',
+      name: 'Don Carlos',
+      email: 'carlos@tienda.co',
+      type: 'admin',
+      storeId: 'store-1',
+      permissions: {
+        canManageInventory: true,
+        canFiar: true,
+        canOpenCloseCash: true,
+        canManageRefunds: true,
+      },
+    } as NonNullable<typeof authStore.currentUser>;
+    const adminWrapper = mount(BottomNav);
+    expect(adminWrapper.text()).toContain('Inicio');
+    expect(adminWrapper.text()).toContain('Vender');
+    expect(adminWrapper.text()).toContain('Productos');
+    expect(adminWrapper.text()).toContain('Reportes');
   });
 
   it('[CHK-114] Config y PayInvoiceModal usan efectivo, nequi y llave_bre sin Daviplata ni bre legacy', () => {

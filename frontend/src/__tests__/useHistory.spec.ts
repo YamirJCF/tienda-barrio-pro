@@ -137,28 +137,30 @@ describe('useHistory — Historial de Caja (get_history_caja)', () => {
     await history.fetchHistory('cash', 'month');
 
     expect(history.error.value).toBeNull();
-    expect(history.items.value).toHaveLength(3);
+    // Opción A (C6 vs C2): Historial solo audita turnos cerrados; el turno abierto vive en /cash-control
+    expect(history.items.value).toHaveLength(2);
+    expect(history.items.value.some((i) => i.id === 'session-open-1')).toBe(false);
 
-    const [openItem, forcedRecItem, closedOkItem] = history.items.value;
-    expect(openItem.title).toBe('Turno Abierto');
-    expect(openItem.amount).toBe(70000);
-    expect(openItem.badge?.text).toBe('Abierto');
-
+    const [forcedRecItem, closedOkItem] = history.items.value;
+    expect(forcedRecItem.id).toBe('session-forced-rec-1');
     expect(forcedRecItem.title).toBe('Turno Cerrado (Reconciliado)');
     expect(forcedRecItem.subtitle).toContain('Faltante:');
     expect(forcedRecItem.badge?.text).toBe('Forzado · Reconciliado');
 
+    expect(closedOkItem.id).toBe('session-closed-ok-1');
     expect(closedOkItem.title).toBe('Turno Cerrado');
     expect(closedOkItem.subtitle).toContain('Cuadrada');
     expect(closedOkItem.badge?.text).toBe('Cerrado');
 
-    // Probar filtro de sub-eventos APERTURA y CIERRE
     history.eventTypeFilter.value = 'APERTURA';
-    expect(history.filteredItems.value).toHaveLength(1);
-    expect(history.filteredItems.value[0].id).toBe('session-open-1');
+    expect(history.filteredItems.value).toHaveLength(0);
 
     history.eventTypeFilter.value = 'CIERRE';
     expect(history.filteredItems.value).toHaveLength(2);
+    expect(history.filteredItems.value.map((i) => i.id)).toEqual([
+      'session-forced-rec-1',
+      'session-closed-ok-1',
+    ]);
   });
 });
 

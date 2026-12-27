@@ -1,14 +1,12 @@
 {
   "schemaVersion": "1.0.0",
-  "adrVersion": "UX-ADR-009",
+  "adrVersion": "UX-ADR-013",
   "authorizedToastEngine": "frontend/src/components/ToastNotification.vue",
   "bottomNavRoutes": [
     "/",
     "/pos",
     "/inventory",
-    "/reports",
-    "/clients",
-    "/admin"
+    "/reports"
   ],
   "globalOverlaysInAppVue": [
     "GlobalNetworkHandler",
@@ -107,6 +105,7 @@
       "name": "reports",
       "path": "/reports",
       "aliases": ["/admin/financial-dashboard", "/history"],
+      "tabs": ["summary", "products", "buy", "history"],
       "view": "frontend/src/views/ReportsHubView.vue",
       "context": "C6",
       "archetype": "E",
@@ -126,6 +125,15 @@
       "name": "employees",
       "path": "/employees",
       "view": "frontend/src/views/EmployeeManagerView.vue",
+      "context": "C7",
+      "archetype": "B",
+      "guard": "isAdmin",
+      "status": "canonica"
+    },
+    {
+      "name": "account",
+      "path": "/account",
+      "view": "frontend/src/views/AccountSettingsView.vue",
       "context": "C7",
       "archetype": "B",
       "guard": "isAdmin",

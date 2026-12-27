@@ -362,6 +362,58 @@ export function useHistory() {
         }
     };
 
+    const fetchAllHistory = async (preset?: DatePreset) => {
+        if (!authStore.currentStore) return;
+        if (preset) dateFilter.value = preset;
+
+        searchQuery.value = '';
+
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            isLoading.value = false;
+            items.value = [];
+            error.value = 'Sin conexión a internet. El historial de auditoría requiere conexión en línea.';
+            return;
+        }
+
+        isLoading.value = true;
+        error.value = null;
+        items.value = [];
+
+        const storeId = authStore.currentStore.id;
+        const collected: HistoryItem[] = [];
+        const errors: string[] = [];
+
+        const runCollector = async (fn: (sid: string) => Promise<void>) => {
+            items.value = [];
+            error.value = null;
+            try {
+                await fn(storeId);
+                if (error.value) {
+                    errors.push(error.value);
+                } else {
+                    collected.push(...items.value);
+                }
+            } catch (e: unknown) {
+                const msg = e instanceof Error ? e.message : 'Error al cargar historial';
+                errors.push(msg);
+            }
+        };
+
+        try {
+            await runCollector(fetchSalesLogs);
+            await runCollector(fetchCashLogs);
+            await runCollector(fetchInventoryLogs);
+            await runCollector(fetchExpenseLogs);
+            await runCollector(fetchCreditLogs);
+
+            collected.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            items.value = collected;
+            error.value = collected.length === 0 && errors.length > 0 ? errors[0] : null;
+        } finally {
+            isLoading.value = false;
+        }
+    };
+
     // =============================================
     // Sales — via RPC get_history_ventas
     // =============================================
@@ -428,7 +480,9 @@ export function useHistory() {
             return;
         }
 
-        items.value = rows.map(session => {
+        items.value = rows
+            .filter(session => session.status === 'closed')
+            .map(session => {
             const isClosed = session.status === 'closed';
             const isForced = Boolean(session.forced_close);
             const hasActualBalance = session.actual_balance !== null && session.actual_balance !== undefined;
@@ -465,8 +519,8 @@ export function useHistory() {
             const amountFormatted = !isClosed
                 ? formatCurrency(netBalance)
                 : isPendingReconciliation
-                    ? (hasExpectedBalance ? `Esp: ${formatCurrency(session.expected_balance)}` : 'Pendiente arqueo')
-                    : formatCurrency(session.actual_balance);
+                    ? (hasExpectedBalance ? `Esp: ${formatCurrency(session.expected_balance ?? 0)}` : 'Pendiente arqueo')
+                    : formatCurrency(session.actual_balance ?? 0);
 
             const closedByLabel = session.closed_by_name || (isForced ? 'Sistema (24h)' : 'Sin registro');
             const eventType = session.event_type || (isClosed ? 'CIERRE' : 'APERTURA');
@@ -490,12 +544,12 @@ export function useHistory() {
                 type: 'cash' as HistoryType,
                 title,
                 subtitle: isClosed
-                    ? `Base: ${formatCurrency(session.opening_balance)} · Ingresos: ${formatCurrency(session.total_income)} · ${diffText}`
+                    ? `Base: ${formatCurrency(session.opening_balance)} · Ingresos: ${formatCurrency(session.total_income ?? 0)} · ${diffText}`
                     : `Base: ${formatCurrency(session.opening_balance)} · ${session.total_movements} movimientos`,
                 date: isClosed ? (session.closed_at || session.opened_at) : session.opened_at,
                 amount: isClosed && hasActualBalance ? Number(session.actual_balance) : Number(netBalance),
                 amountFormatted,
-                user: isClosed ? `${session.opened_by_name} → ${closedByLabel}` : session.opened_by_name,
+                user: isClosed ? `${session.opened_by_name ?? 'Sin registro'} → ${closedByLabel}` : (session.opened_by_name ?? 'Sin registro'),
                 icon: 'vault',
                 colorClass,
                 badge,
@@ -721,6 +775,7 @@ export function useHistory() {
         activeDateLabel,
         hasActiveFilters,
         fetchHistory,
+        fetchAllHistory,
         setCustomDateRange,
         getDateRange,
         resetFilters,

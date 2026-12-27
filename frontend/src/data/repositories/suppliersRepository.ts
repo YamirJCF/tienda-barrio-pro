@@ -115,8 +115,8 @@ export const suppliersRepository = {
     }): Promise<PayablesListResponse> {
         const { data, error } = await supabase.rpc('rpc_obtener_cuentas_por_pagar', {
             p_store_id: params.storeId,
-            p_status: params.status || null,
-            p_supplier_id: params.supplierId || null,
+            p_status: (params.status || null) as unknown as string | undefined,
+            p_supplier_id: (params.supplierId || null) as unknown as string | undefined,
             p_limit: params.limit,
             p_offset: params.offset,
         });
@@ -135,11 +135,11 @@ export const suppliersRepository = {
         const useSupplierId = Boolean(params.supplierId);
         const { data, error } = await supabase.rpc('rpc_crear_factura_proveedor', {
             p_store_id: params.storeId,
-            p_supplier_id: useSupplierId ? params.supplierId : null,
-            p_supplier_name: useSupplierId ? null : (params.supplierName?.trim() || null),
+            p_supplier_id: (useSupplierId ? params.supplierId : null) as unknown as string | undefined,
+            p_supplier_name: (useSupplierId ? null : (params.supplierName?.trim() || null)) as unknown as string | undefined,
             p_total_amount: params.totalAmount,
-            p_due_date: params.dueDate || null,
-            p_invoice_number: params.invoiceNumber || null,
+            p_due_date: (params.dueDate || null) as unknown as string | undefined,
+            p_invoice_number: (params.invoiceNumber || null) as unknown as string | undefined,
         });
         if (error) throw error;
         return (data ?? { success: false }) as unknown as CreateInvoiceResponse;
@@ -155,7 +155,7 @@ export const suppliersRepository = {
             p_invoice_id: params.invoiceId,
             p_amount: params.amount,
             p_payment_method: params.paymentMethod,
-            p_description: params.description ?? null,
+            p_description: (params.description ?? null) as unknown as string | undefined,
         });
         if (error) throw error;
         return (data ?? null) as unknown as PayInvoiceResponse | null;

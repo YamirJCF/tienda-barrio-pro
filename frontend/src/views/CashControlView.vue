@@ -148,6 +148,7 @@ const resolveAuthorizedTab = (requested?: unknown): CashTab => {
 };
 
 const activeTab = ref<CashTab>(resolveAuthorizedTab(route?.query?.tab));
+const isHeaderCollapsed = ref(false);
 
 const normalizeRouteTabIfNeeded = (requested: unknown, resolved: CashTab) => {
   if (!route || typeof router.replace !== 'function') return;
@@ -161,6 +162,7 @@ watch(
   ([requested]) => {
     const resolved = resolveAuthorizedTab(requested);
     activeTab.value = resolved;
+    isHeaderCollapsed.value = false;
     normalizeRouteTabIfNeeded(requested, resolved);
   },
   { immediate: true }
@@ -170,6 +172,7 @@ const selectTab = (tab: CashTab) => {
   if (isForcedGateLocked.value && tab !== 'shift') return;
   const resolved = resolveAuthorizedTab(tab);
   activeTab.value = resolved;
+  isHeaderCollapsed.value = false;
   if (route && typeof router.replace === 'function') {
     router.replace({ query: { ...route.query, tab: resolved } });
   }
@@ -288,7 +291,21 @@ const title = computed(() => {
 
 const buttonText = computed(() => {
   if (isStale.value) return 'CERRAR TURNO EXPIRADO';
-  return isOpening.value ? 'ABRIR TURNO' : 'CERRAR CAJA';
+  return isOpening.value ? 'Abrir Turno' : 'Cerrar Caja';
+});
+
+const shiftOpenedMeta = computed(() => {
+  const raw = cashRegisterStore.currentSession?.openingTime;
+  if (!raw) return '';
+  const openedDate = new Date(raw);
+  if (Number.isNaN(openedDate.getTime())) return '';
+  const timeStr = openedDate.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+  const diffMs = Math.max(0, Date.now() - openedDate.getTime());
+  const totalMins = Math.floor(diffMs / 60000);
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  const elapsed = hours >= 1 ? `Hace ${hours}h` : mins >= 1 ? `Hace ${mins}m` : 'Recién abierto';
+  return `${timeStr} · ${elapsed}`;
 });
 
 // Form State (POL-SEG-01 v1.5: Nace vacío = null para prohibir envíos en blanco; solo Efectivo físico del cajón)
@@ -413,269 +430,355 @@ const goBack = () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background-light dark:bg-background-dark flex flex-col">
-    <!-- Header -->
-    <header class="bg-surface-light dark:bg-surface-dark p-4 shadow-sm border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-      <button
-        type="button"
-        @click="goBack"
-        class="p-2 -ml-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
-        :class="{ 'opacity-30 cursor-not-allowed': isForcedGateLocked }"
-        :disabled="isForcedGateLocked"
-      >
-        <ArrowLeft :size="24" :stroke-width="1.5" />
-      </button>
-      <div class="flex items-center gap-2">
-        <AlertTriangle
-          v-if="activeTab === 'shift' && isStale"
-          :size="18"
-          class="text-amber-600 dark:text-amber-400 shrink-0"
-        />
-        <h1 class="text-lg font-bold text-slate-900 dark:text-white">{{ title }}</h1>
-      </div>
-      <div class="w-10"></div>
-    </header>
-
-    <!-- Barra de Pestañas (Segregada por Rol; oculta si !canOpenCloseCash) -->
-    <nav
-      v-if="availableTabs.length > 1"
-      data-test="cash-workspace-tabs"
-      class="bg-surface-light dark:bg-surface-dark border-b border-slate-200 dark:border-slate-700 px-4"
-    >
-      <div class="max-w-md mx-auto flex gap-2">
-        <button
-          v-for="tab in availableTabs"
-          :key="tab.id"
-          type="button"
-          :data-test="`tab-${tab.id}`"
-          :disabled="isForcedGateLocked && tab.id !== 'shift'"
-          @click="selectTab(tab.id)"
-          class="flex-1 py-3 text-xs font-bold border-b-2 transition-colors"
-          :class="[
-            activeTab === tab.id
-              ? 'border-primary text-primary'
-              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200',
-            isForcedGateLocked && tab.id !== 'shift' ? 'opacity-40 cursor-not-allowed' : ''
-          ]"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
-    </nav>
-
-    <main class="flex-1 p-4 max-w-md mx-auto w-full flex flex-col gap-6">
-      <!-- TAB 3: MIS MOVIMIENTOS DEL TURNO (Arquetipo E — Independiente de syncWorkspace de Apertura/Cierre) -->
-      <OwnShiftMovementsTab v-if="activeTab === 'movements' || !canOpenCloseCash" />
-
-      <!-- Skeleton durante carga inicial (C2-H2: protege tanto Turno como Gastos; nunca flashear Apertura/Caja Cerrada) -->
-      <BaseListSkeleton v-else-if="isLoadingWorkspace" :count="3" type="card" data-test="workspace-loading-skeleton" />
-
-      <!-- Banner N3 Persistente de Error de Sincronización Inicial (Fail-Closed para Turno y Gastos) -->
-      <div
-        v-else-if="syncError"
-        data-test="sync-error-banner"
-        class="bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-700 rounded-2xl p-4 space-y-3"
-      >
-        <div class="flex items-start gap-3">
-          <AlertTriangle :size="20" class="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-          <div>
-            <h3 class="text-sm font-bold text-rose-900 dark:text-rose-200">
-              No se pudo verificar el estado de la caja
-            </h3>
-            <p class="text-xs text-rose-800 dark:text-rose-300 mt-1 leading-relaxed">
-              {{ syncError }}
-            </p>
+  <div class="min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#f5f1e1] flex flex-col">
+    <div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#fdf9e9] dark:bg-[#12161a]">
+      <!-- Sticky Top Header -->
+      <header class="sticky top-0 z-30 bg-[#fdf9e9] dark:bg-[#12161a] border-b border-[#e6e3d3] dark:border-[#333c48]">
+        <div class="flex items-center h-14 px-2">
+          <button
+            type="button"
+            aria-label="Volver"
+            @click="goBack"
+            class="w-12 h-12 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:bg-[#ece8d9] dark:active:bg-[#29303a] transition-colors"
+            :class="{ 'opacity-30 cursor-not-allowed': isForcedGateLocked }"
+            :disabled="isForcedGateLocked"
+          >
+            <ArrowLeft :size="24" :stroke-width="1.75" />
+          </button>
+          <div class="flex items-center gap-2 ml-1 min-w-0">
+            <AlertTriangle
+              v-if="activeTab === 'shift' && isStale"
+              :size="18"
+              class="text-[#9d4300] dark:text-amber-400 shrink-0"
+            />
+            <h1 class="text-[18px] leading-6 font-bold tracking-tight text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+              {{ title }}
+            </h1>
           </div>
         </div>
-        <BaseButton size="sm" variant="outline" data-test="btn-retry-sync" @click="syncWorkspace">
-          <span class="flex items-center gap-1.5">
-            <RefreshCw :size="14" />
-            Reintentar
-          </span>
-        </BaseButton>
-      </div>
 
-      <!-- TAB 1: TURNO / ARQUEO -->
-      <template v-else-if="activeTab === 'shift'">
-          <!-- Error de Carga de Cierres Forzados (Anti-Fallo Silencioso) -->
-          <div v-if="fetchForcedSessionsError" class="bg-rose-50 dark:bg-rose-900/30 border border-rose-400 dark:border-rose-600 rounded-2xl p-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <AlertTriangle :size="20" class="text-rose-600" />
-              <p class="text-xs text-rose-700 dark:text-rose-300 font-medium">Error al verificar turnos forzados pendientes.</p>
-            </div>
-            <button @click="fetchPendingForcedSessions" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 hover:bg-rose-700">
-              <RefreshCw :size="14" /> Reintentar
-            </button>
-          </div>
-
-          <!-- FRD-015: Stale Shift Alert Banner -->
-          <div v-if="isStale" class="bg-amber-50 dark:bg-amber-900/30 border border-amber-400 dark:border-amber-600 rounded-2xl p-4 animate-slide-up">
-            <div class="flex items-start gap-3">
-              <div class="bg-amber-100 dark:bg-amber-800/40 w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
-                <AlertTriangle :size="22" class="text-amber-600 dark:text-amber-400" />
-              </div>
-              <div>
-                <h3 class="font-bold text-amber-800 dark:text-amber-200 text-sm">Turno Sin Cerrar</h3>
-                <p class="text-amber-700 dark:text-amber-300 text-xs mt-0.5 leading-relaxed">
-                  Abierto el <strong>{{ staleDate }}</strong>. Ciérralo para continuar.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Opening State: Simple Form -->
-          <div v-if="isOpening" data-testid="cash-opening-panel" class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-6 border border-slate-200 dark:border-slate-700 animate-slide-up">
-            <div class="flex justify-center mb-4">
-              <div class="bg-emerald-100 dark:bg-emerald-900/30 w-14 h-14 rounded-2xl flex items-center justify-center">
-                <LockOpen :size="28" class="text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-
-            <div class="space-y-4">
-              <div>
-                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5 text-center">Base Inicial en Efectivo</label>
-                <FormInputCurrency
-                  v-model="amount"
-                  :allow-null="true"
-                  placeholder="0"
-                  data-test="cash-amount-input"
-                  data-testid="cash-opening-amount-input"
-                  class="text-2xl font-bold text-center font-mono tabular-nums"
-                  :autofocus="true"
-                  :disabled="!canOpenCloseCash"
-                  @update:modelValue="amountValidationError = null"
-                />
-                <p
-                  v-if="amountValidationError"
-                  data-test="opening-amount-error"
-                  class="mt-1.5 text-xs text-rose-600 dark:text-rose-400 text-center"
-                >
-                  {{ amountValidationError }}
-                </p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Nota (Opcional)</label>
-                <textarea v-model="notes" rows="2" class="w-full p-3 bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-lg text-sm" placeholder="Opcional..." :disabled="!canOpenCloseCash"></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- Closing State: Efectivo en Cajón -->
-          <div v-else data-testid="cash-closing-panel" class="space-y-4 animate-slide-up">
-            <!-- Banner Propiedad Estricta del Turno (POL-SEG-03) -->
-            <div v-if="isShiftOwnedByOther" class="bg-rose-50 dark:bg-rose-900/30 border border-rose-400 dark:border-rose-600 rounded-2xl p-4">
-              <div class="flex items-start gap-3">
-                <AlertTriangle :size="22" class="text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h4 class="font-bold text-rose-800 dark:text-rose-200 text-sm">Turno de {{ openerDisplayName }}</h4>
-                  <p class="text-rose-700 dark:text-rose-300 text-xs mt-0.5 leading-relaxed">
-                    Solo quien lo abrió o el Administrador pueden cerrarlo.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Banner Cierre Asistido (Solo Empleados — Intentos 1 y 2 sin revelar esperado) -->
-            <div v-if="!authStore.isAdmin && assistedRetryNotice" class="bg-amber-50 dark:bg-amber-900/30 border border-amber-400 dark:border-amber-600 rounded-2xl p-4" data-test="assisted-retry-banner">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h4 class="font-bold text-amber-800 dark:text-amber-200 text-sm">Revisa tu conteo</h4>
-                  <p class="text-amber-700 dark:text-amber-300 text-xs mt-1 leading-relaxed">
-                    {{ assistedRetryNotice.message }}
-                  </p>
-                </div>
-                <span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-200/80 dark:bg-amber-800/60 text-amber-900 dark:text-amber-100 text-[11px] font-bold">
-                  Intento {{ assistedRetryNotice.attemptsUsed }} de 3
-                </span>
-              </div>
-            </div>
-
-            <!-- Resumen del Turno (EXCLUSIVO ADMINISTRADOR — Autoridad del Servidor) -->
-            <div
-              v-if="authStore.isAdmin && adminExpectedSummary"
-              data-test="admin-expected-summary"
-              class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 p-4 space-y-3"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
-                  Efectivo esperado
-                </span>
-                <span class="text-xl font-black font-mono tabular-nums text-emerald-900 dark:text-emerald-200">
-                  {{ formatWithSign(adminExpectedSummary.efectivo) }}
-                </span>
-              </div>
-              <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 grid grid-cols-2 gap-2 text-xs">
-                <div class="rounded-xl bg-white/70 dark:bg-[#12161a]/60 px-3 py-2">
-                  <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Nequi</p>
-                  <p class="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {{ formatWithSign(adminExpectedSummary.nequi) }}
-                  </p>
-                </div>
-                <div class="rounded-xl bg-white/70 dark:bg-[#12161a]/60 px-3 py-2">
-                  <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Llave Bre-B</p>
-                  <p class="font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {{ formatWithSign(adminExpectedSummary.llave_bre) }}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Counting Input (Solo Efectivo Físico del Cajón) -->
-            <div class="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-6 border border-slate-200 dark:border-slate-700 space-y-4">
-              <div>
-                <label class="block text-xs font-bold uppercase text-slate-400 mb-2 text-center">Efectivo en Cajón</label>
-                <FormInputCurrency
-                  v-model="amount"
-                  :allow-null="true"
-                  placeholder="0"
-                  data-test="cash-amount-input"
-                  data-testid="cash-closing-amount-input"
-                  class="text-3xl font-black text-center font-mono tabular-nums text-blue-900 dark:text-blue-100"
-                  :disabled="!canOpenCloseCash || isShiftOwnedByOther"
-                  @update:modelValue="amountValidationError = null"
-                />
-                <p
-                  v-if="amountValidationError"
-                  data-test="closing-amount-error"
-                  class="mt-1.5 text-xs text-rose-600 dark:text-rose-400 text-center"
-                >
-                  {{ amountValidationError }}
-                </p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Nota (Opcional)</label>
-                <textarea v-model="notes" rows="2" class="w-full p-3 bg-background-light dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-lg text-sm" placeholder="Opcional..." :disabled="!canOpenCloseCash || isShiftOwnedByOther"></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- Action Button -->
-          <BaseButton
-            @click="handleSubmit"
-            :loading="isSubmitting"
-            :disabled="isSubmitting || !canOpenCloseCash || isShiftOwnedByOther || Boolean(syncError) || isAmountEmpty"
-            :variant="isOpening ? 'success' : 'dark'"
-            :data-testid="isOpening ? 'cash-open-submit-btn' : 'cash-close-submit-btn'"
-            class="w-full h-14 text-lg shadow-lg"
-            :class="isOpening ? 'shadow-emerald-500/30' : 'shadow-slate-500/30'"
+        <!-- Barra de Pestañas (Segregada por Rol; oculta si !canOpenCloseCash; Smart Sticky en Gastos/Movimientos) -->
+        <nav
+          v-if="availableTabs.length > 1"
+          data-test="cash-workspace-tabs"
+          aria-label="Secciones de Control de Caja"
+          role="tablist"
+          class="smart-collapsible grid px-4 bg-[#fdf9e9] dark:bg-[#12161a]"
+          :class="[
+            availableTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
+            isHeaderCollapsed && activeTab !== 'shift' ? 'is-hidden' : ''
+          ]"
+        >
+          <button
+            v-for="tab in availableTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === tab.id"
+            :data-test="`tab-${tab.id}`"
+            :disabled="isForcedGateLocked && tab.id !== 'shift'"
+            @click="selectTab(tab.id)"
+            class="h-12 min-h-[44px] flex items-center justify-center border-b-2 text-[14px] leading-5 transition-colors whitespace-nowrap"
+            :class="[
+              activeTab === tab.id
+                ? 'border-[#0f766e] dark:border-[#14b8a6] font-bold text-[#0f766e] dark:text-[#14b8a6]'
+                : 'border-transparent font-medium text-[#57534e] dark:text-[#a8a29e] hover:text-[#1c1c13] dark:hover:text-[#f5f1e1]',
+              isForcedGateLocked && tab.id !== 'shift' ? 'opacity-40 cursor-not-allowed' : ''
+            ]"
           >
-            <div class="flex items-center gap-2">
-              <component :is="isOpening ? Store : Lock" :size="20" />
-              {{ buttonText }}
-            </div>
-          </BaseButton>
-      </template>
+            {{ tab.label }}
+          </button>
+        </nav>
+      </header>
 
-      <!-- TAB 2: GASTOS OPEX DEL TURNO (Estrictamente Admin) -->
-      <ShiftExpensesTab
-        v-else-if="activeTab === 'expenses' && authStore.isAdmin"
-        :session-id="cashRegisterStore.currentSession?.id ?? null"
-        :is-open="cashRegisterStore.isOpen"
-        @expense-registered="syncWorkspace"
-      />
-    </main>
+      <main class="flex-1 px-4 py-4 w-full flex flex-col gap-4">
+        <!-- TAB 3: MIS MOVIMIENTOS DEL TURNO (Arquetipo E — Independiente de syncWorkspace de Apertura/Cierre) -->
+        <OwnShiftMovementsTab
+          v-if="activeTab === 'movements' || !canOpenCloseCash"
+          @scroll-collapse="isHeaderCollapsed = $event"
+        />
+
+        <!-- Skeleton durante carga inicial (C2-H2: protege tanto Turno como Gastos; nunca flashear Apertura/Caja Cerrada) -->
+        <BaseListSkeleton v-else-if="isLoadingWorkspace" :count="3" type="card" data-test="workspace-loading-skeleton" />
+
+        <!-- Banner N3 Persistente de Error de Sincronización Inicial (Fail-Closed para Turno y Gastos) -->
+        <div
+          v-else-if="syncError"
+          data-test="sync-error-banner"
+          class="bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-700 rounded-2xl p-4 space-y-3"
+        >
+          <div class="flex items-start gap-3">
+            <AlertTriangle :size="20" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <h3 class="text-sm font-bold text-[#93000a] dark:text-rose-200">
+                No se pudo verificar el estado de la caja
+              </h3>
+              <p class="text-xs text-[#93000a] dark:text-rose-300 mt-1 leading-relaxed">
+                {{ syncError }}
+              </p>
+            </div>
+          </div>
+          <BaseButton size="sm" variant="outline" data-test="btn-retry-sync" @click="syncWorkspace">
+            <span class="flex items-center gap-1.5">
+              <RefreshCw :size="14" />
+              Reintentar
+            </span>
+          </BaseButton>
+        </div>
+
+        <!-- TAB 1: TURNO / ARQUEO -->
+        <template v-else-if="activeTab === 'shift'">
+          <div class="flex flex-col gap-4">
+            <!-- Error de Carga de Cierres Forzados (Anti-Fallo Silencioso) -->
+            <div
+              v-if="fetchForcedSessionsError"
+              class="bg-[#ffdad6]/50 dark:bg-rose-900/30 border border-[#ba1a1a]/40 dark:border-rose-600 rounded-2xl p-4 flex items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-3">
+                <AlertTriangle :size="20" class="text-[#ba1a1a] dark:text-rose-400 shrink-0" />
+                <p class="text-xs text-[#93000a] dark:text-rose-300 font-medium">
+                  Error al verificar turnos forzados pendientes.
+                </p>
+              </div>
+              <button
+                type="button"
+                @click="fetchPendingForcedSessions"
+                class="px-3 py-1.5 bg-[#ba1a1a] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 hover:bg-[#93000a] shrink-0"
+              >
+                <RefreshCw :size="14" /> Reintentar
+              </button>
+            </div>
+
+            <!-- FRD-015: Stale Shift Alert Banner -->
+            <div
+              v-if="isStale"
+              class="bg-[#ffdbca]/60 dark:bg-amber-900/30 border border-[#9d4300]/40 dark:border-amber-600 rounded-2xl p-4 animate-slide-up"
+            >
+              <div class="flex items-start gap-3">
+                <div class="bg-[#ffdbca] dark:bg-amber-800/40 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                  <AlertTriangle :size="22" class="text-[#9d4300] dark:text-amber-400" />
+                </div>
+                <div>
+                  <h3 class="font-bold text-[#5c2400] dark:text-amber-200 text-sm">Turno Sin Cerrar</h3>
+                  <p class="text-[#783200] dark:text-amber-300 text-xs mt-0.5 leading-relaxed">
+                    Abierto el <strong>{{ staleDate }}</strong>. Ciérralo para continuar.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Opening State: Simple Form (Mostrador Cálido) -->
+            <div
+              v-if="isOpening"
+              data-testid="cash-opening-panel"
+              class="bg-[#ffffff] dark:bg-[#1e232a] rounded-2xl shadow-sm p-6 border border-[#e6e3d3] dark:border-[#333c48] animate-slide-up space-y-5"
+            >
+              <div class="flex justify-center">
+                <div class="bg-[#9cf2e8]/50 dark:bg-[#0f766e]/25 w-14 h-14 rounded-2xl flex items-center justify-center">
+                  <LockOpen :size="28" class="text-[#0f766e] dark:text-[#14b8a6]" />
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="flex flex-col gap-2">
+                  <label class="text-center text-[11px] font-semibold tracking-wider uppercase text-[#6e7977] dark:text-[#94a3b8]">
+                    Base Inicial en Efectivo
+                  </label>
+                  <FormInputCurrency
+                    v-model="amount"
+                    :allow-null="true"
+                    placeholder="0"
+                    data-test="cash-amount-input"
+                    data-testid="cash-opening-amount-input"
+                    class="w-full h-[60px] rounded-xl bg-[#fdf9e9] dark:bg-[#12161a] border border-[#0f766e] dark:border-[#14b8a6] focus:ring-2 focus:ring-[#0f766e]/20 text-[24px] font-bold text-center font-mono tabular-nums text-[#1c1c13] dark:text-[#f5f1e1]"
+                    :autofocus="true"
+                    :disabled="!canOpenCloseCash"
+                    @update:modelValue="amountValidationError = null"
+                  />
+                  <p
+                    v-if="amountValidationError"
+                    data-test="opening-amount-error"
+                    class="mt-1 text-xs text-[#ba1a1a] dark:text-rose-400 text-center"
+                  >
+                    {{ amountValidationError }}
+                  </p>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-[12px] font-semibold text-[#3e4947] dark:text-[#cbd5e1]">
+                    Nota (opcional)
+                  </label>
+                  <textarea
+                    v-model="notes"
+                    rows="3"
+                    class="w-full rounded-xl bg-[#fdf9e9] dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] focus:border-[#0f766e] dark:focus:border-[#14b8a6] px-3.5 py-2.5 text-sm text-[#1c1c13] dark:text-[#f5f1e1] resize-none outline-none placeholder:text-[#6e7977]"
+                    placeholder="Observación de apertura..."
+                    :disabled="!canOpenCloseCash"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Closing State: Fidelidad 1:1 Stitch c2_turno.html -->
+            <div v-else data-testid="cash-closing-panel" class="flex flex-col gap-4 animate-slide-up">
+              <!-- Compact Shift Status Row -->
+              <div class="flex items-center justify-between py-1">
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      class="w-2.5 h-2.5 rounded-full bg-[#0f766e] dark:bg-[#14b8a6] inline-block shrink-0"
+                    ></span>
+                    <span class="text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">Turno abierto</span>
+                  </div>
+                  <span v-if="shiftOpenedMeta" class="text-xs pl-[18px] text-[#57534e] dark:text-[#a8a29e]">
+                    {{ shiftOpenedMeta }}
+                  </span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-[#ece8d9] dark:bg-[#29303a] text-[#3e4947] dark:text-[#cbd5e1] text-[11px] font-semibold">
+                  {{ authStore.isAdmin ? 'Admin' : 'Cajero' }}
+                </span>
+              </div>
+
+              <!-- Banner Propiedad Estricta del Turno (POL-SEG-03) -->
+              <div
+                v-if="isShiftOwnedByOther"
+                class="bg-[#ffdad6]/50 dark:bg-rose-900/30 border border-[#ba1a1a]/40 dark:border-rose-600 rounded-2xl p-4"
+              >
+                <div class="flex items-start gap-3">
+                  <AlertTriangle :size="22" class="text-[#ba1a1a] dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 class="font-bold text-[#93000a] dark:text-rose-200 text-sm">Turno de {{ openerDisplayName }}</h4>
+                    <p class="text-[#93000a] dark:text-rose-300 text-xs mt-0.5 leading-relaxed">
+                      Solo quien lo abrió o el Administrador pueden cerrarlo.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Banner Cierre Asistido (Solo Empleados — Intentos 1 y 2 sin revelar esperado) -->
+              <div
+                v-if="!authStore.isAdmin && assistedRetryNotice"
+                class="bg-[#ffdbca]/60 dark:bg-amber-900/30 border border-[#9d4300]/40 dark:border-amber-600 rounded-2xl p-4"
+                data-test="assisted-retry-banner"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="font-bold text-[#5c2400] dark:text-amber-200 text-sm">Revisa tu conteo</h4>
+                    <p class="text-[#783200] dark:text-amber-300 text-xs mt-1 leading-relaxed">
+                      {{ assistedRetryNotice.message }}
+                    </p>
+                  </div>
+                  <span class="shrink-0 px-2.5 py-1 rounded-full bg-[#ffdbca] dark:bg-amber-800/60 text-[#5c2400] dark:text-amber-100 text-[11px] font-bold">
+                    Intento {{ assistedRetryNotice.attemptsUsed }} de 3
+                  </span>
+                </div>
+              </div>
+
+              <!-- Expected Cash Read Model (EXCLUSIVO ADMINISTRADOR — Autoridad del Servidor) -->
+              <section
+                v-if="authStore.isAdmin && adminExpectedSummary"
+                data-test="admin-expected-summary"
+                class="flex flex-col gap-5 py-2"
+              >
+                <div class="flex items-center flex-col justify-center text-center gap-2">
+                  <span class="text-[11px] font-semibold tracking-wider uppercase text-[#005c55] dark:text-[#80d5cb]">
+                    EFECTIVO ESPERADO
+                  </span>
+                  <span class="font-mono tabular-nums text-3xl font-extrabold text-[#0f766e] dark:text-[#14b8a6]">
+                    {{ formatWithSign(adminExpectedSummary.efectivo) }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-6">
+                  <div class="flex flex-col items-center text-center gap-1.5">
+                    <span class="text-[11px] font-semibold tracking-wider uppercase text-[#57534e] dark:text-[#a8a29e]">
+                      NEQUI
+                    </span>
+                    <span class="font-mono tabular-nums text-[15px] leading-5 font-bold text-[#1c1c13] dark:text-[#f5f1e1]">
+                      {{ formatWithSign(adminExpectedSummary.nequi) }}
+                    </span>
+                  </div>
+                  <div class="flex flex-col items-center text-center gap-1.5">
+                    <span class="text-[11px] font-semibold tracking-wider uppercase text-[#57534e] dark:text-[#a8a29e]">
+                      LLAVE BRE-B
+                    </span>
+                    <span class="font-mono tabular-nums text-[15px] leading-5 font-bold text-[#1c1c13] dark:text-[#f5f1e1]">
+                      {{ formatWithSign(adminExpectedSummary.llave_bre) }}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Physical Cash Count Section -->
+              <section class="flex flex-col gap-4">
+                <div class="flex flex-col gap-2">
+                  <label class="text-center text-[11px] font-semibold tracking-wider uppercase text-[#6e7977] dark:text-[#94a3b8]">
+                    Efectivo en Cajón
+                  </label>
+                  <FormInputCurrency
+                    v-model="amount"
+                    :allow-null="true"
+                    placeholder="0"
+                    data-test="cash-amount-input"
+                    data-testid="cash-closing-amount-input"
+                    class="w-full h-[60px] rounded-xl bg-[#fdf9e9] dark:bg-[#1e232a] border border-[#0f766e] dark:border-[#14b8a6] focus:ring-2 focus:ring-[#0f766e]/20 text-center font-mono tabular-nums text-[24px] font-bold text-[#1c1c13] dark:text-[#f5f1e1] outline-none"
+                    :disabled="!canOpenCloseCash || isShiftOwnedByOther"
+                    @update:modelValue="amountValidationError = null"
+                  />
+                  <p
+                    v-if="amountValidationError"
+                    data-test="closing-amount-error"
+                    class="mt-1 text-xs text-[#ba1a1a] dark:text-rose-400 text-center"
+                  >
+                    {{ amountValidationError }}
+                  </p>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-[12px] font-semibold text-[#3e4947] dark:text-[#cbd5e1]">
+                    Nota (opcional)
+                  </label>
+                  <textarea
+                    v-model="notes"
+                    rows="3"
+                    class="w-full rounded-xl bg-[#fdf9e9] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] focus:border-[#0f766e] dark:focus:border-[#14b8a6] focus:ring-1 focus:ring-[#0f766e]/20 px-3.5 py-2.5 text-sm text-[#1c1c13] dark:text-[#f5f1e1] resize-none outline-none placeholder:text-[#6e7977]"
+                    placeholder="Observación del cierre..."
+                    :disabled="!canOpenCloseCash || isShiftOwnedByOther"
+                  ></textarea>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Primary CTA Button -->
+          <div class="pt-2 pb-4">
+            <BaseButton
+              @click="handleSubmit"
+              :loading="isSubmitting"
+              :disabled="isSubmitting || !canOpenCloseCash || isShiftOwnedByOther || Boolean(syncError) || isAmountEmpty"
+              :variant="isOpening ? 'success' : 'primary'"
+              :data-testid="isOpening ? 'cash-open-submit-btn' : 'cash-close-submit-btn'"
+              class="w-full h-[52px] rounded-xl font-bold text-sm shadow-sm bg-[#0f766e] hover:bg-[#005c55] text-white"
+            >
+              <div class="flex items-center justify-center gap-2">
+                <component :is="isOpening ? Store : Lock" :size="20" />
+                <span>{{ buttonText }}</span>
+              </div>
+            </BaseButton>
+          </div>
+        </template>
+
+        <!-- TAB 2: GASTOS OPEX DEL TURNO (Estrictamente Admin) -->
+        <ShiftExpensesTab
+          v-else-if="activeTab === 'expenses' && authStore.isAdmin"
+          :session-id="cashRegisterStore.currentSession?.id ?? null"
+          :is-open="cashRegisterStore.isOpen"
+          :is-header-collapsed="isHeaderCollapsed"
+          @expense-registered="syncWorkspace"
+          @scroll-collapse="isHeaderCollapsed = $event"
+        />
+      </main>
+    </div>
 
     <!-- FRD-027-02 R5: Forced Close Audit Modal (Admin-only con declaración obligatoria de efectivo) -->
     <ForcedCloseAuditModal
@@ -696,51 +799,70 @@ const goBack = () => {
       data-testid="cash-close-modal"
       @update:model-value="(val) => !val && finishClosing()"
     >
-      <div v-if="closedSealSummary" class="p-6 space-y-4">
-        <div class="text-center">
-          <div
-            class="size-14 rounded-2xl mx-auto flex items-center justify-center mb-3"
-            :class="closedSealSummary.sealedWithAlert ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30'"
-          >
-            <AlertTriangle v-if="closedSealSummary.sealedWithAlert" :size="32" />
-            <CheckCircle v-else :size="32" />
-          </div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+      <div v-if="closedSealSummary" class="p-6 flex flex-col items-center text-center gap-4">
+        <div
+          class="w-14 h-14 rounded-full flex items-center justify-center"
+          :class="
+            closedSealSummary.sealedWithAlert
+              ? 'bg-[#ffdbca] text-[#9d4300] dark:bg-amber-900/30 dark:text-amber-400'
+              : 'bg-[#0f766e]/10 text-[#0f766e] dark:bg-[#14b8a6]/15 dark:text-[#14b8a6]'
+          "
+        >
+          <AlertTriangle v-if="closedSealSummary.sealedWithAlert" :size="32" />
+          <CheckCircle v-else :size="32" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <h3 class="text-[20px] leading-7 font-bold text-[#1c1c13] dark:text-[#f5f1e1]">
             {{ closedSealSummary.sealedWithAlert ? 'Turno Cerrado con Alerta' : 'Turno Cerrado' }}
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+          <p class="text-sm text-[#57534e] dark:text-[#a8a29e]">
             {{
               closedSealSummary.sealedWithAlert
                 ? 'Cerrado en el 3.er intento. Se notificó al Administrador.'
                 : 'Conteo guardado.'
             }}
           </p>
-          <div
-            v-if="authStore.isAdmin && typeof closedSealSummary.difference === 'number'"
-            data-test="admin-close-diff-summary"
-            class="mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1 font-mono tabular-nums"
-          >
-            <div class="flex justify-between">
-              <span class="text-slate-500">Esperado en cajón:</span>
-              <span class="font-bold text-slate-800 dark:text-white">{{ formatWithSign(closedSealSummary.expectedEfectivo ?? 0) }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Contado en cajón:</span>
-              <span class="font-bold text-slate-800 dark:text-white">{{ formatWithSign(closedSealSummary.actualEfectivo ?? 0) }}</span>
-            </div>
-            <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
-              <span class="text-slate-500">Diferencia exacta:</span>
-              <span
-                class="font-bold"
-                :class="(closedSealSummary.difference ?? 0) === 0 ? 'text-emerald-600' : (closedSealSummary.difference ?? 0) > 0 ? 'text-blue-600' : 'text-rose-600'"
-              >
-                {{ formatWithSign(closedSealSummary.difference ?? 0) }}
-              </span>
-            </div>
+        </div>
+
+        <div
+          v-if="authStore.isAdmin && typeof closedSealSummary.difference === 'number'"
+          data-test="admin-close-diff-summary"
+          class="w-full px-2 py-2 flex flex-col text-left gap-3 text-sm"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[#57534e] dark:text-[#a8a29e]">Esperado en cajón:</span>
+            <span class="font-mono tabular-nums font-bold text-[#1c1c13] dark:text-[#f5f1e1]">
+              {{ formatWithSign(closedSealSummary.expectedEfectivo ?? 0) }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[#57534e] dark:text-[#a8a29e]">Contado en cajón:</span>
+            <span class="font-mono tabular-nums font-bold text-[#1c1c13] dark:text-[#f5f1e1]">
+              {{ formatWithSign(closedSealSummary.actualEfectivo ?? 0) }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#e6e3d3] dark:border-[#333c48]">
+            <span class="font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">Diferencia exacta:</span>
+            <span
+              class="font-mono tabular-nums font-bold"
+              :class="
+                (closedSealSummary.difference ?? 0) === 0
+                  ? 'text-[#0f766e] dark:text-[#14b8a6]'
+                  : (closedSealSummary.difference ?? 0) > 0
+                    ? 'text-[#0f766e] dark:text-[#14b8a6]'
+                    : 'text-[#ba1a1a] dark:text-rose-400'
+              "
+            >
+              {{ formatWithSign(closedSealSummary.difference ?? 0) }}
+            </span>
           </div>
         </div>
 
-        <BaseButton data-testid="cash-close-confirm-btn" @click="finishClosing" class="w-full">
+        <BaseButton
+          data-testid="cash-close-confirm-btn"
+          @click="finishClosing"
+          class="w-full h-[48px] rounded-xl bg-[#0f766e] hover:bg-[#005c55] text-white font-bold"
+        >
           Aceptar y Finalizar
         </BaseButton>
       </div>
@@ -755,5 +877,16 @@ const goBack = () => {
 @keyframes slideUp {
   from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
+}
+.smart-collapsible {
+  overflow: hidden;
+  max-height: 96px;
+  opacity: 1;
+  transition: max-height 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.smart-collapsible.is-hidden {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 </style>

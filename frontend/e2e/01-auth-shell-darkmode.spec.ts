@@ -39,7 +39,7 @@ test.describe('Piloto 01 — Auth, Shell y Dark Mode', () => {
     await walls.assertMobileLayoutAndTheme({ expectDark: false });
 
     // 5. Abrir sidebar de perfil en Dashboard y activar Modo Oscuro
-    const avatarBtn = page.locator('header button').last();
+    const avatarBtn = page.getByRole('button', { name: 'Abrir perfil' });
     await avatarBtn.click();
 
     const darkSwitch = page.getByRole('switch', { name: 'Modo Oscuro' }).first();

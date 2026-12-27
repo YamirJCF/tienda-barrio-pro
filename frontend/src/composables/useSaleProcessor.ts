@@ -194,8 +194,8 @@ export function useSaleProcessor(config: UseSaleProcessorConfig) {
                 change: undefined,
                 clientId: effectiveClientId,
                 employeeId: authStore.currentUser?.employeeId || authStore.currentUser?.id,
-                originSessionId: cashRegisterStore.currentSession?.id ?? null,
-                beneficiaryEmployeeId: effectiveBeneficiaryId ?? null,
+                originSessionId: cashRegisterStore.currentSession?.id ?? undefined,
+                beneficiaryEmployeeId: effectiveBeneficiaryId ?? undefined,
             });
 
             return true;

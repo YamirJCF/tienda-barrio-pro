@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useClientsStore } from '../stores/clients';
 import { useAuthStore } from '../stores/auth';
@@ -8,7 +8,6 @@ import type { ClientDebtFilter, ClientOrderBy } from '../data/repositories/clien
 import BottomNav from '../components/BottomNav.vue';
 import ClientFormModal from '../components/ClientFormModal.vue';
 import { Decimal } from 'decimal.js';
-import BaseInput from '@/components/ui/BaseInput.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseListSkeleton from '@/components/ui/BaseListSkeleton.vue';
@@ -16,9 +15,9 @@ import BaseEmptyState from '@/components/ui/BaseEmptyState.vue';
 import {
   ArrowLeft,
   Search,
-  AlertTriangle,
   Users,
   ChevronRight,
+  ChevronDown,
   Plus,
   RefreshCw,
   Loader2,
@@ -62,6 +61,22 @@ const globalCreditLimit = ref<number>(0);
 const isLoadingCreditLimit = ref(false);
 const isSavingCreditLimit = ref(false);
 const creditLimitError = ref<string | null>(null);
+const showOrderMenu = ref(false);
+
+const orderOptions: Array<{ value: ClientOrderBy; label: string }> = [
+  { value: 'name_asc', label: 'Nombre A-Z' },
+  { value: 'name_desc', label: 'Nombre Z-A' },
+  { value: 'balance_desc', label: 'Mayor Deuda' },
+  { value: 'balance_asc', label: 'Menor Deuda' },
+];
+
+const selectedOrderLabel = computed(
+  () => orderOptions.find((o) => o.value === orderBy.value)?.label || 'Nombre A-Z'
+);
+
+const closeOrderMenu = () => {
+  showOrderMenu.value = false;
+};
 
 let fetchSeq = 0;
 
@@ -117,7 +132,16 @@ const loadClients = async (reset: boolean = true) => {
 };
 
 onMounted(async () => {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', closeOrderMenu);
+  }
   await loadClients(true);
+});
+
+onUnmounted(() => {
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('click', closeOrderMenu);
+  }
 });
 
 watch([searchQuery, debtFilter, orderBy], () => {
@@ -166,24 +190,11 @@ const saveGlobalCreditLimit = async () => {
 };
 
 const getInitials = (name: string) => {
-  const parts = name.split(' ');
+  const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
-    return parts[0][0] + parts[1][0];
+    return (parts[0][0] + parts[1][0]).toUpperCase();
   }
   return name.substring(0, 2).toUpperCase();
-};
-
-const getColor = (name: string) => {
-  const colors = [
-    'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
-    'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
-    'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400',
-    'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400',
-    'bg-pink-100 text-pink-600 dark:bg-pink-900/30 dark:text-pink-400',
-    'bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-400',
-  ];
-  const index = name.charCodeAt(0) % colors.length;
-  return colors[index];
 };
 
 const formatCurrency = (val: Decimal | number) => {
@@ -222,198 +233,225 @@ const handleClientSaved = async (client: { id: string }, action: 'create' | 'upd
 </script>
 
 <template>
-  <div class="flex flex-col h-screen bg-background-light dark:bg-background-dark pb-24">
-    <header
-      class="sticky top-0 z-30 bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 pb-2"
-    >
-      <div class="flex items-center px-4 pt-4 pb-2 justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            @click="goToDashboard"
-            aria-label="Volver al Dashboard"
-            class="flex items-center justify-center -ml-2 p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <ArrowLeft :size="24" :stroke-width="1.5" />
-          </button>
-          <h2 class="text-slate-900 dark:text-white text-xl font-bold truncate">Clientes</h2>
-        </div>
+  <div class="min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#f5f1e1] pb-24 flex flex-col">
+    <div class="w-full max-w-md mx-auto flex-1 flex flex-col bg-[#fdf9e9] dark:bg-[#12161a]">
+      <!-- 1. Sticky Top Header -->
+      <header class="sticky top-0 z-40 bg-[#fdf9e9] dark:bg-[#12161a]">
+        <div class="flex justify-between items-center w-full px-4 h-16 border-b border-[#e6e3d3] dark:border-[#333c48]">
+          <div class="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              @click="goToDashboard"
+              aria-label="Volver al Dashboard"
+              class="w-11 h-11 min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center rounded-full text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#1e232a] active:scale-95 transition-all cursor-pointer"
+            >
+              <ArrowLeft :size="22" :stroke-width="1.75" />
+            </button>
+            <h1 class="text-[20px] leading-7 font-bold text-[#1c1c13] dark:text-[#f5f1e1] tracking-tight truncate">
+              Clientes
+            </h1>
+          </div>
 
-        <div class="flex items-center gap-2 shrink-0">
           <button
             v-if="canManageClients"
             type="button"
             data-testid="open-global-credit-modal-btn"
             @click="openGlobalCreditModal"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors cursor-pointer whitespace-nowrap"
+            class="h-9 min-h-[44px] px-3 rounded-full bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#0f766e] dark:text-[#14b8a6] text-xs font-bold flex items-center gap-1.5 hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
-            <SlidersHorizontal :size="14" />
-            Cupo Global
+            <SlidersHorizontal :size="16" />
+            <span>Cupo Global</span>
           </button>
-
-          <div
-            v-if="totalPortfolioDebt.gt(0)"
-            data-testid="portfolio-total-debt-badge"
-            class="bg-red-50 dark:bg-red-950/30 px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-red-200 dark:border-red-900/40"
-          >
-            <AlertTriangle :size="16" :stroke-width="1.5" class="text-red-500" />
-            <span class="text-red-700 dark:text-red-300 text-xs font-bold whitespace-nowrap font-mono tabular-nums">
-              Total: {{ formatCurrency(totalPortfolioDebt) }}
-            </span>
-          </div>
         </div>
-      </div>
 
-      <div class="px-4 py-2 space-y-2.5">
-        <BaseInput
-          v-model="searchQuery"
-          placeholder="Buscar por nombre o cédula..."
+        <!-- 2. Portfolio Debt Summary Strip -->
+        <section
+          v-if="!isLoadingPage && !fetchError"
+          data-testid="portfolio-total-debt-badge"
+          class="bg-[#fdf9e9] dark:bg-[#12161a] border-b border-[#e6e3d3] dark:border-[#333c48] px-4 py-3 flex justify-between items-baseline gap-3"
         >
-          <template #prefix>
-            <Search :size="18" :stroke-width="1.5" class="text-slate-400" />
-          </template>
-        </BaseInput>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5" role="group" aria-label="Filtro de estado de deuda">
-            <button
-              v-for="tab in [
-                { value: 'all', label: 'Todos' },
-                { value: 'with_debt', label: 'Con Deuda' },
-                { value: 'up_to_date', label: 'Al Día' }
-              ]"
-              :key="tab.value"
-              type="button"
-              :data-testid="`filter-debt-${tab.value}`"
-              @click="debtFilter = tab.value as ClientDebtFilter"
-              class="px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer"
-              :class="debtFilter === tab.value
-                ? 'bg-primary text-white shadow-sm'
-                : 'bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
+          <div>
+            <p class="text-[11px] leading-[14px] font-semibold uppercase tracking-wider text-[#57534e] dark:text-[#a8a29e]">
+              CARTERA POR COBRAR
+            </p>
+            <p
+              class="font-mono font-bold text-[24px] leading-[30px] tabular-nums mt-0.5"
+              :class="totalPortfolioDebt.gt(0) ? 'text-[#ba1a1a] dark:text-[#f87171]' : 'text-[#0f766e] dark:text-[#14b8a6]'"
             >
-              {{ tab.label }}
-            </button>
+              {{ formatCurrency(totalPortfolioDebt) }}
+            </p>
+          </div>
+          <p class="font-mono text-[12px] leading-[16px] text-[#57534e] dark:text-[#a8a29e] tabular-nums whitespace-nowrap">
+            {{ debtorsCount }} con saldo · {{ totalClientsCount }} clientes
+          </p>
+        </section>
+
+        <!-- 3. Search & Filter Bar -->
+        <section class="px-4 py-3 flex flex-col gap-2.5 bg-[#fdf9e9] dark:bg-[#12161a] border-b border-[#e6e3d3]/60 dark:border-[#333c48]/60">
+          <div class="relative w-full">
+            <Search :size="20" class="text-[#6e7977] dark:text-[#94a3b8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Buscar por nombre o cédula..."
+              aria-label="Buscar cliente por nombre o cédula"
+              class="w-full h-11 min-h-[44px] pl-10 pr-4 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-sm text-[#1c1c13] dark:text-[#f5f1e1] placeholder:text-[#57534e] dark:placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e] transition-shadow"
+            />
           </div>
 
-          <select
-            v-model="orderBy"
-            aria-label="Ordenar clientes"
-            data-testid="client-order-select"
-            class="h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="name_asc">Nombre A-Z</option>
-            <option value="name_desc">Nombre Z-A</option>
-            <option value="balance_desc">Mayor Deuda</option>
-            <option value="balance_asc">Menor Deuda</option>
-          </select>
-        </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1" role="group" aria-label="Filtro de estado de deuda">
+              <button
+                v-for="tab in [
+                  { value: 'all', label: 'Todos' },
+                  { value: 'with_debt', label: 'Con Deuda' },
+                  { value: 'up_to_date', label: 'Al Día' }
+                ]"
+                :key="tab.value"
+                type="button"
+                :data-testid="`filter-debt-${tab.value}`"
+                :aria-pressed="debtFilter === tab.value"
+                @click="debtFilter = tab.value as ClientDebtFilter"
+                class="min-h-[44px] px-2.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap active:scale-95 transition-all cursor-pointer"
+                :class="
+                  debtFilter === tab.value
+                    ? 'bg-[#0f766e] dark:bg-[#14b8a6] text-white'
+                    : 'bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#3e4947] dark:text-[#cbd5e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a]'
+                "
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+
+            <!-- Custom Sort Dropdown (cero <select> nativo) -->
+            <div class="relative shrink-0" @click.stop>
+              <button
+                type="button"
+                data-testid="client-order-select"
+                aria-haspopup="listbox"
+                :aria-expanded="showOrderMenu"
+                aria-label="Ordenar clientes por"
+                @click="showOrderMenu = !showOrderMenu"
+                class="min-h-[44px] px-2.5 rounded-full bg-[#f2eede] dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] text-[#1c1c13] dark:text-[#f5f1e1] text-[11px] sm:text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <span>{{ selectedOrderLabel }}</span>
+                <ChevronDown :size="13" class="shrink-0 text-[#57534e] dark:text-[#a8a29e]" />
+              </button>
+              <div
+                v-if="showOrderMenu"
+                role="listbox"
+                aria-label="Ordenar clientes"
+                class="absolute right-0 mt-1.5 w-40 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] shadow-lg py-1 z-30"
+              >
+                <button
+                  v-for="opt in orderOptions"
+                  :key="opt.value"
+                  type="button"
+                  role="option"
+                  :aria-selected="orderBy === opt.value"
+                  @click="orderBy = opt.value; showOrderMenu = false"
+                  class="w-full text-left px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                  :class="
+                    orderBy === opt.value
+                      ? 'text-[#0f766e] dark:text-[#14b8a6] bg-[#f8f4e4] dark:bg-[#29303a]'
+                      : 'text-[#1c1c13] dark:text-[#e2e8f0] hover:bg-[#f8f4e4] dark:hover:bg-[#29303a]'
+                  "
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </header>
+
+      <!-- Loading State -->
+      <div v-if="isLoadingPage" class="flex-1 px-4 py-4">
+        <BaseListSkeleton :count="6" type="detail" />
       </div>
-    </header>
 
-    <!-- Loading State -->
-    <div v-if="isLoadingPage" class="flex-1 overflow-y-auto px-4 py-4">
-      <BaseListSkeleton :count="6" type="detail" />
-    </div>
-
-    <!-- Explicit Error State (Regla 3) -->
-    <div
-      v-else-if="fetchError"
-      role="alert"
-      data-testid="clients-error-banner"
-      class="m-4 p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-3"
-    >
-      <p class="text-sm font-semibold text-red-700 dark:text-red-300">{{ fetchError }}</p>
-      <BaseButton size="sm" variant="danger" @click="loadClients(true)">
-        <RefreshCw :size="14" class="mr-1.5" />
-        Reintentar
-      </BaseButton>
-    </div>
-
-    <!-- Client List -->
-    <main v-else-if="filteredClients.length > 0" class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3">
-      <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 font-mono tabular-nums">
-        <span>{{ filteredClients.length }} de {{ totalClientsCount }}</span>
-        <span v-if="debtorsCount > 0">{{ debtorsCount }} con saldo</span>
-      </div>
-
+      <!-- Explicit Error State (Regla 3) -->
       <div
-        v-for="client in filteredClients"
-        :key="client.id"
-        :data-testid="`client-card-${client.id}`"
-        class="relative flex items-center gap-3 bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm p-3.5 border overflow-hidden cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors active:scale-[0.99]"
-        :class="[
-          client.totalDebt.gt(0)
-            ? 'border-red-200 dark:border-red-900/50'
-            : 'border-slate-200 dark:border-slate-800',
-          client.id === newlyCreatedId ? 'ring-2 ring-primary/40' : ''
-        ]"
-        @click="openClientDetail(client.id)"
+        v-else-if="fetchError"
+        role="alert"
+        data-testid="clients-error-banner"
+        class="m-4 p-4 rounded-2xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 space-y-3"
       >
-        <div
-          class="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center font-bold text-lg"
-          :class="getColor(client.name)"
-        >
-          {{ getInitials(client.name) }}
-        </div>
-        <div class="flex flex-1 flex-col justify-center min-w-0">
-          <p class="text-slate-900 dark:text-white text-base font-bold truncate">
-            {{ client.name }}
-          </p>
-          <p class="text-slate-500 dark:text-slate-400 text-xs font-medium truncate font-mono tabular-nums">
-            CC: {{ formatCedula(client.cc) }}
-          </p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 font-mono tabular-nums" v-if="client.creditLimit">
-            Cupo: {{ formatCurrency(new Decimal(client.creditLimit)) }}
-          </p>
-        </div>
-        <div class="flex flex-col items-end gap-1">
-          <p
-            class="text-base font-bold leading-tight font-mono tabular-nums"
-            :class="client.totalDebt.gt(0) ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
-          >
-            {{ client.totalDebt.gt(0) ? '-' : '' }}{{ formatCurrency(client.totalDebt.abs()) }}
-          </p>
-          <span v-if="client.totalDebt.gt(0)" class="text-[10px] text-red-500 font-bold uppercase tracking-wider">
-            Debe
-          </span>
-          <span v-else class="text-[10px] text-emerald-600 font-bold uppercase tracking-wider"> Al día </span>
-        </div>
-        <ChevronRight :size="20" class="text-slate-300 dark:text-slate-600 shrink-0" />
+        <p class="text-sm font-semibold text-[#93000a] dark:text-rose-300">{{ fetchError }}</p>
+        <BaseButton size="sm" variant="danger" @click="loadClients(true)">
+          <RefreshCw :size="14" class="mr-1.5" />
+          Reintentar
+        </BaseButton>
       </div>
 
-      <button
-        v-if="hasMore"
-        type="button"
-        data-testid="load-more-clients-list-btn"
-        :disabled="isLoadingMore"
-        @click="loadClients(false)"
-        class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-light dark:bg-surface-dark text-xs font-bold text-primary hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
-      >
-        <Loader2 v-if="isLoadingMore" :size="14" class="animate-spin" />
-        <span>{{ isLoadingMore ? 'Cargando más...' : `Cargar más (${totalClientsCount - filteredClients.length} restantes)` }}</span>
-      </button>
-    </main>
+      <!-- 4. Scrollable Client List (Stitch cda0fced) -->
+      <main v-else-if="filteredClients.length > 0" class="flex-1 px-4 pb-4 flex flex-col">
+        <div
+          v-for="client in filteredClients"
+          :key="client.id"
+          :data-testid="`client-card-${client.id}`"
+          @click="openClientDetail(client.id)"
+          class="p-[14px] flex items-center justify-between gap-3 border-b border-[#e6e3d3]/70 dark:border-[#333c48]/70 last:border-b-0 hover:bg-[#f8f4e4] dark:hover:bg-[#1e232a] active:scale-[0.99] transition-all cursor-pointer min-h-[44px]"
+          :class="client.id === newlyCreatedId ? 'ring-2 ring-[#0f766e]/40 rounded-xl' : ''"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-11 h-11 rounded-xl bg-[#f2eede] dark:bg-[#1e232a] text-[#0f766e] dark:text-[#14b8a6] text-base font-bold flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              {{ getInitials(client.name) }}
+            </div>
+            <div class="min-w-0">
+              <p class="text-base font-bold text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+                {{ client.name }}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <p
+              class="font-mono font-bold text-[15px] leading-[20px] tabular-nums"
+              :class="client.totalDebt.gt(0) ? 'text-[#ba1a1a] dark:text-[#f87171]' : 'text-[#0f766e] dark:text-[#14b8a6]'"
+            >
+              {{ client.totalDebt.gt(0) ? '- ' : '' }}{{ formatCurrency(client.totalDebt.abs()) }}
+            </p>
+            <ChevronRight :size="20" class="text-[#6e7977] dark:text-[#94a3b8] shrink-0" />
+          </div>
+        </div>
 
-    <!-- Empty State -->
-    <BaseEmptyState
-      v-else
-      :title="searchQuery ? 'No se encontraron clientes' : 'Sin clientes registrados'"
-      :description="searchQuery ? 'Intenta con otro término de búsqueda' : 'Agrega tu primer cliente para comenzar'"
-      :icon="Users"
-      :action-label="!searchQuery && canManageClients ? 'Agregar Cliente' : undefined"
-      @action="openNewClient"
-    />
+        <button
+          v-if="hasMore"
+          type="button"
+          data-testid="load-more-clients-list-btn"
+          :disabled="isLoadingMore"
+          @click="loadClients(false)"
+          class="mt-3 w-full py-2.5 min-h-[44px] rounded-xl border border-[#e6e3d3] dark:border-[#333c48] bg-white dark:bg-[#1e232a] text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] hover:bg-[#f2eede] dark:hover:bg-[#29303a] flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+        >
+          <Loader2 v-if="isLoadingMore" :size="14" class="animate-spin" />
+          <span>{{ isLoadingMore ? 'Cargando más...' : `Cargar más (${totalClientsCount - filteredClients.length} restantes)` }}</span>
+        </button>
+      </main>
 
-    <!-- FAB -->
-    <div class="absolute bottom-24 right-4 z-40">
+      <!-- Empty State -->
+      <BaseEmptyState
+        v-else
+        :title="searchQuery ? 'No se encontraron clientes' : 'Sin clientes registrados'"
+        :description="searchQuery ? 'Intenta con otro término de búsqueda' : 'Agrega tu primer cliente para comenzar'"
+        :icon="Users"
+        :action-label="!searchQuery && canManageClients ? 'Agregar Cliente' : undefined"
+        @action="openNewClient"
+      />
+    </div>
+
+    <!-- 5. FAB -->
+    <div class="fixed right-4 bottom-20 z-40">
       <button
         v-if="canManageClients"
         type="button"
         aria-label="Nuevo cliente"
         @click="openNewClient"
-        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg hover:bg-primary-dark transition-all active:scale-90 cursor-pointer"
+        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0f766e] hover:bg-[#005c55] text-white shadow-lg transition-all active:scale-95 cursor-pointer"
       >
-        <Plus :size="32" :stroke-width="1.5" />
+        <Plus :size="28" :stroke-width="1.75" />
       </button>
     </div>
 
@@ -426,15 +464,16 @@ const handleClientSaved = async (client: { id: string }, action: 'create' | 'upd
       @saved="handleClientSaved"
     />
 
-    <!-- Política de Cupo Global Modal (Admin-only, C4) -->
+    <!-- Política de Cupo Global Modal (Stitch 620e390b — BaseModal variant="dialog" dialogSize="md") -->
     <BaseModal
       v-model="showGlobalCreditModal"
+      variant="dialog"
+      dialogSize="md"
       title="Cupo Inicial"
       :showCloseButton="true"
-      maxHeight="70vh"
     >
-      <div class="p-4 space-y-4">
-        <p class="text-xs text-slate-600 dark:text-slate-300">
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-[#57534e] dark:text-[#a8a29e]">
           Aplica solo a clientes nuevos.
         </p>
 
@@ -442,54 +481,62 @@ const handleClientSaved = async (client: { id: string }, action: 'create' | 'upd
           v-if="creditLimitError"
           role="alert"
           data-testid="global-credit-limit-error"
-          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-700 dark:text-red-300"
+          class="p-3 rounded-xl bg-[#ffdad6]/50 dark:bg-rose-950/30 border border-[#ba1a1a]/30 dark:border-rose-800 text-xs font-semibold text-[#93000a] dark:text-rose-300"
         >
           {{ creditLimitError }}
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+        <div class="space-y-2">
+          <label for="default-credit-limit" class="block text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1]">
             Monto por defecto
           </label>
-          <div class="relative">
-            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+          <div class="flex items-center h-14 px-4 rounded-xl bg-white dark:bg-[#12161a] border-2 border-[#0f766e] dark:border-[#14b8a6] focus-within:ring-4 focus-within:ring-[#0f766e]/20 transition-all">
+            <span class="font-mono font-bold text-[22px] text-[#0f766e] dark:text-[#14b8a6] mr-2 select-none" aria-hidden="true">$</span>
             <input
+              id="default-credit-limit"
               v-model.number="globalCreditLimit"
               data-testid="global-credit-limit-input"
               type="number"
               min="0"
               step="1000"
               :disabled="isLoadingCreditLimit || isSavingCreditLimit"
-              class="w-full h-11 pl-7 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background-light dark:bg-background-dark text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+              class="w-full bg-transparent border-0 p-0 font-mono font-bold text-[22px] text-[#1c1c13] dark:text-[#f5f1e1] tabular-nums focus:ring-0 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       <template #footer>
-        <div class="p-4 pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-3">
-          <BaseButton
+        <div class="border-t border-[#e6e3d3] dark:border-[#333c48] p-4 grid grid-cols-2 gap-3">
+          <button
             type="button"
-            variant="secondary"
-            class="flex-1"
             :disabled="isSavingCreditLimit"
             @click="showGlobalCreditModal = false"
+            class="h-12 min-h-[44px] rounded-xl bg-white dark:bg-[#12161a] border border-[#e6e3d3] dark:border-[#333c48] text-sm font-semibold text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
           >
             Cancelar
-          </BaseButton>
-          <BaseButton
+          </button>
+          <button
             type="button"
-            variant="primary"
-            class="flex-1"
             data-testid="save-global-credit-limit-btn"
-            :loading="isSavingCreditLimit"
             :disabled="isLoadingCreditLimit || isSavingCreditLimit"
             @click="saveGlobalCreditLimit"
+            class="h-12 min-h-[44px] rounded-xl bg-[#0f766e] hover:bg-[#005c55] text-sm font-bold text-white active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
           >
             {{ isSavingCreditLimit ? 'Guardando...' : 'Guardar Cupo' }}
-          </BaseButton>
+          </button>
         </div>
       </template>
     </BaseModal>
   </div>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+</style>
