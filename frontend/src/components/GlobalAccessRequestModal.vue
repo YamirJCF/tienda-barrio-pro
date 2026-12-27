@@ -13,22 +13,16 @@
  */
 import { computed, ref } from 'vue';
 import { useDevicesStore } from '../stores/devices';
-import { ShieldCheck, Check, X, Smartphone, ChevronDown, Clock } from 'lucide-vue-next';
+import { ShieldCheck, Check, X, Smartphone, Monitor, Clock } from 'lucide-vue-next';
 
 const devicesStore = useDevicesStore();
 
-// Show modal when there are pending requests AND the admin hasn't minimized it
 const isVisible = computed(
   () => devicesStore.pendingRequests.length > 0 && !devicesStore.isModalMinimized
 );
 
-// The primary request shown in the modal (most recent = first after descending sort)
 const primaryRequest = computed(() => devicesStore.pendingRequests[0] ?? null);
-
-// Count of additional requests waiting behind the primary one
 const extraCount = computed(() => Math.max(0, devicesStore.pendingRequests.length - 1));
-
-// Loading state per action to prevent double-clicks
 const loadingAction = ref<'approve' | 'reject' | null>(null);
 
 const formatTime = (isoDate: string): string => {
@@ -37,6 +31,10 @@ const formatTime = (isoDate: string): string => {
     hour: '2-digit',
     minute: '2-digit',
   });
+};
+
+const isDesktopAgent = (ua: string): boolean => {
+  return Boolean(ua && (ua.includes('Windows') || ua.includes('Mac')));
 };
 
 const parseDevice = (ua: string): string => {
@@ -53,8 +51,6 @@ const handleApprove = async () => {
   loadingAction.value = 'approve';
   try {
     await devicesStore.approveDevice(primaryRequest.value.id);
-    // Realtime UPDATE 'approved' will clear the request from pendingRequests.
-    // Modal auto-hides when pendingRequests becomes empty (reactive).
   } finally {
     loadingAction.value = null;
   }
@@ -65,14 +61,12 @@ const handleReject = async () => {
   loadingAction.value = 'reject';
   try {
     await devicesStore.rejectRequest(primaryRequest.value.id);
-    // Realtime UPDATE 'rejected' will clear the request from pendingRequests.
   } finally {
     loadingAction.value = null;
   }
 };
 
 const handleMinimize = () => {
-  // Client-only: collapses modal to the Security Widget — no server call
   devicesStore.isModalMinimized = true;
 };
 </script>
@@ -87,89 +81,94 @@ const handleMinimize = () => {
         aria-modal="true"
         aria-labelledby="access-modal-title"
       >
-        <!-- Dark overlay — click does NOT close (admin must choose an action) -->
-        <div class="absolute inset-0 bg-black/65 backdrop-blur-[2px]" />
+        <!-- Overlay translúcido (no cierra al hacer click) -->
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
 
-        <!-- Modal Card -->
+        <!-- Modal Card (Stitch 50e8b310: max-w-[340px] rounded-3xl) -->
         <div
-          class="relative w-full max-w-[340px] mx-auto bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-3xl shadow-2xl overflow-hidden animate-scale-in"
+          class="relative w-full max-w-[340px] mx-auto bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] rounded-3xl p-6 shadow-xl animate-scale-in"
         >
-          <!-- Pulsing top accent bar -->
-          <div class="absolute top-0 left-0 right-0 h-1 bg-amber-400 animate-pulse" />
-
-          <!-- Header -->
-          <div class="flex items-center gap-3 px-5 pt-6 pb-4">
-            <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
-              <ShieldCheck class="text-amber-600 dark:text-amber-400" :size="26" :stroke-width="1.8" />
+          <!-- 1) Cabecera en fila -->
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-[#ffdbca] dark:bg-orange-950/50 flex items-center justify-center shrink-0">
+              <ShieldCheck class="text-[#9d4300] dark:text-orange-300" :size="24" :stroke-width="1.8" />
             </div>
-            <div>
-              <p id="access-modal-title" class="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                Solicitud de Acceso
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#9d4300] dark:text-orange-300">
+                SOLICITUD DE ACCESO
               </p>
-              <h2 class="text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
+              <h2
+                id="access-modal-title"
+                class="text-xl font-bold text-[#1c1c13] dark:text-[#f5f1e1] truncate mt-0.5 leading-6"
+              >
                 {{ primaryRequest.employeeName }}
               </h2>
             </div>
           </div>
 
-          <!-- Body: device info + time -->
-          <div class="px-5 pb-4 space-y-2">
-            <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-              <Smartphone :size="15" />
-              <span>{{ parseDevice(primaryRequest.userAgent) }}</span>
-            </div>
-            <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-              <Clock :size="15" />
-              <span>Solicitado a las {{ formatTime(primaryRequest.requestedAt) }}</span>
+          <!-- 2) Detalles del dispositivo -->
+          <div class="my-5 space-y-2.5">
+            <div class="flex items-center gap-2.5">
+              <component
+                :is="isDesktopAgent(primaryRequest.userAgent) ? Monitor : Smartphone"
+                :size="18"
+                class="text-[#0f766e] dark:text-[#14b8a6] shrink-0"
+              />
+              <span class="text-sm font-semibold text-[#57534e] dark:text-[#cbd5e1]">
+                {{ parseDevice(primaryRequest.userAgent) }}
+              </span>
             </div>
 
-            <!-- Extra requests badge -->
-            <div
-              v-if="extraCount > 0"
-              class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300"
-            >
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-              +{{ extraCount }} más esperando
+            <div class="flex items-center gap-2.5">
+              <Clock :size="18" class="text-[#0f766e] dark:text-[#14b8a6] shrink-0" />
+              <span class="text-[13px] font-semibold font-mono tabular-nums text-[#57534e] dark:text-[#cbd5e1]">
+                Solicitado a las {{ formatTime(primaryRequest.requestedAt) }}
+              </span>
+            </div>
+
+            <div v-if="extraCount > 0" class="pt-1">
+              <span class="inline-flex items-center bg-[#ffdbca] dark:bg-orange-950/50 text-[#9d4300] dark:text-orange-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                +{{ extraCount }} más esperando
+              </span>
             </div>
           </div>
 
-          <!-- Divider -->
-          <div class="mx-5 h-px bg-slate-100 dark:bg-slate-700" />
+          <!-- 3) Divisor horizontal -->
+          <div class="h-px bg-[#e6e3d3] dark:bg-[#333c48] mb-5" />
 
-          <!-- Actions -->
-          <div class="flex flex-col gap-3 p-5">
-            <!-- Aprobar (primary) -->
+          <!-- 4) Acciones en columna -->
+          <div class="flex flex-col gap-2.5">
             <button
               id="modal-btn-approve"
+              type="button"
               @click="handleApprove"
               :disabled="!!loadingAction"
-              class="w-full h-12 rounded-xl bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.98]"
+              class="w-full h-12 rounded-xl bg-[#0f766e] hover:bg-[#005c55] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-base flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
               <span v-if="loadingAction === 'approve'" class="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-              <Check v-else :size="18" :stroke-width="2.5" />
-              Aprobar Acceso
+              <Check v-else :size="20" :stroke-width="2.25" />
+              <span>Aprobar Acceso</span>
             </button>
 
-            <!-- Rechazar (secondary) -->
             <button
               id="modal-btn-reject"
+              type="button"
               @click="handleReject"
               :disabled="!!loadingAction"
-              class="w-full h-11 rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-300 dark:hover:border-red-700 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-60 disabled:cursor-not-allowed text-slate-600 dark:text-slate-400 font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+              class="w-full h-11 rounded-xl bg-white dark:bg-[#1e232a] border border-[#e6e3d3] dark:border-[#333c48] hover:bg-[#ffdad6]/40 dark:hover:bg-red-950/30 disabled:opacity-60 disabled:cursor-not-allowed text-[#ba1a1a] dark:text-red-400 font-semibold text-base flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
               <span v-if="loadingAction === 'reject'" class="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-              <X v-else :size="16" :stroke-width="2.5" />
-              Rechazar
+              <X v-else :size="20" :stroke-width="2.25" />
+              <span>Rechazar</span>
             </button>
 
-            <!-- Ignorar (text link — client-only minimize) -->
             <button
               id="modal-btn-minimize"
+              type="button"
               @click="handleMinimize"
               :disabled="!!loadingAction"
-              class="flex items-center justify-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 disabled:opacity-40 transition-colors mt-1"
+              class="w-full h-10 text-xs font-medium text-[#6e7977] dark:text-[#94a3b8] hover:text-[#1c1c13] dark:hover:text-[#f5f1e1] disabled:opacity-40 transition-colors cursor-pointer"
             >
-              <ChevronDown :size="14" />
               Ignorar por ahora
             </button>
           </div>
@@ -180,7 +179,6 @@ const handleMinimize = () => {
 </template>
 
 <style scoped>
-/* Entry animation */
 .modal-global-enter-active,
 .modal-global-leave-active {
   transition: opacity 0.25s ease;
@@ -191,7 +189,6 @@ const handleMinimize = () => {
   opacity: 0;
 }
 
-/* Card scale-in (same keyframe as CriticalAlertModal) */
 .animate-scale-in {
   animation: scaleIn 0.25s cubic-bezier(0.25, 1, 0.5, 1);
 }

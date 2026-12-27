@@ -149,7 +149,8 @@ const noteText = computed(() => {
   return raw ? String(raw).trim() : '';
 });
 
-const contextAction = computed<{ label: string; to: { path: string; query?: Record<string, string> } } | null>(() => {
+const contextAction = computed(
+  (): { label: string; to: { path: string; query?: Record<string, string> } } | null => {
   if (!props.item) return null;
   const m = meta.value;
 

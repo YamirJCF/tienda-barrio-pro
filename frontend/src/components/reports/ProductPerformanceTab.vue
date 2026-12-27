@@ -5,7 +5,7 @@ import { ChevronRight, AlertCircle, RefreshCw } from 'lucide-vue-next';
 import {
   useFinancialStore,
   type ProductPerformanceBand,
-  type ProductExcludeReason,
+  type ProductPerformanceExcludedItem,
 } from '../../stores/financial';
 import { useCurrencyFormat } from '../../composables/useCurrencyFormat';
 import BaseModal from '../ui/BaseModal.vue';
@@ -65,7 +65,7 @@ const activeBandSharePct = computed(
 
 const excludedCount = computed(() => store.productPerformance?.counts.excluded ?? 0);
 
-const excludeReasonLabel = (reason: ProductExcludeReason): string => {
+const excludeReasonLabel = (reason: ProductPerformanceExcludedItem['reason']): string => {
   if (reason === 'agotado') return 'Agotado';
   if (reason === 'nuevo') return 'Nuevo';
   return 'Sin ventas';

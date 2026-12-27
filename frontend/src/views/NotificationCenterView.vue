@@ -7,21 +7,19 @@ import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useNotificationsStore, type SystemNotification } from '../stores/notificationsStore';
 import { useAuthStore } from '../stores/auth';
-
 import { formatRelativeTime } from '../composables/useRelativeTime';
 import { useNotifications } from '../composables/useNotifications';
 import NotificationSecurityWidget from '../components/NotificationSecurityWidget.vue';
-import { 
-  ArrowLeft, 
-  ChevronLeft, 
-  BellOff, 
-  ShieldCheck, 
-  Package, 
-  Banknote, 
-  Store, 
+import {
+  ArrowLeft,
+  BellOff,
+  ShieldCheck,
+  Package,
+  Banknote,
+  Store,
   X,
   AlertTriangle,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-vue-next';
 
 const router = useRouter();
@@ -30,7 +28,7 @@ const authStore = useAuthStore();
 const { showError } = useNotifications();
 
 const isAdmin = computed(() => authStore.isAdmin);
-const userType = computed<'admin' | 'employee'>(() => authStore.isAdmin ? 'admin' : 'employee');
+const userType = computed<'admin' | 'employee'>(() => (authStore.isAdmin ? 'admin' : 'employee'));
 const activeStoreId = computed(() => authStore.currentStore?.id || authStore.currentUser?.storeId || '');
 
 const reloadNotifications = async () => {
@@ -52,17 +50,17 @@ const handleRemoveNotification = async (id: string) => {
   }
 };
 
-// Computed
 const notifications = computed(() => {
-  // Filter by role audience, then exclude access requests shown in SecurityWidget
-  return notificationsStore.getVisibleNotifications(userType.value)
-    .filter(n => !n.metadata?.requestId);
+  return notificationsStore
+    .getVisibleNotifications(userType.value)
+    .filter((n) => !n.metadata?.requestId);
 });
 
-const hasUnreadNotifications = computed(() => notificationsStore.getVisibleUnreadCount(userType.value) > 0);
+const hasUnreadNotifications = computed(
+  () => notificationsStore.getVisibleUnreadCount(userType.value) > 0
+);
 const isEmpty = computed(() => notifications.value.length === 0);
 
-// Methods
 const goBack = () => {
   if (typeof window !== 'undefined' && window.history.length > 1) {
     router.back();
@@ -121,45 +119,39 @@ const handleNotificationClick = (notification: SystemNotification) => {
   }
 };
 
-
-
 const getIconConfig = (notification: SystemNotification) => {
-  const bgColorMap: Record<string, string> = {
-    security: 'bg-red-100 dark:bg-red-900/40',
-    inventory: 'bg-orange-100 dark:bg-orange-900/40',
-    finance: 'bg-green-100 dark:bg-green-900/40',
-    general: 'bg-blue-100 dark:bg-blue-900/40',
-  };
-  
-  const textColorMap: Record<string, string> = {
-    security: 'text-red-600 dark:text-red-400',
-    inventory: 'text-orange-600 dark:text-orange-400',
-    finance: 'text-green-600 dark:text-green-400',
-    general: 'text-blue-600 dark:text-blue-400',
-  };
-
-  const IconComponent = (() => {
-      switch(notification.type) {
-        case 'security': 
-          return ShieldCheck;
-        case 'inventory': 
-          return Package;
-        case 'finance':
-          return Banknote;
-        case 'general':
-        default:
-          return Store;
-      }
-  })();
-
-  // Use values based on type, defaulting to general if not found
-  const bgColor = bgColorMap[notification.type] || bgColorMap.general;
-  const textColor = textColorMap[notification.type] || textColorMap.general;
-  
+  if (notification.type === 'inventory') {
+    return {
+      component: Package,
+      bgColor: 'bg-[#ffdbca] dark:bg-orange-950/50',
+      textColor: 'text-[#9d4300] dark:text-orange-300',
+    };
+  }
+  if (notification.type === 'finance') {
+    return {
+      component: Banknote,
+      bgColor: 'bg-[#9cf2e8]/40 dark:bg-[#0f766e]/30',
+      textColor: 'text-[#0f766e] dark:text-[#14b8a6]',
+    };
+  }
+  if (notification.type === 'security') {
+    if (isForcedSessionEvent(notification)) {
+      return {
+        component: AlertTriangle,
+        bgColor: 'bg-[#ffdad6] dark:bg-red-950/50',
+        textColor: 'text-[#ba1a1a] dark:text-red-400',
+      };
+    }
+    return {
+      component: ShieldCheck,
+      bgColor: 'bg-[#f2eede] dark:bg-[#29303a]',
+      textColor: 'text-[#6e7977] dark:text-[#94a3b8]',
+    };
+  }
   return {
-    component: IconComponent,
-    bgColor,
-    textColor
+    component: Store,
+    bgColor: 'bg-[#f2eede] dark:bg-[#29303a]',
+    textColor: 'text-[#6e7977] dark:text-[#94a3b8]',
   };
 };
 
@@ -169,161 +161,143 @@ const getRelativeTime = (createdAt: string) => {
 </script>
 
 <template>
-  <div
-    class="bg-background-light dark:bg-background-dark text-[#1c1c13] dark:text-[#e2e8f0] min-h-screen flex flex-col"
-  >
-    <!-- Header -->
-    <header
-      class="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white dark:bg-background-dark border-b border-slate-100 dark:border-slate-800 shadow-sm shrink-0"
-    >
-      <button
-        @click="goBack"
-        aria-label="Volver"
-        class="flex items-center justify-center p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-800 dark:text-white"
-      >
-        <ChevronLeft :size="24" :stroke-width="1.5" />
-      </button>
-      <h1 class="text-lg font-bold text-center text-slate-900 dark:text-white flex-1 truncate px-2">
-        Notificaciones
-      </h1>
-      <button
-        v-if="hasUnreadNotifications"
-        @click="markAllAsRead"
-        class="text-primary text-sm font-bold p-2 -mr-2 rounded-lg active:bg-blue-50 dark:active:bg-blue-900/20 transition-colors shrink-0"
-      >
-        Marcar todo leído
-      </button>
-      <div v-else class="w-[90px]"></div>
+  <div class="min-h-screen bg-[#fdf9e9] dark:bg-[#12161a] text-[#1c1c13] dark:text-[#f5f1e1] flex flex-col">
+    <!-- TopAppBar sticky (Stitch 0e4ea40c) -->
+    <header class="sticky top-0 z-50 w-full bg-white dark:bg-[#1e232a] border-b border-[#e6e3d3] dark:border-[#333c48] shrink-0">
+      <div class="w-full max-w-md mx-auto flex items-center justify-between px-4 h-14">
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            @click="goBack"
+            aria-label="Volver"
+            class="w-11 h-11 min-w-[44px] min-h-[44px] -ml-2 rounded-xl flex items-center justify-center text-[#1c1c13] dark:text-[#f5f1e1] hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-transform cursor-pointer"
+          >
+            <ArrowLeft :size="22" :stroke-width="1.75" />
+          </button>
+          <h1 class="text-lg font-bold tracking-tight text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+            Notificaciones
+          </h1>
+        </div>
+
+        <button
+          v-if="hasUnreadNotifications"
+          type="button"
+          data-testid="mark-all-read-btn"
+          @click="markAllAsRead"
+          class="text-[#0f766e] dark:text-[#14b8a6] text-sm font-semibold px-2 py-1.5 rounded-lg hover:bg-[#f2eede] dark:hover:bg-[#29303a] active:scale-95 transition-all min-h-[44px] flex items-center justify-center cursor-pointer shrink-0"
+        >
+          Leer todo
+        </button>
+      </div>
     </header>
 
-    <!-- Notification List Container -->
-    <main class="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
-      
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-8 space-y-6">
       <!-- Security Widget (Admin Only) -->
       <NotificationSecurityWidget v-if="isAdmin" />
 
       <!-- Server Load Error Banner (Regla 3: Cero Fallos Silenciosos) -->
       <div
         v-if="notificationsStore.fetchError"
+        role="alert"
         data-test="notifications-error"
-        class="bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-xl p-3 flex items-center justify-between gap-3"
+        class="bg-[#ffdad6]/60 dark:bg-red-950/30 border border-[#ba1a1a]/30 dark:border-red-800 rounded-xl p-3 flex items-center justify-between gap-3"
       >
-        <div class="flex items-center gap-2 text-xs text-red-700 dark:text-red-300 font-medium">
-          <AlertTriangle :size="16" class="shrink-0" />
+        <div class="flex items-center gap-2 text-xs text-[#93000a] dark:text-red-300 font-medium">
+          <AlertTriangle :size="16" class="shrink-0 text-[#ba1a1a] dark:text-red-400" />
           <span>{{ notificationsStore.fetchError }}</span>
         </div>
         <button
+          type="button"
           @click="reloadNotifications"
-          class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-bold flex items-center gap-1 shrink-0"
+          class="px-3 py-1.5 min-h-[36px] rounded-lg bg-[#ba1a1a] hover:bg-[#93000a] text-white text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
         >
-          <RefreshCw :size="12" /> Reintentar
+          <RefreshCw :size="12" />
+          <span>Reintentar</span>
         </button>
       </div>
 
       <!-- Empty State -->
       <div
         v-if="isEmpty"
-        class="flex flex-col items-center justify-center h-full text-center py-10 opacity-60"
+        class="flex flex-col items-center justify-center text-center py-14"
       >
-        <BellOff :size="64" :stroke-width="1" class="text-slate-300 mb-4" />
-        <p class="text-lg font-bold text-slate-600 dark:text-slate-400">Estás al día</p>
-        <p class="text-sm text-slate-400">No tienes nuevas notificaciones</p>
+        <div class="w-14 h-14 rounded-2xl bg-[#f2eede] dark:bg-[#29303a] flex items-center justify-center text-[#6e7977] dark:text-[#94a3b8] mb-3">
+          <BellOff :size="28" :stroke-width="1.5" />
+        </div>
+        <p class="text-base font-bold text-[#1c1c13] dark:text-[#f5f1e1]">Estás al día</p>
+        <p class="text-sm text-[#57534e] dark:text-[#94a3b8] mt-1">
+          No tienes nuevas notificaciones
+        </p>
       </div>
 
-      <!-- Notification Items -->
-      <template v-else>
-        <article
-          v-for="notification in notifications"
-          :key="notification.id"
-          data-testid="notification-card"
-          @click="handleNotificationClick(notification)"
-          class="group relative flex flex-col gap-3 p-4 rounded-xl shadow-sm overflow-hidden transition-all duration-300 border"
-          :class="[
-            notification.isRead
-              ? 'bg-white dark:bg-surface-dark border-slate-200 dark:border-slate-700 opacity-90 hover:opacity-100'
-              : 'bg-blue-50/70 dark:bg-primary/10 border-primary/30 dark:border-primary/40',
-            resolveNotificationTarget(notification) ? 'cursor-pointer active:scale-[0.99]' : '',
-          ]"
+      <!-- Lista editorial plana (ACTIVIDAD RECIENTE) -->
+      <section v-else aria-labelledby="section-activity">
+        <h2
+          id="section-activity"
+          class="text-[11px] font-semibold uppercase tracking-wider mb-3 px-1 text-[#57534e] dark:text-[#94a3b8]"
         >
-          <div class="flex gap-4 items-start">
-            <!-- Icon -->
-            <div class="shrink-0 relative z-10">
-              <div
-                class="flex items-center justify-center size-12 rounded-full shadow-sm"
-                :class="[
-                  getIconConfig(notification).bgColor,
-                  getIconConfig(notification).textColor,
-                ]"
-              >
-                <component :is="getIconConfig(notification).component" :size="24" :stroke-width="1.5" />
-              </div>
-            </div>
+          ACTIVIDAD RECIENTE
+        </h2>
 
-            <!-- Content -->
-            <div class="flex-1 min-w-0 relative z-10">
-              <div class="flex justify-between items-start mb-1 gap-2">
-                <h3
-                  class="text-base leading-tight text-slate-900 dark:text-white"
-                  :class="notification.isRead ? 'font-semibold' : 'font-bold'"
-                >
-                  {{ notification.title }}
-                </h3>
+        <div class="space-y-5">
+          <article
+            v-for="notification in notifications"
+            :key="notification.id"
+            data-testid="notification-card"
+            @click="handleNotificationClick(notification)"
+            class="relative py-1.5 transition-opacity duration-200"
+            :class="[
+              notification.isRead ? 'opacity-85 hover:opacity-100' : '',
+              resolveNotificationTarget(notification) ? 'cursor-pointer active:scale-[0.99]' : ''
+            ]"
+          >
+            <!-- Botón descartar X (44x44px) -->
+            <button
+              v-if="!notification.metadata?.requestId && (!notification.metadata?.fromDatabase || isAdmin)"
+              type="button"
+              :aria-label="`Descartar notificación: ${notification.title}`"
+              @click.stop="handleRemoveNotification(notification.id)"
+              class="absolute top-0 right-0 w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#6e7977] dark:text-[#94a3b8] hover:bg-[#f2eede] dark:hover:bg-[#29303a] hover:text-[#ba1a1a] dark:hover:text-red-400 active:scale-95 transition-all cursor-pointer"
+              title="Eliminar"
+            >
+              <X :size="18" />
+            </button>
+
+            <div class="flex items-start gap-3 pr-11">
+              <!-- Squircle 40px -->
+              <div
+                class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                :class="[getIconConfig(notification).bgColor, getIconConfig(notification).textColor]"
+              >
+                <component :is="getIconConfig(notification).component" :size="20" :stroke-width="1.75" />
+              </div>
+
+              <!-- Contenido -->
+              <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-2">
                   <span
-                    class="text-xs font-medium whitespace-nowrap pt-0.5"
-                    :class="
-                      notification.isRead ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'
-                    "
-                  >
-                    {{ getRelativeTime(notification.createdAt) }}
-                  </span>
-                  <!-- T-013: Botón eliminar notificación (hidden for access requests) -->
-                  <button
-                    v-if="!notification.metadata?.requestId && (!notification.metadata?.fromDatabase || isAdmin)"
-                    @click.stop="handleRemoveNotification(notification.id)"
-                    class="p-1 rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                    title="Eliminar"
-                  >
-                    <X :size="16" />
-                  </button>
+                    v-if="!notification.isRead"
+                    class="w-2 h-2 rounded-full bg-[#0f766e] dark:bg-[#14b8a6] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h3 class="text-base font-semibold text-[#1c1c13] dark:text-[#f5f1e1] truncate">
+                    {{ notification.title }}
+                  </h3>
                 </div>
+
+                <p class="text-sm text-[#3e4947] dark:text-[#cbd5e1] leading-snug">
+                  {{ notification.message }}
+                </p>
+
+                <p class="font-mono text-xs tabular-nums pt-0.5 text-[#57534e] dark:text-[#94a3b8]">
+                  {{ getRelativeTime(notification.createdAt) }}
+                </p>
               </div>
-              <p
-                class="text-sm leading-relaxed"
-                :class="[
-                  notification.isRead
-                    ? 'text-slate-500 dark:text-slate-400 truncate'
-                    : 'text-slate-600 dark:text-slate-300',
-                  notification.actionable ? 'mb-3' : '',
-                ]"
-              >
-                {{ notification.message }}
-              </p>
             </div>
-          </div>
-
-          <!-- Unread Indicator Dot -->
-          <div
-            v-if="!notification.isRead && !notification.actionable"
-            class="absolute top-4 right-4 size-2 rounded-full bg-primary/40 dark:bg-primary/60"
-          ></div>
-        </article>
-      </template>
-
-      <!-- Bottom Spacer for Safe Area -->
-      <div class="h-6"></div>
+          </article>
+        </div>
+      </section>
     </main>
   </div>
 </template>
-
-<style scoped>
-.size-12 {
-  width: 3rem;
-  height: 3rem;
-}
-
-.size-2 {
-  width: 0.5rem;
-  height: 0.5rem;
-}
-</style>

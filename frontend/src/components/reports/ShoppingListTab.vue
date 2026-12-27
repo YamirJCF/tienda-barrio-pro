@@ -183,13 +183,19 @@ const availableToAdd = computed(() => {
     .slice(0, 25);
 });
 
-const addManualProduct = (p: { id: string | number; name: string; stock: number; measurementUnit?: string }) => {
+const addManualProduct = (p: {
+  id: string | number;
+  name: string;
+  stock: number | { toNumber(): number };
+  measurementUnit?: string;
+}) => {
   const unit = (p.measurementUnit || 'und').trim();
   const isDec = isDecimalUnit(unit);
+  const numericStock = typeof p.stock === 'number' ? p.stock : p.stock.toNumber();
   rows.value.push({
     productId: String(p.id),
     productName: p.name,
-    currentStock: Number(p.stock || 0),
+    currentStock: Number(numericStock || 0),
     unit,
     daysRemaining: null,
     qtyInput: isDec ? '1,0' : '1',
