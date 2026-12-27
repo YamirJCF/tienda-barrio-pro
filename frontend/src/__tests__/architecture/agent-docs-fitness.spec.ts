@@ -4,12 +4,28 @@
  * Verificación determinista de la memoria de gobernanza de agentes:
  *   - Rutas citadas en backticks/enlaces Markdown vs `git ls-files` (PHANTOM_PATH)
  *   - Anclas de reglas (`Regla N` / `Regla N.M`) vs encabezados de `.agent/AGENTS.md` (BROKEN_RULE_ANCHOR)
- *   - Paridad de hooks de `.githooks/pre-commit` citados en `.agent/AGENTS.md` (MISSING_HOOK_PARITY)
+ *   - Paridad de hooks de `.githooks/pre-commit` + `.agent/LOCKFILE.md` + `[LOCKFILE-APPROVED]`
+ *     citados en `.agent/AGENTS.md` (MISSING_HOOK_PARITY)
  *   - Modo local (AGENT_DOCS_LOCAL=1): `GEMINI.md` — solo se verifica su **existencia**
  *     (`GuardianInternalError` si falta); la auditoría de su contenido está diferida al
  *     backlog — y `AGENTS.md` raíz (PHANTOM_PATH, IGNORED_CLAIM_COMMITTED,
- *     STALE_PACKAGE_VERSION)
+ *     STALE_PACKAGE_VERSION con ámbito Frontend vs. Landing)
  *   - Documentos `documentation/` (cualquier `.md` fuera de archive) del diff (staged o contra base estricta)
+ *   - En `pre-commit` (`AGENT_DOCS_STAGED=1`), tanto el corpus fijo como `.agent/AGENTS.md`,
+ *     skills, `.agent/LOCKFILE.md`, `.githooks/pre-commit` y `documentation/` se leen del
+ *     índice `git add` vía `git show :<path>`, nunca del working tree.
+ *
+ * ⚠️ ADVERTENCIA CONOCIDA (D-06 — Regla 7, alcance diferido):
+ *   - Qué se decidió: No modificar `handleSimulate` en `scripts/verify-ux-governance.mjs`
+ *     (líneas 904–918), que solo inyecta `fitnessContent` (`ux-fitness.spec.ts`) y no
+ *     `agentDocsFitnessContent`. Por ello, ejecutar `--simulate --files .../agent-docs-fitness.spec.ts
+ *     --msg "[LOCKFILE-APPROVED]" --fitness-weakened true` devuelve falso positivo de paso.
+ *     La protección real anti-debilitamiento SÍ está activa en `--pre-commit` (líneas 558–560)
+ *     y `--ci` (líneas 750–752).
+ *   - Por qué (trade-off): Evitar abrir la protección de rama `master` (Regla 0 / Ruleset
+ *     `master-1`) por un ajuste exclusivo del modo simulacro que no afecta la seguridad real.
+ *   - Condición futura de revisión: Incluir `agentDocsFitnessContent` en `handleSimulate` la
+ *     próxima vez que se autorice una modificación a `scripts/verify-ux-governance.mjs`.
  *
  * Principios (Regla B.1.1 del plan):
  *   - `GuardianInternalError` se lanza ante fallo de git, JSON inválido, archivo ilegible,
@@ -102,6 +118,13 @@ function readRepoFile(relPath: string): string {
   return fs.readFileSync(abs, 'utf8');
 }
 
+export function readCorpusFile(relPath: string, staged: boolean): string {
+  if (staged) {
+    return runGit(['show', `:${relPath}`]);
+  }
+  return readRepoFile(relPath);
+}
+
 // `landing/` es un paquete local NO versionado (no existe en clones limpios/worktrees):
 // sin package.json no hay versiones que contrastar para ese paquete.
 function readOptionalRepoFile(relPath: string): string {
@@ -162,6 +185,7 @@ export function extractTrackedRepoPaths(gitLsFilesOutput: string): RepoPaths {
 export interface DocPathRef {
   ref: string;
   line: number;
+  kind: 'link' | 'code';
 }
 
 function stripFencedBlocks(content: string): string {
@@ -185,15 +209,19 @@ export function extractDocPathReferences(
   const lines = noFences.split(/\r?\n/);
   const refs: DocPathRef[] = [];
   lines.forEach((line, idx) => {
-    const raws: string[] = [];
-    for (const m of line.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) raws.push(m[1]);
-    for (const m of line.matchAll(/`([^`\n]+)`/g)) raws.push(m[1]);
-    for (const raw of raws) {
-      const r = raw.trim();
+    const raws: Array<{ value: string; kind: 'link' | 'code' }> = [];
+    for (const m of line.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
+      raws.push({ value: m[1], kind: 'link' });
+    }
+    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
+      raws.push({ value: m[1], kind: 'code' });
+    }
+    for (const { value, kind } of raws) {
+      const r = value.trim();
       if (!r || isPlaceholderRef(r)) continue;
       if (EPHEMERAL_ARTIFACTS.has(r)) continue;
       if (/\s/.test(r)) continue; // líneas de comando con argumentos no son citas de ruta
-      refs.push({ ref: r, line: idx + 1 });
+      refs.push({ ref: r, line: idx + 1, kind });
     }
   });
   if (!options.allowEmpty && refs.length === 0) {
@@ -264,7 +292,7 @@ export function checkPathReferences(
   repo: RepoPaths
 ): DocViolation[] {
   const violations: DocViolation[] = [];
-  for (const { ref, line } of refs) {
+  for (const { ref, line, kind } of refs) {
     if (/^[A-Za-z]:\\/.test(ref) || ref.startsWith('/Users/')) {
       violations.push({
         code: 'PHANTOM_PATH',
@@ -282,6 +310,20 @@ export function checkPathReferences(
     norm = norm.replace(/[?#].*$/, '').replace(/\/+$/, '');
     if (!norm) continue;
     if (!norm.includes('/')) {
+      if (kind === 'link') {
+        const dir = path.posix.dirname(filePath);
+        const resolved = dir === '.' ? norm : path.posix.normalize(path.posix.join(dir, norm));
+        if (!repo.exact.has(resolved) && !repo.dirs.has(resolved)) {
+          violations.push({
+            code: 'PHANTOM_PATH',
+            file: filePath,
+            line,
+            found: ref,
+            fix: `el enlace relativo "${resolved}" no existe en git ls-files; corregir o eliminar el enlace`,
+          });
+        }
+        continue;
+      }
       if (repo.archivedBasenames.has(norm) && !repo.activeBasenames.has(norm)) {
         violations.push({
           code: 'PHANTOM_PATH',
@@ -320,16 +362,26 @@ export function checkBrokenRuleAnchors(refs: RuleRef[], defined: Set<string>): D
     }));
 }
 
+const REQUIRED_LOCKFILE_TOKENS = ['.agent/LOCKFILE.md', '[LOCKFILE-APPROVED]'];
+
+function findSection14Line(agentsMdContent: string): number {
+  const lines = agentsMdContent.split(/\r?\n/);
+  const idx = lines.findIndex((line) => /^##\s+14\./.test(line));
+  return idx === -1 ? 1 : idx + 1;
+}
+
 export function checkMissingHookParity(hooks: string[], agentsMdContent: string): DocViolation[] {
   const file = '.agent/AGENTS.md';
-  return hooks
-    .filter((h) => !agentsMdContent.includes(h))
-    .map((h) => ({
+  const sectionLine = findSection14Line(agentsMdContent);
+  const required = [...hooks, ...REQUIRED_LOCKFILE_TOKENS];
+  return required
+    .filter((token) => !agentsMdContent.includes(token))
+    .map((token) => ({
       code: 'MISSING_HOOK_PARITY',
       file,
-      line: 0,
-      found: h,
-      fix: 'documentar el hook en la sección 14 (Arnés Determinista) de .agent/AGENTS.md',
+      line: sectionLine,
+      found: token,
+      fix: 'documentar el hook y la referencia a .agent/LOCKFILE.md / [LOCKFILE-APPROVED] en la sección 14 de .agent/AGENTS.md',
     }));
 }
 
@@ -393,20 +445,31 @@ export function checkStalePackageVersion(
   };
   const violations: DocViolation[] = [];
   const lines = content.split(/\r?\n/);
+  let currentScope: 'frontend' | 'landing' = 'frontend';
   lines.forEach((line, idx) => {
+    if (/^#{2,4}\s+/.test(line)) {
+      if (/\blanding\b/i.test(line)) currentScope = 'landing';
+      else if (/\bfrontend\b/i.test(line)) currentScope = 'frontend';
+      else currentScope = 'frontend';
+    }
+    let lineScope: 'frontend' | 'landing' = currentScope;
+    if (/\blanding\b\s*[:—-]/i.test(line)) lineScope = 'landing';
+    else if (/\bfrontend\b\s*[:—-]/i.test(line)) lineScope = 'frontend';
+
     for (const m of line.matchAll(VERSION_PATTERN)) {
       const name = m[1].toLowerCase().replace(/\s+css$/, '');
       const citedMajor = m[2];
       const pkgKey = PACKAGE_FOR_NAME[name];
       if (!pkgKey) continue;
-      const actual = majorOf(deps.frontend[pkgKey]) ?? majorOf(deps.landing[pkgKey]);
+      const scopeDeps = deps[lineScope];
+      const actual = majorOf(scopeDeps[pkgKey]);
       if (actual !== null && actual !== citedMajor) {
         violations.push({
           code: 'STALE_PACKAGE_VERSION',
           file: filePath,
           line: idx + 1,
           found: `${m[1]} ${citedMajor}`,
-          fix: `remitir a ${pkgKey} en frontend/package.json (versión real: ${deps.frontend[pkgKey] ?? deps.landing[pkgKey]})`,
+          fix: `remitir a ${pkgKey} en ${lineScope}/package.json (versión real: ${scopeDeps[pkgKey]})`,
         });
       }
     }
@@ -531,8 +594,8 @@ describe('agent-docs-fitness: extractores (fixtures sintéticos)', () => {
       ].join('\n')
     );
     expect(refs).toEqual([
-      { ref: 'README.md', line: 1 },
-      { ref: 'frontend/src/a.ts', line: 1 },
+      { ref: 'README.md', line: 1, kind: 'link' },
+      { ref: 'frontend/src/a.ts', line: 1, kind: 'code' },
     ]);
   });
 
@@ -589,6 +652,15 @@ describe('agent-docs-fitness: trampas (7)', () => {
     expect(formatViolation(violations[0])).toContain('PayablesView.vue');
   });
 
+  it('Trampa 1b — enlace Markdown relativo sin / hacia archivo inexistente produce PHANTOM_PATH', () => {
+    const refs = extractDocPathReferences('README.md', '- [Guía rota](NO_EXISTE.md)\n');
+    const violations = checkPathReferences('README.md', refs, emptyRepo);
+    expect(violations).toHaveLength(1);
+    expect(violations[0].code).toBe('PHANTOM_PATH');
+    expect(violations[0].line).toBe(1);
+    expect(violations[0].found).toBe('NO_EXISTE.md');
+  });
+
   it('Trampa 2 — Regla 99 produce BROKEN_RULE_ANCHOR', () => {
     const refs = extractReferencedRuleAnchors(
       new Map([['.agent/skills/x/SKILL.md', '(Regla 99 de AGENTS.md)']])
@@ -600,12 +672,16 @@ describe('agent-docs-fitness: trampas (7)', () => {
     expect(violations[0].found).toBe('Regla 99');
   });
 
-  it('Trampa 3 — hook omitido produce MISSING_HOOK_PARITY', () => {
+  it('Trampa 3 — hook omitido y ausencia de LOCKFILE/[LOCKFILE-APPROVED] producen MISSING_HOOK_PARITY con línea >= 1', () => {
     const hooks = extractPreCommitHooks('node scripts/verify-nuevo-hook.mjs\n');
-    const violations = checkMissingHookParity(hooks, '## 14. Arnés\n(sin citar el hook)\n');
-    expect(violations).toHaveLength(1);
-    expect(violations[0].code).toBe('MISSING_HOOK_PARITY');
-    expect(violations[0].found).toBe('scripts/verify-nuevo-hook.mjs');
+    const violations = checkMissingHookParity(hooks, '# Reglas\n\n## 14. Arnés\n(sin citar)\n');
+    expect(violations.map((v) => v.found)).toEqual([
+      'scripts/verify-nuevo-hook.mjs',
+      '.agent/LOCKFILE.md',
+      '[LOCKFILE-APPROVED]',
+    ]);
+    expect(violations.every((v) => v.code === 'MISSING_HOOK_PARITY')).toBe(true);
+    expect(violations.every((v) => v.line === 3)).toBe(true);
   });
 
   it('Trampa 4 — archivo ignorado dicho "cometido" produce IGNORED_CLAIM_COMMITTED', () => {
@@ -639,6 +715,18 @@ describe('agent-docs-fitness: trampas (7)', () => {
     expect(violations).toHaveLength(1);
     expect(violations[0].code).toBe('STALE_PACKAGE_VERSION');
     expect(violations[0].found).toBe('Vite 7');
+  });
+
+  it('Trampa 5b — distingue ámbito Frontend vs Landing sin falso positivo en Landing Vite 7', () => {
+    const frontendPkg = JSON.stringify({ devDependencies: { vite: '^6.2.0' } });
+    const landingPkg = JSON.stringify({ devDependencies: { vite: '^7.3.1' } });
+    const content = ['### Landing', '- Vite 7', '### Frontend', '- Vite 6'].join('\n');
+    expect(checkStalePackageVersion(content, 'AGENTS.md', frontendPkg, landingPkg)).toEqual([]);
+  });
+
+  it('readCorpusFile lee del índice git show :<path> cuando staged=true y lanza GuardianInternalError si no existe', () => {
+    expect(readCorpusFile('README.md', true)).toContain('Tienda Barrio Pro');
+    expect(() => readCorpusFile('NO_EXISTE_EN_INDICE.md', true)).toThrow(GuardianInternalError);
   });
 
   it('Trampa 6 — extractor en cero lanza GuardianInternalError (nunca verde silencioso)', () => {
@@ -705,33 +793,34 @@ describe('agent-docs-fitness: trampas (7)', () => {
 
 describe('agent-docs-fitness: auditoría del repositorio', () => {
   it('corpus fijo + documentation/ del diff: cero violaciones', () => {
+    const staged = process.env.AGENT_DOCS_STAGED === '1';
     const repo = extractTrackedRepoPaths(runGit(['ls-files']));
     const violations: DocViolation[] = [];
 
     for (const file of getFixedCorpus(repo)) {
-      const content = readRepoFile(file);
+      const content = readCorpusFile(file, staged);
       const refs = extractDocPathReferences(file, content);
       violations.push(...checkPathReferences(file, refs, repo));
     }
 
-    const staged = process.env.AGENT_DOCS_STAGED === '1';
     for (const { file, content } of getDiffDocs(staged)) {
       const refs = extractDocPathReferences(file, content, { allowEmpty: true });
       violations.push(...checkPathReferences(file, refs, repo));
     }
 
-    const defined = extractDefinedRuleAnchors(readRepoFile('.agent/AGENTS.md'));
+    const agentsMdContent = readCorpusFile('.agent/AGENTS.md', staged);
+    const defined = extractDefinedRuleAnchors(agentsMdContent);
     const refDocs = new Map<string, string>();
     for (const file of repo.files) {
       if (/^\.agent\/skills\/[^/]+\/SKILL\.md$/.test(file) || file === '.agent/LOCKFILE.md') {
-        refDocs.set(file, readRepoFile(file));
+        refDocs.set(file, readCorpusFile(file, staged));
       }
     }
     const ruleRefs = extractReferencedRuleAnchors(refDocs);
     violations.push(...checkBrokenRuleAnchors(ruleRefs, defined));
 
-    const hooks = extractPreCommitHooks(readRepoFile('.githooks/pre-commit'));
-    violations.push(...checkMissingHookParity(hooks, readRepoFile('.agent/AGENTS.md')));
+    const hooks = extractPreCommitHooks(readCorpusFile('.githooks/pre-commit', staged));
+    violations.push(...checkMissingHookParity(hooks, agentsMdContent));
 
     expect(violations.map(formatViolation)).toEqual([]);
   });
