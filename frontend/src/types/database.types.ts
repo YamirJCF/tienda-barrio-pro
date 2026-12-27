@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "admin_profiles": {
                   Row: {
-                    "created_at": string,"id": string,"is_verified": boolean | null,"role": string,"store_id": string
+                    "created_at": string,"full_name": string | null,"id": string,"is_verified": boolean | null,"role": string,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"is_verified"?: boolean | null,"role"?: string,"store_id": string
+                    "created_at"?: string,"full_name"?: string | null,"id": string,"is_verified"?: boolean | null,"role"?: string,"store_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_verified"?: boolean | null,"role"?: string,"store_id"?: string
+                    "created_at"?: string,"full_name"?: string | null,"id"?: string,"is_verified"?: boolean | null,"role"?: string,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -711,16 +711,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"stores": {
+                },"store_account_change_logs": {
                   Row: {
-                    "created_at": string,"crypto_salt": string | null,"default_credit_limit": number,"id": string,"name": string,"slug": string,"subscription_plan": string | null,"updated_at": string
+                    "actor_id": string,"created_at": string,"id": string,"new_values": Json,"old_values": Json,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name": string,"slug": string,"subscription_plan"?: string | null,"updated_at"?: string
+                    "actor_id": string,"created_at"?: string,"id"?: string,"new_values": Json,"old_values": Json,"store_id": string
                   }
                   Update: {
-                    "created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name"?: string,"slug"?: string,"subscription_plan"?: string | null,"updated_at"?: string
+                    "actor_id"?: string,"created_at"?: string,"id"?: string,"new_values"?: Json,"old_values"?: Json,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_account_change_logs_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stores": {
+                  Row: {
+                    "address": string | null,"created_at": string,"crypto_salt": string | null,"default_credit_limit": number,"id": string,"name": string,"nit": string | null,"phone": string | null,"slug": string,"subscription_plan": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name": string,"nit"?: string | null,"phone"?: string | null,"slug": string,"subscription_plan"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"created_at"?: string,"crypto_salt"?: string | null,"default_credit_limit"?: number,"id"?: string,"name"?: string,"nit"?: string | null,"phone"?: string | null,"slug"?: string,"subscription_plan"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -947,7 +967,7 @@ isOneToOne: false
                            },
 "get_smart_supply_report":
 { Args: { "p_coverage_days"?: number,"p_store_id": string,"p_supplier_id"?: string }; Returns: {
-              "calculated_at": string,"current_stock": number,"days_remaining": number,"doi": number,"lead_time_days": number,"measurement_unit": string,"product_id": string,"product_name": string,"revenue_at_risk": number,"status": string,"suggested_qty": number,"suggestion": string,"supplier_id": string | null,"supplier_name": string | null,"velocity": number
+              "calculated_at": string,"current_stock": number,"days_remaining": number,"doi": number,"lead_time_days": number,"measurement_unit": string,"product_id": string,"product_name": string,"revenue_at_risk": number,"status": string,"suggested_qty": number,"suggestion": string,"supplier_id": string,"supplier_name": string,"velocity": number
             }[]
                            },
 "get_stagnant_products":
@@ -982,6 +1002,9 @@ isOneToOne: false
                            },
 "rpc_actualizar_cliente":
 { Args: { "p_client_id": string,"p_credit_limit"?: number,"p_id_number": string,"p_name": string,"p_phone"?: string }; Returns: Json
+                           },
+"rpc_actualizar_cuenta_tienda":
+{ Args: { "p_address"?: string,"p_nit"?: string,"p_owner_name": string,"p_phone"?: string,"p_store_id": string,"p_store_name": string }; Returns: Json
                            },
 "rpc_actualizar_cupo_credito_global":
 { Args: { "p_default_credit_limit": number,"p_store_id": string }; Returns: Json
@@ -1048,6 +1071,9 @@ isOneToOne: false
                            },
 "rpc_obtener_auditoria_evidence_hub":
 { Args: { "p_domain"?: string,"p_end_date"?: string,"p_event_type"?: string,"p_limit"?: number,"p_offset"?: number,"p_severity"?: string,"p_start_date"?: string,"p_store_id": string }; Returns: Json
+                           },
+"rpc_obtener_cuenta_tienda":
+{ Args: { "p_store_id": string }; Returns: Json
                            },
 "rpc_obtener_cuentas_por_pagar":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string,"p_store_id": string,"p_supplier_id"?: string }; Returns: Json

@@ -108,14 +108,14 @@ test.describe('09 - Reembolsos, Reportes Financieros e Historiales RBAC', () => 
     await searchInput.press('Enter');
 
     await expect(page.getByText(productName).first()).toBeVisible({ timeout: 10000 });
-    const itemRefundBtn = page.getByRole('button', { name: 'Reembolsar', exact: true }).first();
+    const itemRefundBtn = page.getByRole('button', { name: /Devolver/i }).first();
     await expect(itemRefundBtn).toBeVisible();
     await itemRefundBtn.click();
 
-    // Confirmar reembolso con motivo válido (>= 5 caracteres)
-    const reasonInput = page.getByPlaceholder('Ej: Empaque abierto, cambio de referencia...');
-    await expect(reasonInput).toBeVisible();
-    await reasonInput.fill('Devolución E2E empaque');
+    // Confirmar reembolso seleccionando píldora de motivo válido
+    const reasonPill = page.getByRole('button', { name: 'Empaque dañado', exact: true });
+    await expect(reasonPill).toBeVisible();
+    await reasonPill.click();
 
     const confirmBtn = page.locator('[data-testid="refund-confirm-btn"]');
     await expect(confirmBtn).toBeEnabled();
@@ -125,14 +125,14 @@ test.describe('09 - Reembolsos, Reportes Financieros e Historiales RBAC', () => 
     await expect(page.getByText(/Reembolso aprobado por/)).toBeVisible({ timeout: 10000 });
     await expect(confirmBtn).toHaveCount(0);
 
-    // Reabrir modal y verificar estado actualizado del ítem (Reembolsado / deshabilitado)
+    // Reabrir modal y verificar estado actualizado del ítem (Reembolsado sin botón Devolver)
     await refundsBtn.click();
     await expect(searchInput).toBeVisible({ timeout: 10000 });
     await searchInput.fill('Arroz');
     await searchInput.press('Enter');
-    const refundedBadgeBtn = page.getByRole('button', { name: 'Reembolsado', exact: true }).first();
-    await expect(refundedBadgeBtn).toBeVisible({ timeout: 10000 });
-    await expect(refundedBadgeBtn).toBeDisabled();
+    const refundedBadge = page.getByText('Reembolsado', { exact: true }).first();
+    await expect(refundedBadge).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Devolver/i })).toHaveCount(0);
 
     // Cerrar modal con Escape antes de navegar a rutas restringidas
     await page.keyboard.press('Escape');
